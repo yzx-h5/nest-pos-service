@@ -1,0 +1,1 @@
+{"version":3,"file":"article.policy.handler.js","sourceRoot":"","sources":["../../src/casl/article.policy.handler.ts"],"names":[],"mappings":";;;AACA,sCAA2C;AAC3C,MAAa,oBAAoB;IAE/B,YAAY,UAAkB;QAC5B,IAAI,CAAC,UAAU,GAAG,UAAU,CAAC;IAC/B,CAAC;IACD,MAAM,CAAC,OAAmB;QACxB,OAAO,OAAO,CAAC,GAAG,CAAC,IAAI,CAAC,UAAU,EAAE,gBAAO,CAAC,CAAC;IAC/C,CAAC;CACF;AARD,oDAQC"}

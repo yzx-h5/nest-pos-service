@@ -1,0 +1,106 @@
+import { from, Observable } from 'rxjs';
+import { Request, Response } from 'express';
+import {
+  Body,
+  Controller,
+  Req,
+  HttpCode,
+  Post,
+  Delete,
+  UseInterceptors,
+  UsePipes,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
+
+import { Action } from '@/domain';
+import { ProductService } from '@/servise/product.service';
+import { QueryTableModel, ProductModel, DeleteByPidModel, GetByPidModel } from '@/joi-validation/model';
+import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
+import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
+import { throwControllerExceptions } from '@/utils/common';
+import { JoiValidationPipe } from '@/joi-validation/joi-validation';
+import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
+import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
+import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+
+@ApiTags('操作product集合')
+@ApiHeader({
+  name: 'Authorization-Swagger',
+  description: 'Access token',
+  required: true,
+})
+@Controller('product')
+export class PorductController {
+  constructor(private readonly productService: ProductService) {}
+
+  @Post('create')
+  @ApiOperation({ summary: '创建产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_CREATE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(ProductModel.schema))
+  create(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.create(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Delete('delete')
+  @ApiOperation({ summary: '删除产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_DELETE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(DeleteByPidModel.schema))
+  delete(@Body() body: DeleteByPidModel, @Req() request: Request) {
+    const observable = from(this.productService.delete(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('query')
+  @ApiOperation({ summary: '分页查询产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_FINDALL))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  query(@Body() body: QueryTableModel): Observable<any> {
+    const observable = from(this.productService.query(body));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('getById')
+  @ApiOperation({ summary: '根据pid查询产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_GETBYID))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(GetByPidModel.schema))
+  get(@Body() body: GetByPidModel): Observable<any> {
+    const observable = from(this.productService.findOne(body));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('update')
+  @ApiOperation({ summary: '更新产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_UPDATE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(ProductModel.schema))
+  update(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.update(body, request));
+    return throwControllerExceptions(observable);
+  }
+}

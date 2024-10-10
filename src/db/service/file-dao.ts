@@ -1,0 +1,77 @@
+import { Model } from 'mongoose';
+import { v4 as uuidv4 } from 'uuid';
+
+import { DocumentModel } from '@/db/schema/file.schema';
+import { InjectModel } from '@nestjs/mongoose';
+import { execDAOCommand } from '@/utils/mongo-utils';
+import { generatePhotoFileName, processImage } from '@/utils/common';
+export class FileDAO {
+  constructor(
+    @InjectModel('Document') private readonly fileModel: Model<DocumentModel>,
+  ) {}
+
+  async create(body: any): Promise<DocumentModel> {
+    const { originalname, mimetype, buffer, size } = body;
+    const session = await this.fileModel.startSession();
+    const docId = uuidv4();
+    const processedBuffer = await processImage(buffer, mimetype);
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.fileModel
+          .findOneAndUpdate(
+            { docId },
+            {
+              $set: {
+                name: generatePhotoFileName(originalname),
+                type: mimetype,
+                size,
+                data: processedBuffer,
+              },
+            },
+            { new: true, upsert: true },
+          )
+          .session(session)
+          .lean()
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+    return records;
+  }
+
+  async getByDocId(docId: string): Promise<DocumentModel> {
+    const session = await this.fileModel.startSession();
+
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.fileModel
+          .findOne({ docId })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+    return records;
+  }
+
+  async deleteByDocId(docId: string): Promise<any> {
+    let records;
+    const session = await this.fileModel.startSession();
+
+    await execDAOCommand(
+      async () => {
+        records = await this.fileModel
+          .deleteOne({ docId })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+    return records;
+  }
+}
