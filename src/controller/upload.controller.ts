@@ -107,4 +107,31 @@ export class UploadController {
     const observable = from(this.uploadService.delete(body));
     return throwControllerExceptions(observable);
   }
+
+  @Post('oss-upload')
+  @ApiOperation({ summary: 'oss上传大文件' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @ApiConsumes('multipart/form-data')
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.FILE_UPLOADDOCUMENT))
+  @UseInterceptors(LoggingInterceptor)
+  @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(UploadModel.schema))
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+ ossUpload(@UploadedFile() file: File): Observable<any> {
+    const observable = from(this.uploadService.ossUpload(file));
+    return throwControllerExceptions(observable);
+  }
 }

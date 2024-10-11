@@ -113,4 +113,15 @@ export interface IConfiguration {
    * 是否启用keep-alive
    */
   httpsKeepAlive: boolean;
+
+  /**
+    * oss对象存储域名端口
+   */
+  ossServicePath: string;
+
+  /**
+    * oss对象存储token
+   */
+   ossAuthToken: string;
+  
 }

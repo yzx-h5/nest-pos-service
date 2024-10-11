@@ -51,7 +51,9 @@ const schema = Joi.object({
   initialPassword: Joi.string(),
   secretKey: Joi.string(),
   emailAuthToken: Joi.string(),
-  httpsKeepAlive: Joi.boolean()
+  httpsKeepAlive: Joi.boolean(),
+  ossServicePath: Joi.string(),
+  ossAuthToken: Joi.string(),
 });
 
 const valid = schema.validate(configuration, { allowUnknown: true });

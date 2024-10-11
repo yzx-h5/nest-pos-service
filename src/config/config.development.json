@@ -20,5 +20,7 @@
   "redisPassword": "123456",
   "initialPassword": "1qaz@WSX",
   "secretKey": "1qaz@WSX",
-  "httpsKeepAlive": true
+  "httpsKeepAlive": true,
+  "ossServicePath": "http://0.0.0.0:5905/api",
+  "ossAuthToken": "jqeehdacckaojlopnb~~"
 }
