@@ -12,10 +12,10 @@ export const ProductSchema = new Schema<ProductModel>(
       type: String,
       sparse: true,
     },
-    uid: {
-      type: String,
-      sparse: true,
-    },
+    uid: { 
+      type: Schema.Types.ObjectId, 
+      ref: 'User'
+     },
     thumbnail: {
       type: String,
     },
@@ -34,7 +34,7 @@ export const ProductSchema = new Schema<ProductModel>(
       ],
       required: true,
     },
-    plan: {
+    plans: {
       type: [
         {},
       ],
@@ -69,12 +69,12 @@ export const ProductSchema = new Schema<ProductModel>(
 export interface ProductModel extends Document {
   pid: string;
   aid?: string;
-  uid?: string;
+  uid?: Schema.Types.ObjectId;
   thumbnail?: string;
   applicantID: string;
   insureds: {};
   proposers: {};
-  plan: {};
+  plans: {};
   productName: string;
   describe: string;
   createdTime: Date;

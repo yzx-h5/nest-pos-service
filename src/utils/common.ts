@@ -246,13 +246,21 @@ export async function processImage(
   }
 }
 
-import _ from 'lodash';
-
 export const buildRegexFilters = (filters) => {
-  return pickBy(filters, (value) => value && value.trim() !== '')
-    ? mapValues(pickBy(filters, (value) => value && value.trim() !== ''), (value) => ({
-        $regex: value,
-        $options: 'i',
-      }))
-    : {};
+  const validFilters = pickBy(filters, (value) => value && value.trim() !== '');
+
+  if (Object.keys(validFilters).length === 0) {
+    return {};
+  }
+
+  const regexFilters = Object.keys(validFilters).map((key) => ({
+    [key]: {
+      $regex: validFilters[key],
+      $options: 'i',
+    },
+  }));
+
+  return {
+    $or: regexFilters,
+  };
 };

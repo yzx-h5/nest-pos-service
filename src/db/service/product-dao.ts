@@ -12,7 +12,6 @@ export class ProductDAO {
   ) {}
 
   async upsertByPid(body: any, uid: string): Promise<ProductModel> {
-    const { pid } = body;
     const session = await this.productModel.startSession();
     let records;
     await execDAOCommand(
@@ -25,20 +24,6 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    // await execDAOCommand(
-    //   async () => {
-    //     records = await this.productModel
-    //       .findOneAndUpdate(
-    //         { pid },
-    //         { ...body, uid, updateTime: new Date().toISOString() },
-    //         { new: true },
-    //       )
-    //       .session(session)
-    //       .exec();
-    //   },
-    //   '',
-    //   this.productModel,
-    // );
     return records;
   }
 
@@ -77,17 +62,20 @@ export class ProductDAO {
     const session = await this.productModel.startSession();
 
     const pipeline = [
-      // {
-      //   $lookup: {
-      //     from: 'Document',
-      //     localField: 'thumbnail',
-      //     foreignField: 'docId',
-      //     as: 'thumbnail',
-      //   },
-      // },
+      {
+        $lookup: {
+          from: 'User',
+          localField: 'user',
+          foreignField: 'uid',
+          as: 'user',
+        },
+      },
+      {
+        $unwind: '$user',
+      },
       {    
         $match: buildRegexFilters(filters),
-     },
+      },
       {
         $project: {
           pid: '$pid',
@@ -104,14 +92,10 @@ export class ProductDAO {
           onlineTime: '$onlineTime',
           endTime: '$endTime',
           thumbnail: '$thumbnail',
-          // thumbnailString: {
-          //   $concat: [
-          //     'data:',
-          //     { $toString: { $arrayElemAt: ['$thumbnail.type', 0] } },
-          //     ';base64,',
-          //     { $toString: { $arrayElemAt: ['$thumbnail.data', 0] } },
-          //   ],
-          // },
+          user: {
+            avatar: '$user.avatar',
+            realName: '$user.realName',
+          },
         },
       },
       {
@@ -147,21 +131,59 @@ export class ProductDAO {
   }
 
   async getByPid(pid: string): Promise<ProductModel> {
-    let records;
+    let record;
     const session = await this.productModel.startSession();
-
+  
     await execDAOCommand(
       async () => {
-        records = await this.productModel
-          .findOne({ pid })
-          .session(session)
-          .exec();
+        const records = await this.productModel.aggregate([
+          {
+            $match: { pid },
+          },
+          {
+            $lookup: {
+              from: 'User', 
+              localField: 'user',
+              foreignField: 'uid',
+              as: 'user',
+            },
+          },
+          {
+            $unwind: {
+              path: '$user',
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              pid: 1,
+              user: {
+                avatar: '$user.avatar', 
+                realName: '$user.realName',
+              },
+              thumbnail: 1,
+              insureds: 1,
+              proposers: 1,
+              plans: 1,
+              productName: 1,
+              describe: 1,
+              updateTime: 1,
+              createdTime: 1,
+            },
+          },
+        ])
+        .session(session)
+        .exec();
+        record = records.length > 0 ? records[0] : null;
       },
       '',
       this.productModel,
     );
-    return records;
+  
+    return record;
   }
+  
 
   async delete(pid: string, uid: string): Promise<any> {
     let records;
@@ -177,7 +199,7 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    const dbUid = get(dbData, 'uid');
+    const dbUid = get(dbData, 'uid', '').toString();
     if (dbUid && dbUid!== uid) {
       throw new RegistrationError('Delete without permission');
     }
