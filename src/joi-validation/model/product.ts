@@ -51,11 +51,11 @@ export class ProductModel {
     example: ['plan1', 'plan2'],
     required: false,
   })
-  plan?: string[];
+  plans?: string[];
 
   @ApiProperty({
     description: '产品名称',
-    example: 'Health Insurance Plan',
+    example: 'Health Insurance plans',
     required: false,
   })
   productName?: string;
@@ -74,7 +74,7 @@ export class ProductModel {
     thumbnail: Joi.string().optional(),
     insureds: Joi.array().items(Joi.string()).optional(),
     proposers: Joi.array().items(Joi.string()).optional(),
-    plan: Joi.array().items(Joi.object()).optional(),
+    plans: Joi.array().items(Joi.object()).optional(),
     productName: Joi.string().optional(),
     describe: Joi.string().optional(),
   });

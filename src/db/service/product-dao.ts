@@ -81,13 +81,14 @@ export class ProductDAO {
       },
       {
         $group: {
-          _id: '$pid', // 根据产品 ID 进行分组
+          _id: '$_id', // 根据产品 ID 进行分组
+          pid: { $first: '$pid' },
           aid: { $first: '$aid' },
           uid: { $first: '$uid' },
           applicantID: { $first: '$applicantID' },
           insureds: { $first: '$insureds' },
           proposers: { $first: '$proposers' },
-          plan: { $first: '$plan' },
+          plans: { $first: '$plans' },
           productName: { $first: '$productName' },
           describe: { $first: '$describe' },
           createdTime: { $first: '$createdTime' },
