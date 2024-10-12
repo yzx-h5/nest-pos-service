@@ -71,30 +71,35 @@ export class ProductDAO {
         },
       },
       {
-        $unwind: '$user',
+        $unwind: {
+          path: '$user',
+          preserveNullAndEmptyArrays: true, // 保留没有用户的产品
+        },
       },
       {    
         $match: buildRegexFilters(filters),
       },
       {
-        $project: {
-          pid: '$pid',
-          aid: '$aid',
-          uid: '$uid',
-          applicantID: '$applicantID',
-          insureds: '$insureds',
-          proposers: '$proposers',
-          plan: '$plan',
-          productName: '$productName',
-          describe: '$describe',
-          createdTime: '$createdTime',
-          updateTime: '$updateTime',
-          onlineTime: '$onlineTime',
-          endTime: '$endTime',
-          thumbnail: '$thumbnail',
-          user: {
-            avatar: '$user.avatar',
-            realName: '$user.realName',
+        $group: {
+          _id: '$pid', // 根据产品 ID 进行分组
+          aid: { $first: '$aid' },
+          uid: { $first: '$uid' },
+          applicantID: { $first: '$applicantID' },
+          insureds: { $first: '$insureds' },
+          proposers: { $first: '$proposers' },
+          plan: { $first: '$plan' },
+          productName: { $first: '$productName' },
+          describe: { $first: '$describe' },
+          createdTime: { $first: '$createdTime' },
+          updateTime: { $first: '$updateTime' },
+          onlineTime: { $first: '$onlineTime' },
+          endTime: { $first: '$endTime' },
+          thumbnail: { $first: '$thumbnail' },
+          user: { // 将用户信息存储为一个对象
+            $first: {
+              avatar: '$user.avatar',
+              realName: '$user.realName',
+            },
           },
         },
       },
@@ -108,6 +113,7 @@ export class ProductDAO {
         $limit: pageSize,
       },
     ];
+    
     let records;
     await execDAOCommand(
       async () => {
