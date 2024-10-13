@@ -65,8 +65,8 @@ export class ProductDAO {
       {
         $lookup: {
           from: 'User',
-          localField: 'user',
-          foreignField: 'uid',
+          localField: 'uid',
+          foreignField: '_id',
           as: 'user',
         },
       },
@@ -149,9 +149,9 @@ export class ProductDAO {
           },
           {
             $lookup: {
-              from: 'User', 
-              localField: 'user',
-              foreignField: 'uid',
+              from: 'User',
+              localField: 'uid',
+              foreignField: '_id',
               as: 'user',
             },
           },
