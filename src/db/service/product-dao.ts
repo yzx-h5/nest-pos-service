@@ -90,7 +90,7 @@ export class ProductDAO {
           proposers: { $first: '$proposers' },
           plans: { $first: '$plans' },
           productName: { $first: '$productName' },
-          describe: { $first: '$describe' },
+          // describe: { $first: '$describe' },
           createdTime: { $first: '$createdTime' },
           updateTime: { $first: '$updateTime' },
           onlineTime: { $first: '$onlineTime' },
