@@ -50,8 +50,9 @@ export class ProductService {
 
   async update(body: ProductModel, request: Request): Promise<any> {
     try {
-      const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.updateByPid(body, uid);
+      const { _id: uid, role} = get(request, 'user');
+      await this.productDAO.verifyIdentity(body, uid, role);
+      const result = await this.productDAO.updateByPid(body);
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {
@@ -65,8 +66,9 @@ export class ProductService {
   async delete(body: DeleteByPidModel, request: Request): Promise<any> {
     try {
       const { pid } = body;
-      const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.delete(pid, uid);
+      const { _id: uid, role} = get(request, 'user');
+      await this.productDAO.verifyIdentity(body, uid, role);
+      const result = await this.productDAO.delete(pid);
       if (result.deletedCount === 1) {
         return true;
       }

@@ -1,5 +1,5 @@
 import { from, Observable } from 'rxjs';
-import { Request, Response } from 'express';
+import { Request } from 'express';
 import {
   Body,
   Controller,

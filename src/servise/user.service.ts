@@ -38,9 +38,11 @@ export class UserService {
     }
   }
 
-  async delete(body: any): Promise<any> {
+  async delete(body: any, request: Request): Promise<any> {
     try {
       const { id } = body;
+      const { _id: uid, role} = get(request, 'user');
+      await this.userDAO.verifyIdentity(body, uid, role);
       const result = await this.userDAO.deleteById(id);
       if (result.deletedCount === 1) {
         return true;
@@ -99,7 +101,8 @@ export class UserService {
 
   async update(body: UserModel, request: Request): Promise<any> {
     try {
-      const { _id: uid } = get(request, 'user');
+      const { _id: uid, role } = get(request, 'user');
+      await this.userDAO.verifyIdentity(body, uid, role);
       const result = await this.userDAO.updateByUserName(body, uid);
       return result;
     } catch (error) {

@@ -2,6 +2,7 @@ import { get } from 'lodash';
 import { Model, Types} from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
+import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { UserModel } from '@/db/schema/user.schema';
@@ -90,14 +91,6 @@ export class UserDAO {
     let records;
     const match = username ? { username } : { email };
     const pipeline = [
-      // {
-      //   $lookup: {
-      //     from: 'Document',
-      //     localField: 'avatar',
-      //     foreignField: 'docId',
-      //     as: 'avatar',
-      //   },
-      // },
       {
         $project: {
           _id: '$_id',
@@ -282,24 +275,50 @@ export class UserDAO {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
     const session = await this.userModel.startSession();
-    let total;
-    await execDAOCommand(
-      async () => {
-        total = await this.userModel.countDocuments().session(session);
+
+    const pipeline = [
+      {    
+        $match: buildRegexFilters(filters),
       },
-      '',
-      this.userModel,
-    );
+      {
+        $group: {
+          _id: '$_id',
+          avatar: { $first: '$avatar' },
+          username: { $first: '$username' },
+          email: { $first: '$email' },
+          realName: { $first: '$realName' },
+          role: { $first: '$role' },
+          uiSecItemList: { $first: '$uiSecItemList' },
+          createdTime: { $first: '$createdTime' },
+          updateTime: { $first: '$updateTime' },
+        },
+      },
+      {
+        $sort: { [sortBy]: sortOrder === 'asc' ? 1 : -1 },
+      },
+      {
+        $skip: (page - 1) * pageSize,
+      },
+      {
+        $limit: pageSize,
+      },
+    ];
+    
     let records;
     await execDAOCommand(
       async () => {
         records = await this.userModel
-          .find({ $and: [filters] })
-          .sort({ [sortBy]: sortOrder === 'asc' ? 1 : -1 })
-          .skip((page - 1) * pageSize)
-          .limit(pageSize)
+          .aggregate(pipeline as any)
           .session(session)
           .exec();
+      },
+      '',
+      this.userModel,
+    );
+    let total;
+    await execDAOCommand(
+      async () => {
+        total = await this.userModel.countDocuments().session(session);
       },
       '',
       this.userModel,
@@ -321,5 +340,29 @@ export class UserDAO {
       this.userModel,
     );
     return records;
+  }
+
+  async verifyIdentity(body: any, uid: string, role: string) {
+    const id = get(body, 'id');
+    const username = get(body, 'username');
+    const findCondition = id ? { _id: id } : { username }
+    const session = await this.userModel.startSession();
+    if( role !== 'admin') {
+      let dbData;
+      await execDAOCommand(
+        async () => {
+          dbData = await this.userModel
+            .findOne(findCondition)
+            .session(session)
+            .exec();
+        },
+        '',
+        this.userModel,
+      );
+      const dbUid = get(dbData, '_id', '').toString();
+      if (dbUid && dbUid!== uid) {
+        throw new RegistrationError('no authority to manipulate other data');
+      }
+    }
   }
 }

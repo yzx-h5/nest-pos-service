@@ -69,8 +69,8 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserIdModel.schema))
-  delete(@Body() body: UserIdModel) {
-    const observable = from(this.userService.delete(body));
+  delete(@Body() body: UserIdModel, @Req() request: Request) {
+    const observable = from(this.userService.delete(body, request));
     return throwControllerExceptions(observable);
   }
 

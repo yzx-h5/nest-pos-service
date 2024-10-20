@@ -27,16 +27,17 @@ export class ProductDAO {
     return records;
   }
 
-  async updateByPid(body: any, uid: string): Promise<ProductModel> {
+  async updateByPid(body: any): Promise<ProductModel> {
     const { pid } = body;
-    const session = await this.productModel.startSession();
     let records;
+    const session = await this.productModel.startSession();
+
     await execDAOCommand(
       async () => {
         records = await this.productModel
           .findOneAndUpdate(
             { pid },
-            { ...body, uid, updateTime: new Date().toISOString() },
+            { ...body, updateTime: new Date().toISOString() },
             { upsert: true, new: true  },
           )
           .session(session)
@@ -73,7 +74,7 @@ export class ProductDAO {
       {
         $unwind: {
           path: '$user',
-          preserveNullAndEmptyArrays: true, // 保留没有用户的产品
+          preserveNullAndEmptyArrays: true,
         },
       },
       {    
@@ -81,7 +82,7 @@ export class ProductDAO {
       },
       {
         $group: {
-          _id: '$_id', // 根据产品 ID 进行分组
+          _id: '$_id',
           pid: { $first: '$pid' },
           aid: { $first: '$aid' },
           uid: { $first: '$uid' },
@@ -96,7 +97,7 @@ export class ProductDAO {
           onlineTime: { $first: '$onlineTime' },
           endTime: { $first: '$endTime' },
           thumbnail: { $first: '$thumbnail' },
-          user: { // 将用户信息存储为一个对象
+          user: {
             $first: {
               avatar: '$user.avatar',
               realName: '$user.realName',
@@ -190,26 +191,11 @@ export class ProductDAO {
   
     return record;
   }
-  
 
-  async delete(pid: string, uid: string): Promise<any> {
+  async delete(pid: string): Promise<any> {
     let records;
     const session = await this.productModel.startSession();
-    let dbData;
-    await execDAOCommand(
-      async () => {
-        dbData = await this.productModel
-          .findOne({ pid })
-          .session(session)
-          .exec();
-      },
-      '',
-      this.productModel,
-    );
-    const dbUid = get(dbData, 'uid', '').toString();
-    if (dbUid && dbUid!== uid) {
-      throw new RegistrationError('Delete without permission');
-    }
+
     await execDAOCommand(
       async () => {
         records = await this.productModel
@@ -221,5 +207,27 @@ export class ProductDAO {
       this.productModel,
     );
     return records;
+  }
+
+  async verifyIdentity(body: any, uid: string, role: string) {
+    const { pid } = body;
+    const session = await this.productModel.startSession();
+    if( role !== 'admin') {
+      let dbData;
+      await execDAOCommand(
+        async () => {
+          dbData = await this.productModel
+            .findOne({ pid })
+            .session(session)
+            .exec();
+        },
+        '',
+        this.productModel,
+      );
+      const dbUid = get(dbData, 'uid', '').toString();
+      if (dbUid && dbUid!== uid) {
+        throw new RegistrationError('no authority to manipulate other data');
+      }
+    }
   }
 }
