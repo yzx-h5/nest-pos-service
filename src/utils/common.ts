@@ -1,6 +1,7 @@
 import cryptoJS = require('crypto-js');
+import { Types } from 'mongoose';
 const sharp = require('sharp');
-import { get, isString, mapValues, pick, pickBy } from 'lodash';
+import { get, isString, pick, pickBy } from 'lodash';
 import { genSalt, hash, compare } from 'bcryptjs';
 import { Request, Response } from 'express';
 import { Observable } from 'rxjs';
@@ -247,20 +248,47 @@ export async function processImage(
 }
 
 export const buildRegexFilters = (filters) => {
-  const validFilters = pickBy(filters, (value) => value && value.trim() !== '');
+  const validFilters = pickBy(filters, (value) => 
+    (isString(value) && value.trim() !== '') || value instanceof Types.ObjectId
+  );
 
   if (Object.keys(validFilters).length === 0) {
     return {};
   }
 
-  const regexFilters = Object.keys(validFilters).map((key) => ({
-    [key]: {
-      $regex: validFilters[key],
-      $options: 'i',
-    },
-  }));
+  const query = {};
 
-  return {
-    $or: regexFilters,
-  };
+  if (validFilters._id && Types.ObjectId.isValid(validFilters._id)) {
+    query['_id'] = new Types.ObjectId(validFilters._id);
+  }
+  
+  if (validFilters.uid && Types.ObjectId.isValid(validFilters.uid)) {
+    query['uid'] = new Types.ObjectId(validFilters.uid);
+  }
+
+  const orFilters = [];
+  
+  if (validFilters.productName) {
+    orFilters.push({
+      productName: {
+        $regex: validFilters.productName,
+        $options: 'i',
+      },
+    });
+  }
+
+  if (validFilters.pid) {
+    orFilters.push({
+      pid: {
+        $regex: validFilters.pid,
+        $options: 'i',
+      },
+    });
+  }
+
+  if (orFilters.length > 0) {
+    query['$or'] = orFilters;
+  }
+
+  return query;
 };

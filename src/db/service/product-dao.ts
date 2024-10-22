@@ -60,6 +60,9 @@ export class ProductDAO {
     if(get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
+    if(get(filters, 'uid')) {
+      filters['uid'] = new Types.ObjectId(filters['uid']);
+    }
     const session = await this.productModel.startSession();
 
     const pipeline = [
@@ -91,7 +94,6 @@ export class ProductDAO {
           proposers: { $first: '$proposers' },
           plans: { $first: '$plans' },
           productName: { $first: '$productName' },
-          // describe: { $first: '$describe' },
           createdTime: { $first: '$createdTime' },
           updateTime: { $first: '$updateTime' },
           onlineTime: { $first: '$onlineTime' },
