@@ -68,7 +68,7 @@ export class PorductController {
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_CREATE))
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_CANCEL_COLLECT))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CollectModel.schema))
