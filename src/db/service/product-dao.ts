@@ -167,6 +167,7 @@ export class ProductDAO {
           {
             $project: {
               _id: 1,
+              uid: 1,
               pid: 1,
               user: {
                 avatar: '$user.avatar', 
