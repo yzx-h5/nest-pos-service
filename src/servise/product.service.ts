@@ -5,12 +5,14 @@ import { RegistrationError } from '@/error/common.error';
 import { CollectModel, ProductModel, GetByPidModel, QueryTableModel, DeleteByPidModel } from '@/joi-validation/model';
 import { ProductDAO } from '@/db/service/product-dao';
 import { CollectDAO } from '@/db/service/collect-dao';
+import { FileDAO } from '@/db/service/file-dao';
 
 @Injectable()
 export class ProductService {
   constructor(
     private readonly productDAO: ProductDAO,
-    private readonly collectDAO: CollectDAO
+    private readonly collectDAO: CollectDAO,
+    private readonly fileDAO: FileDAO
   ) { }
 
   async create (body: ProductModel, request: Request): Promise<any> {
@@ -90,10 +92,12 @@ export class ProductService {
       await this.productDAO.verifyIdentity({...body, uid, role});
       await this.collectDAO.deleteByPid(pid);
       const result = await this.productDAO.delete(pid);
-      if (result.deletedCount === 1) {
+      if(result.thumbnail) {
+        await this.fileDAO.deleteByDocId(result.thumbnail);
+      }
+      if (result) {
         return true;
       }
-      throw new RegistrationError('No products found');
     } catch (error) {
       if (error instanceof RegistrationError) {
         throw new RegistrationError(error.message);

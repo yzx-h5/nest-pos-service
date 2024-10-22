@@ -365,13 +365,16 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         records = await this.productModel
-          .deleteOne({ pid })
+          .findOneAndDelete({ pid })
           .session(session)
           .exec();
       },
       '',
       this.productModel,
     );
+    if (!records) {
+      throw new RegistrationError(`Product with pid: ${pid} not found or already deleted.`);
+    }
     return records;
   }
 
