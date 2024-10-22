@@ -11,14 +11,12 @@ export class ProductDAO {
     @InjectModel('Product') private readonly productModel: Model<ProductModel>,
   ) {}
 
-  async upsertByPid(body: any, uid: string): Promise<ProductModel> {
+  async upsertByPid(body: any): Promise<ProductModel> {
     const session = await this.productModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
-        records = new this.productModel({
-          ...body, uid, updateTime: new Date().toISOString() 
-        });
+        records = new this.productModel(body);
         await records.save({ session });
       },
       '',
@@ -56,7 +54,7 @@ export class ProductDAO {
     records: ProductModel[];
     filters: object;
   }> {
-    const { page, pageSize, sortBy, sortOrder, filters = {} } = body;
+    const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
     if(get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
@@ -84,6 +82,20 @@ export class ProductDAO {
         $match: buildRegexFilters(filters),
       },
       {
+        $lookup: {
+          from: 'Collect',
+          localField: 'pid',
+          foreignField: 'pid',
+          as: 'collects',
+        },
+      },
+      {
+        $unwind: {
+          path: '$collects',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
         $group: {
           _id: '$_id',
           pid: { $first: '$pid' },
@@ -105,6 +117,7 @@ export class ProductDAO {
               realName: '$user.realName',
             },
           },
+          collects: { $first: '$collects.uid' },
         },
       },
       {
@@ -129,6 +142,11 @@ export class ProductDAO {
       '',
       this.productModel,
     );
+    records = records.map(record => {
+      const collectsArray = get(record, 'collects', []);
+      record.collects = Array.isArray(collectsArray) && collectsArray.some((collectUid: string) => String(collectUid) === String(uid));
+      return record;
+    });
     let total;
     await execDAOCommand(
       async () => {
@@ -140,6 +158,151 @@ export class ProductDAO {
     return { total, page, pageSize, records, filters };
   }
 
+  async getCollectedProductsByUid(body: any): Promise<{
+    total: number;
+    page: number;
+    pageSize: number;
+    records: ProductModel[];
+    filters: object;
+  }> {
+    const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
+    if(get(filters, '_id')) {
+      filters['_id'] = new Types.ObjectId(filters['_id']);
+    }
+    if(get(filters, 'uid')) {
+      filters['uid'] = new Types.ObjectId(filters['uid']);
+    }
+    const session = await this.productModel.startSession();
+
+    const pipeline = [
+      {
+        $lookup: {
+          from: 'User',
+          localField: 'uid',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      {
+        $unwind: {
+          path: '$user',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {    
+        $match: buildRegexFilters(filters),
+      },
+      {
+        $lookup: {
+          from: 'Collect',
+          localField: 'pid',
+          foreignField: 'pid',
+          as: 'collects',
+        },
+      },
+      {
+        $unwind: {
+          path: '$collects',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $match: {
+          'collects.uid': uid,
+        },
+      },
+      {
+        $group: {
+          _id: '$_id',
+          pid: { $first: '$pid' },
+          aid: { $first: '$aid' },
+          uid: { $first: '$uid' },
+          applicantID: { $first: '$applicantID' },
+          insureds: { $first: '$insureds' },
+          proposers: { $first: '$proposers' },
+          plans: { $first: '$plans' },
+          productName: { $first: '$productName' },
+          createdTime: { $first: '$createdTime' },
+          updateTime: { $first: '$updateTime' },
+          onlineTime: { $first: '$onlineTime' },
+          endTime: { $first: '$endTime' },
+          thumbnail: { $first: '$thumbnail' },
+          user: {
+            $first: {
+              avatar: '$user.avatar',
+              realName: '$user.realName',
+            },
+          },
+          collects: { $first: '$collects.uid' },
+        },
+      },
+      {
+        $sort: { [sortBy]: sortOrder === 'asc' ? 1 : -1 },
+      },
+      {
+        $skip: (page - 1) * pageSize,
+      },
+      {
+        $limit: pageSize,
+      },
+    ];
+    
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.productModel
+          .aggregate(pipeline as any)
+          .session(session)
+          .exec();
+      },
+      '',
+      this.productModel,
+    );
+    records = records.map(record => {
+      const collectsArray = get(record, 'collects', []);
+      record.collects = Array.isArray(collectsArray) && collectsArray.some((collectUid: string) => String(collectUid) === String(uid));
+      return record;
+    });
+    let total;
+    await execDAOCommand(
+      async () => {
+        const pipeline = [
+          {
+            $lookup: {
+              from: 'Collect',
+              localField: 'pid',
+              foreignField: 'pid',
+              as: 'collects',
+            },
+          },
+          {
+            $match: {
+              'collects': {
+                $elemMatch: {
+                  uid: uid,
+                },
+              },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+            },
+          },
+        ];
+    
+        const result = await this.productModel.aggregate(pipeline).session(session);
+        console.log(result);
+        
+        total = result.length > 0 ? result[0].total : 0;
+      },
+      '',
+      this.productModel,
+    );
+    return { total, page, pageSize, records, filters };
+  }
+  
   async getByPid(pid: string): Promise<ProductModel> {
     let record;
     const session = await this.productModel.startSession();
@@ -212,8 +375,8 @@ export class ProductDAO {
     return records;
   }
 
-  async verifyIdentity(body: any, uid: string, role: string) {
-    const { pid } = body;
+  async verifyIdentity(body: any) {
+    const { pid, uid, role } = body;
     const session = await this.productModel.startSession();
     if( role !== 'admin') {
       let dbData;

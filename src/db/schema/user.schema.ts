@@ -35,7 +35,19 @@ export const UserSchema = new Schema(
     },
     uiSecItemList: {
       type: Array,
-      default: ['PRODUCT>FINDALL'],
+      default: [
+        'PRODUCT>CREATE',
+        'PRODUCT_COLLECT',
+        'PRODUCT_CANCEL_COLLECT',
+        'PRODUCT>FINDALL',
+        'USER>GETBYID',
+        'USER>UPDATE',
+        'FILE>GET',
+        'FILE>UPLOADDOCUMENT',
+        'PRODUCT>DELETE',
+        'PRODUCT>GETBYID',
+        'PRODUCT>UPDATE'
+      ],
     },
     createdTime: {
       type: Date,

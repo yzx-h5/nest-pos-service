@@ -108,7 +108,7 @@ export class UploadController {
     return throwControllerExceptions(observable);
   }
 
-  @Post('oss-upload')
+  @Post('ossUpload')
   @ApiOperation({ summary: 'oss上传大文件' })
   @ApiCreatedResponse({ type: BaseApiResponse })
   @ApiConsumes('multipart/form-data')

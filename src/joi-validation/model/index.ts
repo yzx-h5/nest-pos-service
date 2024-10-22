@@ -1,26 +1,28 @@
-import { ProductModel } from './product';
-import { UserModel } from './user';
-import { QueryTableModel } from './query-table';
-import { UploadModel } from './create-file';
+
+import { CompetenceModel } from './competence';
+import { CollectModel } from './collect';
+import { DeleteByPidModel } from './delete-by-pid';
 import { DocIdModel } from './docId';
-import { LoginModel } from './login';
 import { EmailModel } from './send-email';
-import { RegisterModel } from './register';
 import { EmailLoginModel } from './email-login';
+import { GetByPidModel } from './get-by-pid';
+import { RegisterModel } from './register';
+import { LoginModel } from './login';
+import { QueryTableModel } from './query-table';
 import { RetrievePasswordModel } from './retrieve-password';
 import { UserIdModel } from './uid';
-import { CompetenceModel } from './competence';
-import { DeleteByPidModel } from './delete-by-pid';
-import { GetByPidModel } from './get-by-pid';
+import { UploadModel } from './create-file';
+import { UserModel } from './user';
+import { ProductModel } from './product';
 
 export {
   CompetenceModel,
+  CollectModel,
   DocIdModel,
   DeleteByPidModel,
   EmailModel,
   EmailLoginModel,
   GetByPidModel,
-  ProductModel,
   QueryTableModel,
   UploadModel,
   UserModel,
@@ -28,4 +30,5 @@ export {
   RegisterModel,
   RetrievePasswordModel,
   UserIdModel,
+  ProductModel,
 }

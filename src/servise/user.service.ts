@@ -10,8 +10,8 @@ export class UserService {
 
   async addCompetence(body: any): Promise<any> {
     try {
-      const existingUser = await this.userDAO.findOneByID(body);
-      if (!existingUser) {
+      const dbData = await this.userDAO.findOneByID(body);
+      if (!dbData) {
         throw new RegistrationError('User not found');
       }
       const result = await this.userDAO.addUiSecItemListByID(body);
@@ -42,7 +42,7 @@ export class UserService {
     try {
       const { id } = body;
       const { _id: uid, role} = get(request, 'user');
-      await this.userDAO.verifyIdentity(body, uid, role);
+      await this.userDAO.verifyIdentity({...body, uid, role});
       const result = await this.userDAO.deleteById(id);
       if (result.deletedCount === 1) {
         return true;
@@ -59,11 +59,11 @@ export class UserService {
 
   async deleteCompetence(body: any): Promise<any> {
     try {
-      const existingUser = await this.userDAO.findOneByID(body);
-      if (!existingUser) {
+      const dbData = await this.userDAO.findOneByID(body);
+      if (!dbData) {
         throw new RegistrationError('User not found');
       }
-      const result = await this.userDAO.deleteUiSecItemListByID(body);
+      const result = await this.userDAO.deleteUiSecItemListById(body);
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {
@@ -102,8 +102,8 @@ export class UserService {
   async update(body: UserModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      await this.userDAO.verifyIdentity(body, uid, role);
-      const result = await this.userDAO.updateByUserName(body, uid);
+      await this.userDAO.verifyIdentity({...body, uid, role});
+      const result = await this.userDAO.updateByUserName({...body, uid});
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {

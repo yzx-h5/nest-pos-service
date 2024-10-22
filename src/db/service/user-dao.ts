@@ -30,8 +30,8 @@ export class UserDAO {
     return records.save();
   }
 
-  async updateByUserName(body: any, uid: string): Promise<UserModel> {
-    const { username } = body;
+  async updateByUserName(body: any): Promise<UserModel> {
+    const { username, uid } = body;
     const session = await this.userModel.startSession();
     let dbData;
     await execDAOCommand(
@@ -197,7 +197,7 @@ export class UserDAO {
     return records;
   }
 
-  async deleteUiSecItemListByID(body: any): Promise<UserModel> {
+  async deleteUiSecItemListById(body: any): Promise<UserModel> {
     const { id, uiSecItemList } = body;
     const session = await this.userModel.startSession();
 
@@ -342,7 +342,8 @@ export class UserDAO {
     return records;
   }
 
-  async verifyIdentity(body: any, uid: string, role: string) {
+  async verifyIdentity(body: any) {
+    const { uid, role} = body;
     const id = get(body, 'id');
     const username = get(body, 'username');
     const findCondition = id ? { _id: id } : { username }

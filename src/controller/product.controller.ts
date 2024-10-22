@@ -15,7 +15,7 @@ import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/sw
 
 import { Action } from '@/domain';
 import { ProductService } from '@/servise/product.service';
-import { QueryTableModel, ProductModel, DeleteByPidModel, GetByPidModel } from '@/joi-validation/model';
+import { CollectModel, DeleteByPidModel, GetByPidModel, QueryTableModel, ProductModel, } from '@/joi-validation/model';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { throwControllerExceptions } from '@/utils/common';
@@ -48,6 +48,35 @@ export class PorductController {
     return throwControllerExceptions(observable);
   }
 
+  @Post('collect')
+  @ApiOperation({ summary: '收藏产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_COLLECT))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(CollectModel.schema))
+  collect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.collect(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+
+  @Post('cancelCollect')
+  @ApiOperation({ summary: '取消收藏' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_CREATE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(CollectModel.schema))
+  cancelCollect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.cancelCollect(body, request));
+    return throwControllerExceptions(observable);
+  }
+
   @Delete('delete')
   @ApiOperation({ summary: '删除产品' })
   @ApiCreatedResponse({ type: BaseApiResponse })
@@ -71,8 +100,22 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel): Observable<any> {
-    const observable = from(this.productService.query(body));
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.query(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('queryCollected')
+  @ApiOperation({ summary: '分页查询收藏产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_FINDALL))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.productService.queryCollected(body, request));
     return throwControllerExceptions(observable);
   }
 
