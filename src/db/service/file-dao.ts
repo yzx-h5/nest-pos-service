@@ -61,13 +61,20 @@ export class FileDAO {
   async deleteByDocId(docId: string): Promise<any> {
     let records;
     const session = await this.fileModel.startSession();
-
+  
     await execDAOCommand(
       async () => {
         records = await this.fileModel
-          .deleteOne({ docId })
+          .findOne({ docId })
           .session(session)
           .exec();
+  
+        if (records) {
+          await this.fileModel
+            .deleteOne({ docId })
+            .session(session)
+            .exec();
+        }
       },
       '',
       this.fileModel,

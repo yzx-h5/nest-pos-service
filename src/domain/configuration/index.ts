@@ -122,6 +122,15 @@ export interface IConfiguration {
   /**
     * oss对象存储token
    */
-   ossAuthToken: string;
-  
+  ossAuthToken: string;
+
+  /**
+   * AI 请求地址
+   */
+  aiServicePath: string;
+
+  /**
+   * AI 请求令牌
+   */
+  aiToken: string;
 }

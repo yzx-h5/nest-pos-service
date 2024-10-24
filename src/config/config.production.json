@@ -22,5 +22,7 @@
   "secretKey": "1qaz@WSX",
   "httpsKeepAlive": true,
   "ossServicePath": "http://47.121.193.75:5905/api",
-  "ossAuthToken": "jqeehdacckaojlopnb~~"
+  "ossAuthToken": "jqeehdacckaojlopnb~~",
+  "aiServicePath": "https://ai.gitee.com/api/serverless/codegeex4-all-9b/chat",
+  "aiToken": "NGQQVSD8UYS5ZB53PLNKBVHTMUZTNFIQCSUAUKAA"
 }
