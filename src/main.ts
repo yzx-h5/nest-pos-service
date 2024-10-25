@@ -1,5 +1,6 @@
 import * as session from 'express-session';
 import rateLimit from 'express-rate-limit';
+import * as bodyParser from 'body-parser';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -14,6 +15,7 @@ async function bootstrap () {
 
   app.useGlobalPipes(new JoiValidationPipe());
   app.useGlobalFilters(new CommonErrorFilter());
+  app.use(bodyParser.json({ limit: '10mb' }));
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
