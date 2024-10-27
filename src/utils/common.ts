@@ -248,7 +248,7 @@ export async function processImage(
 }
 
 export const buildRegexFilters = (filters) => {
-  const validFilters = pickBy(filters, (value) => 
+  const validFilters = pickBy(filters, (value) =>
     (isString(value) && value.trim() !== '') || value instanceof Types.ObjectId
   );
 
@@ -267,24 +267,17 @@ export const buildRegexFilters = (filters) => {
   }
 
   const orFilters = [];
-  
-  if (validFilters.productName) {
-    orFilters.push({
-      productName: {
-        $regex: validFilters.productName,
-        $options: 'i',
-      },
-    });
-  }
 
-  if (validFilters.pid) {
-    orFilters.push({
-      pid: {
-        $regex: validFilters.pid,
-        $options: 'i',
-      },
-    });
-  }
+  Object.keys(validFilters).forEach((key) => {
+    if (key !== '_id' && key !== 'uid') {
+      orFilters.push({
+        [key]: {
+          $regex: validFilters[key],
+          $options: 'i',
+        },
+      });
+    }
+  });
 
   if (orFilters.length > 0) {
     query['$or'] = orFilters;
