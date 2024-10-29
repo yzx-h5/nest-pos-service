@@ -1,6 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
-import { Types } from 'mongoose';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CollectModel {
   @ApiProperty({

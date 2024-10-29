@@ -2,16 +2,16 @@ import { Request } from 'express';
 import * as jwt from 'jsonwebtoken';
 import { get } from 'lodash';
 import { Observable } from 'rxjs';
-
-import {
-  Injectable,
-  CanActivate,
-  ExecutionContext,
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+
 import { configuration } from '@/configuration';
 import { RedisService } from '@/servise/redis.service';
 import { JwtAuthService } from '@/servise/jwt.auth.service';

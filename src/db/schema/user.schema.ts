@@ -1,9 +1,24 @@
 import { Schema, model, Document } from 'mongoose';
 const USER_NAME = 'User';
-export const UserSchema = new Schema(
+export interface UserModel extends Document {
+  _id: string;
+  username: string;
+  uiSecItemList: any;
+  email: string;
+  realName: string;
+  mobile: string;
+  password: string;
+  avatar: string;
+  shippingAddress: object;
+  role: string;
+  createdTime: Date;
+  updateTime: Date;
+}
+
+export const UserSchema = new Schema<UserModel>(
   {
     username: {
-      type: Number,
+      type: String,
       unique: true,
     },
     email: {
@@ -62,20 +77,5 @@ export const UserSchema = new Schema(
     collection: USER_NAME,
   },
 );
-
-export interface UserModel extends Document {
-  _id: string;
-  username: string;
-  uiSecItemList: [];
-  email: string;
-  realName: string;
-  mobile: string;
-  password: string;
-  avatar: string;
-  shippingAddress: object;
-  role: string;
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export default model<UserModel>(USER_NAME, UserSchema);

@@ -8,6 +8,7 @@ import { EmailLoginModel } from './email-login';
 import { GetByPidModel } from './get-by-pid';
 import { RegisterModel } from './register';
 import { LoginModel } from './login';
+import { MessageStructure } from './message-structure';
 import { QueryTableModel } from './query-table';
 import { RetrievePasswordModel } from './retrieve-password';
 import { UserIdModel } from './uid';
@@ -27,6 +28,7 @@ export {
   UploadModel,
   UserModel,
   LoginModel,
+  MessageStructure,
   RegisterModel,
   RetrievePasswordModel,
   UserIdModel,

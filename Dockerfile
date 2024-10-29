@@ -8,7 +8,6 @@ RUN npm config set registry https://registry.npmmirror.com
 
 RUN  npm install
 
-# Bundle app source
 COPY . .
 
 RUN npm run build:sit

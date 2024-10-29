@@ -1,6 +1,23 @@
 import { Schema, model, Document } from 'mongoose';
 
 const PRODUCT_NAME = 'Product';
+export interface ProductModel extends Document {
+  pid: string;
+  aid?: string;
+  uid?: Schema.Types.ObjectId;
+  thumbnail?: string;
+  applicantID: string;
+  insureds: [];
+  proposers: [];
+  plans: [];
+  productName: string;
+  describe: string;
+  createdTime: Date;
+  updateTime: Date;
+  onlineTime?: Date;
+  endTime?: Date;
+}
+
 export const ProductSchema = new Schema<ProductModel>(
   {
     pid: {
@@ -66,21 +83,5 @@ export const ProductSchema = new Schema<ProductModel>(
     collection: PRODUCT_NAME,
   },
 );
-export interface ProductModel extends Document {
-  pid: string;
-  aid?: string;
-  uid?: Schema.Types.ObjectId;
-  thumbnail?: string;
-  applicantID: string;
-  insureds: {};
-  proposers: {};
-  plans: {};
-  productName: string;
-  describe: string;
-  createdTime: Date;
-  updateTime: Date;
-  onlineTime?: Date;
-  endTime?: Date;
-}
 
 export default model<ProductModel>(PRODUCT_NAME, ProductSchema);

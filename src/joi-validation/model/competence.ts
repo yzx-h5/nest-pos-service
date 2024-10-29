@@ -1,7 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
 import { Types } from 'mongoose';
 const { ObjectId } = Types;
+import { ApiProperty } from '@nestjs/swagger';
 
 export class CompetenceModel {
   @ApiProperty({

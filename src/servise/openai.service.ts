@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+
 import { RegistrationError } from '@/error/common.error';
 import { AiManager } from '@/manager/ai-manager';
 

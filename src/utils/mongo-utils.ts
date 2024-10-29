@@ -1,6 +1,6 @@
 import { forEach } from 'lodash';
 import { Error as MongooseError } from 'mongoose';
-const { ValidationError, CastError } = MongooseError;
+const { CastError, ValidationError } = MongooseError;
 
 import { UnknownError } from '@/error/common.error';
 function convertConflictError({ errmsg }, model) {

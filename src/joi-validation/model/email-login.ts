@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
+import { ApiProperty } from '@nestjs/swagger';
+
 export class EmailLoginModel {
   @ApiProperty({
     description: '用户的电子邮件地址',

@@ -1,6 +1,13 @@
 import { Schema, model, Document } from 'mongoose';
 
 const COLLECT_NAME = 'Collect';
+export interface CollectModel extends Document {
+  pid: string;
+  uid: [],
+  createdTime: Date;
+  updateTime: Date;
+}
+
 export const CollectSchema = new Schema<CollectModel>(
   {
     pid: {
@@ -26,12 +33,5 @@ export const CollectSchema = new Schema<CollectModel>(
     collection: COLLECT_NAME,
   },
 );
-
-export interface CollectModel extends Document {
-  pid: string;
-  uid: [],
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export default model<CollectModel>(COLLECT_NAME, CollectSchema);

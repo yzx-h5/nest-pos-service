@@ -1,7 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
 import { Types } from 'mongoose';
-
+import { ApiProperty } from '@nestjs/swagger';
 const { ObjectId } = Types;
 
 export class UserModel {

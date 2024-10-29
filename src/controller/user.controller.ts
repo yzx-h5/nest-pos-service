@@ -2,10 +2,10 @@ import { from, Observable} from 'rxjs';
 import {
   Body,
   Controller,
-  Req,
+  Delete,
   HttpCode,
   Post,
-  Delete,
+  Req,
   UseInterceptors,
   UsePipes,
   UseGuards,
@@ -18,7 +18,7 @@ import { UserService } from '@/servise/user.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
-import { UserIdModel, CompetenceModel, QueryTableModel } from '@/joi-validation/model';
+import {  CompetenceModel, UserIdModel, QueryTableModel } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { UserModel } from '@/joi-validation/model';

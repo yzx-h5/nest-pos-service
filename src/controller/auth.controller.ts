@@ -5,15 +5,15 @@ import {
   Controller,
   HttpCode,
   Post,
-  UseInterceptors,
-  UsePipes,
   Res,
   Req,
+  UseInterceptors,
+  UsePipes,
   UseGuards
 } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
 
-import { LoginModel, EmailModel, RegisterModel, EmailLoginModel, RetrievePasswordModel } from '@/joi-validation/model';
+import { EmailModel, EmailLoginModel, LoginModel, RegisterModel, RetrievePasswordModel } from '@/joi-validation/model';
 import { AuthService } from '@/servise/auth.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { throwControllerExceptions } from '@/utils/common';
@@ -55,21 +55,6 @@ export class AuthController {
     return throwControllerExceptions(observable);
   }
 
-  @Post('emailLogin')
-  @ApiOperation({ summary: '邮箱验证码登陆' })
-  @ApiCreatedResponse({ type: BaseApiResponse })
-  @UseInterceptors(LoggingInterceptor)
-  @HttpCode(200)
-  @UsePipes(new JoiValidationPipe(EmailLoginModel.schema))
-  emailLogin(
-    @Body() body: EmailLoginModel, 
-    @Req() req: Request,
-    @Res() res: Response
-  ): Observable<any> {
-    const observable = from(this.authService.emailLogin(body, req, res));
-    return throwControllerExceptions(observable);
-  }
-
   @Post('login')
   @ApiOperation({ summary: '账号/邮箱登陆' })
   @ApiCreatedResponse({ type: BaseApiResponse })
@@ -82,6 +67,21 @@ export class AuthController {
     @Res() res: Response,
   ): Observable<any> {
     const observable = from(this.authService.login(body, req, res));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('emailLogin')
+  @ApiOperation({ summary: '邮箱验证码登陆' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(EmailLoginModel.schema))
+  emailLogin(
+    @Body() body: EmailLoginModel, 
+    @Req() req: Request,
+    @Res() res: Response
+  ): Observable<any> {
+    const observable = from(this.authService.emailLogin(body, req, res));
     return throwControllerExceptions(observable);
   }
 

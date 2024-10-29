@@ -1,8 +1,9 @@
 import { get } from 'lodash';
 import { Request } from 'express';
 import { Injectable } from '@nestjs/common';
+
 import { RegistrationError } from '@/error/common.error';
-import { CollectModel, ProductModel, GetByPidModel, QueryTableModel, DeleteByPidModel } from '@/joi-validation/model';
+import { CollectModel, DeleteByPidModel, GetByPidModel, ProductModel, QueryTableModel } from '@/joi-validation/model';
 import { ProductDAO } from '@/db/service/product-dao';
 import { CollectDAO } from '@/db/service/collect-dao';
 import { FileDAO } from '@/db/service/file-dao';
@@ -44,6 +45,43 @@ export class ProductService {
     }
   }
 
+  async cancelCollect (body: CollectModel, request: Request): Promise<any> {
+    try {
+      const { _id: uid } = get(request, 'user');
+      const result = await this.collectDAO.deleteUidByPid({...body, uid});
+      if (result) {
+        return result;
+      }
+      throw new RegistrationError('No products found');
+    } catch (error) {
+      if (error instanceof RegistrationError) {
+        throw new RegistrationError(error.message);
+      }
+      throw new Error(error.message);
+    }
+  }
+
+  async delete (body: DeleteByPidModel, request: Request): Promise<any> {
+    try {
+      const { pid } = body;
+      const { _id: uid, role } = get(request, 'user');
+      await this.productDAO.verifyIdentity({...body, uid, role});
+      await this.collectDAO.deleteByPid(pid);
+      const result = await this.productDAO.delete(pid);
+      if(result.thumbnail) {
+        await this.fileDAO.deleteByDocId(result.thumbnail);
+      }
+      if (result) {
+        return true;
+      }
+    } catch (error) {
+      if (error instanceof RegistrationError) {
+        throw new RegistrationError(error.message);
+      }
+      throw new Error(error.message);
+    }
+  }
+  
   async findOne (body: GetByPidModel): Promise<any> {
     try {
       const { pid } = body;
@@ -85,43 +123,7 @@ export class ProductService {
     }
   }
 
-  async delete (body: DeleteByPidModel, request: Request): Promise<any> {
-    try {
-      const { pid } = body;
-      const { _id: uid, role } = get(request, 'user');
-      await this.productDAO.verifyIdentity({...body, uid, role});
-      await this.collectDAO.deleteByPid(pid);
-      const result = await this.productDAO.delete(pid);
-      if(result.thumbnail) {
-        await this.fileDAO.deleteByDocId(result.thumbnail);
-      }
-      if (result) {
-        return true;
-      }
-    } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
-    }
-  }
 
-  async cancelCollect (body: CollectModel, request: Request): Promise<any> {
-    try {
-      const { _id: uid } = get(request, 'user');
-      const result = await this.collectDAO.deleteUidByPid({...body, uid});
-      if (result) {
-        return result;
-      }
-      throw new RegistrationError('No products found');
-    } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
-    }
-  }
-  
   async queryCollected (body: QueryTableModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');

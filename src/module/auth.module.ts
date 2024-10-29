@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
+
 import { JwtAuthModule } from './jwt.module';
 import { AuthController } from '@/controller/auth.controller';
 import { AuthService } from '@/servise/auth.service';

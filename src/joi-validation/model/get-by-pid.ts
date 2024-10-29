@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
+import { ApiProperty } from '@nestjs/swagger';
+
 export class GetByPidModel {
   @ApiProperty({
     description: '产品id',

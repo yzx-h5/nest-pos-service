@@ -3,10 +3,10 @@ import { Request } from 'express';
 import {
   Body,
   Controller,
-  Req,
+  Delete,
   HttpCode,
   Post,
-  Delete,
+  Req,
   UseInterceptors,
   UsePipes,
   UseGuards,

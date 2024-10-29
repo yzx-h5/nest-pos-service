@@ -1,15 +1,17 @@
+import { get, set} from 'lodash';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import {
-  Injectable,
   CanActivate,
   ExecutionContext,
   SetMetadata,
+  Injectable,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { AppAbility } from '@/casl/ability.factory';
+
 import { getJWT } from '@/utils/common';
-import { set, get } from 'lodash';
+
 interface IPolicyHandler {
   handle(ability: AppAbility): boolean;
 }

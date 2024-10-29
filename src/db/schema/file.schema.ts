@@ -1,8 +1,25 @@
 import { Schema, model, Document } from 'mongoose';
 
 const DOCUMENT_NAME = 'Document';
+export interface DocumentModel extends Document {
+  docId: string;
+  name: string;
+  type: string;
+  size: string;
+  data: Buffer;
+  lastModified: string;
+  arrayBuffer: string;
+  webkitRelativePath: string;
+  slice: string;
+  stream: string;
+  text: string;
+  file: Buffer;
+  createdUser: string;
+  createdTime: Date;
+  updateTime: Date;
+}
 
-export const DocumentSchema = new Schema(
+export const DocumentSchema = new Schema<DocumentModel>(
   {
     docId: {
       type: String,
@@ -43,7 +60,7 @@ export const DocumentSchema = new Schema(
       type: String,
     },
     file: {
-      type: String,
+      type: Buffer,
     },
     createdUser: {
       type: String,
@@ -62,23 +79,5 @@ export const DocumentSchema = new Schema(
     collection: DOCUMENT_NAME,
   },
 );
-
-export interface DocumentModel extends Document {
-  docId: string;
-  name: string;
-  type: string;
-  size: string;
-  data: string;
-  lastModified: string;
-  arrayBuffer: string;
-  webkitRelativePath: string;
-  slice: string;
-  stream: string;
-  text: string;
-  file: Buffer;
-  createdUser: string;
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export default model<DocumentModel>(DOCUMENT_NAME, DocumentSchema);

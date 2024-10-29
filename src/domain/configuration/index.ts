@@ -20,6 +20,31 @@ export interface IConfiguration {
   apiTimeout: number;
 
   /**
+   * AI 请求地址
+   */
+  aiServicePath: string;
+
+  /**
+   * AI 请求令牌
+   */
+  aiToken: string;
+
+  /**
+   * cors Url
+   */
+  corsUrl: string;
+
+  /**
+   * 发送邮箱token
+   */
+  emailAuthToken: string;
+
+  /**
+   * 发送邮箱Url
+   */
+  emailServicePath: string;
+
+  /**
    * mongodb Host
    */
   mongodbHost: string;
@@ -43,21 +68,6 @@ export interface IConfiguration {
    * mongodb Password
    */
   mongodbPassword: string;
-
-  /**
-  * 发送邮箱token
-  */
-  emailAuthToken: string;
-
-  /**
-  * 发送邮箱Url
-  */
-  emailServicePath: string;
-
-  /**
-   * cors Url
-   */
-  corsUrl: string;
 
   /**
    * jwt加密秘钥
@@ -115,22 +125,12 @@ export interface IConfiguration {
   httpsKeepAlive: boolean;
 
   /**
-    * oss对象存储域名端口
+   * oss对象存储域名端口
    */
   ossServicePath: string;
 
   /**
-    * oss对象存储token
+   * oss对象存储token
    */
   ossAuthToken: string;
-
-  /**
-   * AI 请求地址
-   */
-  aiServicePath: string;
-
-  /**
-   * AI 请求令牌
-   */
-  aiToken: string;
 }

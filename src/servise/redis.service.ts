@@ -33,11 +33,10 @@ export class RedisService implements OnModuleInit {
     expiresIn: number,
   ): Promise<void> {
     await this.client.set(key, value);
-    // 设置过期时间
     await this.client.expire(key, expiresIn);
   }
 
-  // 增、改
+  // 增改
   async set(key: string, value: string) {
     const result = await this.client.set(key, value);
     return result;

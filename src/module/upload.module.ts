@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+
 import { UploadController } from '@/controller/upload.controller';
 import { UploadService } from '@/servise/upload.service';
 import { DocumentSchema } from '@/db/schema/file.schema';

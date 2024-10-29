@@ -1,13 +1,15 @@
+import { get } from 'lodash';
 import { 
-  Injectable,
   CanActivate, 
   ExecutionContext,
-  UnauthorizedException
+  Injectable,
+  UnauthorizedException,
  } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+
 import { configuration } from '@/configuration';
 import { POLICY_KEY } from '@/decorator/policy.decorator';
-import { get } from 'lodash';
+
 
 @Injectable()
 export class TokenAuthGuard implements CanActivate {

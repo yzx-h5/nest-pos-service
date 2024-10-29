@@ -2,11 +2,12 @@ import { from} from 'rxjs';
 import {
   Body,
   Controller,
+  HttpCode,
+  Req,
   Post,
   UseInterceptors,
-  HttpCode,
+  UsePipes,
   UseGuards,
-  Req,
 } from '@nestjs/common';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse } from '@nestjs/swagger';
@@ -14,9 +15,10 @@ import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse } from '@nestjs/sw
 import { Action } from '@/domain';
 import { OpenaiService } from '@/servise/openai.service';
 import { throwControllerExceptions } from '@/utils/common';
-import {  } from '@/joi-validation/model';
+import { MessageStructure } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
+import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
 
@@ -35,9 +37,10 @@ export class OpenaiController {
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_DELETE))
+  @CheckPolicies(new ArticlePolicyHandler(Action.OPENAI_COMPLETIONS))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(MessageStructure.schema))
   completions(@Body() body: any, @Req() request: Request) {
     const observable = from(this.openaiService.completions(body, request));
     return throwControllerExceptions(observable);

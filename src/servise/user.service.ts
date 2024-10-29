@@ -1,5 +1,6 @@
 import { get } from 'lodash';
 import { Injectable } from '@nestjs/common';
+
 import { RegistrationError } from '@/error/common.error';
 import { UserDAO } from '@/db/service/user-dao';
 import { QueryTableModel, UserModel } from '@/joi-validation/model';

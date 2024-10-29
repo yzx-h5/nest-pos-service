@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { Model } from 'mongoose';
 import { MongooseModule, InjectModel } from '@nestjs/mongoose';
+
 import { PorductController } from '@/controller/product.controller';
 import { ProductService } from '@/servise/product.service';
 import { ProductSchema } from '@/db/schema/product.schema';
@@ -11,7 +13,7 @@ import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { ProductDAO } from '@/db/service/product-dao';
 import { CollectDAO } from '@/db/service/collect-dao';
 import { FileDAO } from '@/db/service/file-dao';
-import { Model } from 'mongoose';
+
 @Module({
   imports: [
     MongooseModule.forFeature([

@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
+import { ApiProperty } from '@nestjs/swagger';
+
 
 export class ProductModel {
   @ApiProperty({

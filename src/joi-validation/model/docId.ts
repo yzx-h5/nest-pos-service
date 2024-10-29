@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
 import * as Joi from 'joi';
+import { ApiProperty } from '@nestjs/swagger';
+
 export class DocIdModel {
   @ApiProperty({
     description: '文档的唯一标识符',

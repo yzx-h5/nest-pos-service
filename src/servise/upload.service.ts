@@ -1,5 +1,6 @@
 import { File } from 'multer';
 import { Injectable } from '@nestjs/common';
+
 import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
 import { DocIdModel } from '@/joi-validation/model';
@@ -23,19 +24,6 @@ export class UploadService extends OssManager {
     }
   }
 
-  async get(body: DocIdModel): Promise<any> {
-    try {
-      const { docId } = body;
-      const result = await this.fileDAO.getByDocId(docId);
-      return result;
-    } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
-    }
-  }
-
   async delete(body: DocIdModel): Promise<any> {
     try {
       const { docId } = body;
@@ -44,6 +32,19 @@ export class UploadService extends OssManager {
         return true;
       }
       throw new RegistrationError('No products found');
+    } catch (error) {
+      if (error instanceof RegistrationError) {
+        throw new RegistrationError(error.message);
+      }
+      throw new Error(error.message);
+    }
+  }
+
+  async get(body: DocIdModel): Promise<any> {
+    try {
+      const { docId } = body;
+      const result = await this.fileDAO.getByDocId(docId);
+      return result;
     } catch (error) {
       if (error instanceof RegistrationError) {
         throw new RegistrationError(error.message);
