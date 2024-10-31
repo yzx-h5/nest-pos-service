@@ -31,7 +31,6 @@ export class UploadService extends OssManager {
       if (result.deletedCount === 1) {
         return true;
       }
-      throw new RegistrationError('No products found');
     } catch (error) {
       if (error instanceof RegistrationError) {
         throw new RegistrationError(error.message);

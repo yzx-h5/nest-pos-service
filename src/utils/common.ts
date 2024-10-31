@@ -164,14 +164,14 @@ export function throwControllerExceptions(
  * @returns
  */
 export function generatePhotoFileName(str: string): string {
-  if (!isString(str) || !/[\u4E00-\u9FA5]/.test(str)) return str;
+  const originalName = Buffer.from(str, 'latin1').toString('utf8');
   const regex = /\.[^.]*$/;
-  const match = str.match(regex);
-  // 去除点号
-  const extension = match[0].substring(1);
-  return `photo.${extension}`;
-}
+  const match = originalName.match(regex);
+  const extension = match ? match[0].substring(1) : '';
 
+  const timestamp = new Date().getTime();
+  return `${timestamp}.${extension}`;
+}
 /**
  * 解密加密参数
  * @param str
