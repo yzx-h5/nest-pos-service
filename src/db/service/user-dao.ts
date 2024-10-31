@@ -1,5 +1,5 @@
 import { get } from 'lodash';
-import { Model, Types} from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { buildRegexFilters } from '@/utils/common';
@@ -9,9 +9,9 @@ import { UserModel } from '@/db/schema/user.schema';
 export class UserDAO {
   constructor(
     @InjectModel('User') private readonly userModel: Model<UserModel>,
-  ) {}
+  ) { }
 
-  async create(body: any): Promise<UserModel> {
+  async create (body: any): Promise<UserModel> {
     const { email, username, password } = body;
     const session = await this.userModel.startSession();
     let records;
@@ -30,37 +30,17 @@ export class UserDAO {
     return records.save();
   }
 
-  async updateByUserName(body: any): Promise<UserModel> {
-    const { username, uid } = body;
+  async updateById (body: any): Promise<UserModel> {
+    const { _id } = body;
     const session = await this.userModel.startSession();
-    let dbData;
-    await execDAOCommand(
-      async () => {
-        dbData = await this.userModel
-          .findOne({ username })
-          .session(session)
-          .exec();
-      },
-      '',
-      this.userModel,
-    );
-
-    const dbUid = get(dbData, '_id');
-    if (!dbUid) {
-      throw new RegistrationError('There is no such user');
-    }
-    if (dbUid.toString()!== uid) {
-      throw new RegistrationError('Update without permission');
-    }
-
     let records;
     await execDAOCommand(
       async () => {
         records = await this.userModel
           .findOneAndUpdate(
-            { username },
+            { _id },
             { ...body, updateTime: new Date().toISOString() },
-            { upsert: true, new: true  },
+            { upsert: true, new: true },
           )
           .session(session)
           .exec();
@@ -71,8 +51,7 @@ export class UserDAO {
     return records;
   }
 
-
-  async getById(id: string): Promise<UserModel> {
+  async getById (id: string): Promise<UserModel> {
     let records;
     const session = await this.userModel.startSession();
     await execDAOCommand(
@@ -85,7 +64,7 @@ export class UserDAO {
     return records;
   }
 
-  async getByAggregate(body: any): Promise<UserModel> {
+  async getByAggregate (body: any): Promise<UserModel> {
     const { username, email } = body;
     const session = await this.userModel.startSession();
     let records;
@@ -121,25 +100,7 @@ export class UserDAO {
     return records;
   }
 
-  async getByUsername(body: any): Promise<UserModel> {
-    const { username } = body;
-    const session = await this.userModel.startSession();
-
-    let records;
-    await execDAOCommand(
-      async () => {
-        records = await this.userModel
-          .findOne({ username })
-          .session(session)
-          .exec();
-      },
-      '',
-      this.userModel,
-    );
-    return records;
-  }
-
-  async getByEmail(body: any): Promise<UserModel> {
+  async getByEmail (body: any): Promise<UserModel> {
     const { email } = body;
     const session = await this.userModel.startSession();
 
@@ -157,7 +118,7 @@ export class UserDAO {
     return records;
   }
 
-  async findOneByID(body: any): Promise<UserModel> {
+  async findOneByID (body: any): Promise<UserModel> {
     const { id } = body;
     const session = await this.userModel.startSession();
 
@@ -175,7 +136,7 @@ export class UserDAO {
     return records;
   }
 
-  async addUiSecItemListByID(body: any): Promise<UserModel> {
+  async addUiSecItemListByID (body: any): Promise<UserModel> {
     const { id, uiSecItemList } = body;
     const session = await this.userModel.startSession();
 
@@ -197,7 +158,7 @@ export class UserDAO {
     return records;
   }
 
-  async deleteUiSecItemListById(body: any): Promise<UserModel> {
+  async deleteUiSecItemListById (body: any): Promise<UserModel> {
     const { id, uiSecItemList } = body;
     const session = await this.userModel.startSession();
 
@@ -219,9 +180,9 @@ export class UserDAO {
     return records;
   }
 
-  async upsertByEmail(body: any): Promise<UserModel> {
-    const { username, email, avatar, password, role, uiSecItemList, realName} = body;
-    
+  async upsertByEmail (body: any): Promise<UserModel> {
+    const { username, email, avatar, password, role, uiSecItemList, realName } = body;
+
     const session = await this.userModel.startSession();
 
     let records;
@@ -242,7 +203,7 @@ export class UserDAO {
     return records;
   }
 
-  async updatePassByEmail(body: any): Promise<any> {
+  async updatePassByEmail (body: any): Promise<any> {
     const { email, password } = body;
     const session = await this.userModel.startSession();
 
@@ -263,7 +224,7 @@ export class UserDAO {
     return records;
   }
 
-  async query(body: any): Promise<{
+  async query (body: any): Promise<{
     total: number;
     page: number;
     pageSize: number;
@@ -271,13 +232,13 @@ export class UserDAO {
     filters: object;
   }> {
     const { page, pageSize, sortBy, sortOrder, filters = {} } = body;
-    if(get(filters, '_id')) {
+    if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
     const session = await this.userModel.startSession();
 
     const pipeline = [
-      {    
+      {
         $match: buildRegexFilters(filters),
       },
       {
@@ -303,7 +264,7 @@ export class UserDAO {
         $limit: pageSize,
       },
     ];
-    
+
     let records;
     await execDAOCommand(
       async () => {
@@ -326,7 +287,7 @@ export class UserDAO {
     return { total, page, pageSize, records, filters };
   }
 
-  async deleteById(id: string): Promise<any> {
+  async deleteById (id: string): Promise<any> {
     const session = await this.userModel.startSession();
     let records;
     await execDAOCommand(
@@ -342,18 +303,18 @@ export class UserDAO {
     return records;
   }
 
-  async verifyIdentity(body: any) {
-    const { uid, role} = body;
-    const id = get(body, 'id');
-    const username = get(body, 'username');
-    const findCondition = id ? { _id: id } : { username }
+  async verifyIdentity (body: any) {
+    const { uid, role } = body;
+    const id = get(body, '_id');
     const session = await this.userModel.startSession();
-    if( role !== 'admin') {
+    if (role !== 'admin') {
       let dbData;
       await execDAOCommand(
         async () => {
           dbData = await this.userModel
-            .findOne(findCondition)
+            .findOne(
+              { _id: id }
+            )
             .session(session)
             .exec();
         },
@@ -361,7 +322,10 @@ export class UserDAO {
         this.userModel,
       );
       const dbUid = get(dbData, '_id', '').toString();
-      if (dbUid && dbUid!== uid) {
+      if (!dbUid) {
+        throw new RegistrationError('There is no such user');
+      }
+      if (dbUid && dbUid !== uid) {
         throw new RegistrationError('no authority to manipulate other data');
       }
     }

@@ -109,7 +109,7 @@ export class UserService {
       const { _id: uid, role } = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
       
-      const result = await this.userDAO.updateByUserName({...body, uid});
+      const result = await this.userDAO.updateById({...body, uid});
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {

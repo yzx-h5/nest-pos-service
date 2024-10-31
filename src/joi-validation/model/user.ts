@@ -66,8 +66,8 @@ export class UserModel {
         return helpers.message('Requires ObjectId format' as any);
       }
       return value;
-    }).optional(),
-    username: Joi.number().required(),
+    }).required(),
+    username: Joi.number(),
     email: Joi.string(),
     realName: Joi.string(),
     mobile:Joi.string(),

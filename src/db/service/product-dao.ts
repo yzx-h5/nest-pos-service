@@ -36,7 +36,7 @@ export class ProductDAO {
           .findOneAndUpdate(
             { pid },
             { ...body, updateTime: new Date().toISOString() },
-            { upsert: true, new: true  },
+            { upsert: true, new: true },
           )
           .session(session)
           .exec();
@@ -393,6 +393,8 @@ export class ProductDAO {
         '',
         this.productModel,
       );
+      console.log(dbData);
+      
       const dbUid = get(dbData, 'uid', '').toString();
       if (dbUid && dbUid!== uid) {
         throw new RegistrationError('no authority to manipulate other data');
