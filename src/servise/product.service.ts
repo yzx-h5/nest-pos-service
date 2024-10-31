@@ -63,9 +63,10 @@ export class ProductService {
 
   async delete (body: DeleteByPidModel, request: Request): Promise<any> {
     try {
-      const { pid } = body;
       const { _id: uid, role } = get(request, 'user');
       await this.productDAO.verifyIdentity({...body, uid, role});
+
+      const { pid } = body;
       await this.collectDAO.deleteByPid(pid);
       const result = await this.productDAO.delete(pid);
       if(result.thumbnail) {
@@ -112,6 +113,7 @@ export class ProductService {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.productDAO.verifyIdentity({...body, uid, role});
+      
       const result = await this.productDAO.updateByPid(body);
       return result;
     } catch (error) {

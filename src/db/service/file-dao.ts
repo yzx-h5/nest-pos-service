@@ -1,9 +1,11 @@
+import { get } from 'lodash';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 
 import { DocumentModel } from '@/db/schema/file.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
+import { RegistrationError } from '@/error/common.error';
 import { generatePhotoFileName, processImage } from '@/utils/common';
 export class FileDAO {
   constructor(
@@ -11,7 +13,7 @@ export class FileDAO {
   ) {}
 
   async create(body: any): Promise<DocumentModel> {
-    const { originalname, mimetype, buffer, size } = body;
+    const { originalname, mimetype, buffer, size, uid } = body;
     const session = await this.fileModel.startSession();
     const docId = uuidv4();
     const processedBuffer = await processImage(buffer, mimetype);
@@ -27,6 +29,7 @@ export class FileDAO {
                 type: mimetype,
                 size,
                 data: processedBuffer,
+                uid
               },
             },
             { new: true, upsert: true },
@@ -80,5 +83,27 @@ export class FileDAO {
       this.fileModel,
     );
     return records;
+  }
+
+  async verifyIdentity(body: any) {
+    const { docId, uid, role } = body;
+    const session = await this.fileModel.startSession();
+    if( role !== 'admin') {
+      let dbData;
+      await execDAOCommand(
+        async () => {
+          dbData = await this.fileModel
+            .findOne({ docId })
+            .session(session)
+            .exec();
+        },
+        '',
+        this.fileModel,
+      );
+      const dbUid = get(dbData, 'uid', '').toString();
+      if (dbUid && dbUid!== uid) {
+        throw new RegistrationError('no authority to manipulate other data');
+      }
+    }
   }
 }

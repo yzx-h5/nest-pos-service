@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 
 import { RegistrationError } from '@/error/common.error';
 import { UserDAO } from '@/db/service/user-dao';
-import { QueryTableModel, UserModel } from '@/joi-validation/model';
+import { CompetenceModel, QueryTableModel, UserModel, UserIdModel } from '@/joi-validation/model';
 
 @Injectable()
 export class UserService {
@@ -41,9 +41,10 @@ export class UserService {
 
   async delete(body: any, request: Request): Promise<any> {
     try {
-      const { id } = body;
       const { _id: uid, role} = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
+      
+      const { id } = body;
       const result = await this.userDAO.deleteById(id);
       if (result.deletedCount === 1) {
         return true;
@@ -58,7 +59,7 @@ export class UserService {
     }
   }
 
-  async deleteCompetence(body: any): Promise<any> {
+  async deleteCompetence(body: CompetenceModel): Promise<any> {
     try {
       const dbData = await this.userDAO.findOneByID(body);
       if (!dbData) {
@@ -75,8 +76,11 @@ export class UserService {
     }
   }
 
-  async get(body: any): Promise<any> {
+  async get(body: UserIdModel, request: Request): Promise<any> {
     try {
+      const { _id: uid, role } = get(request, 'user');
+      await this.userDAO.verifyIdentity({...body, uid, role});
+
       const { id } = body;
       const result = await await this.userDAO.getById(id);
       return result;
@@ -104,6 +108,7 @@ export class UserService {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
+      
       const result = await this.userDAO.updateByUserName({...body, uid});
       return result;
     } catch (error) {

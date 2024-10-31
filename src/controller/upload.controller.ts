@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   Res,
+  Req,
   UploadedFile,
   UseInterceptors,
   UsePipes,
@@ -61,8 +62,8 @@ export class UploadController {
       },
     },
   })
- upload(@UploadedFile() file: File): Observable<any> {
-    const observable = from(this.uploadService.create(file));
+ upload(@UploadedFile() file: File, @Req() request: Request): Observable<any> {
+    const observable = from(this.uploadService.create(file, request));
     return throwControllerExceptions(observable);
   }
 
@@ -75,8 +76,8 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  get(@Query('docId') body: DocIdModel, @Res() res: Response): Observable<any> {
-    const observable = from(this.uploadService.get(body));
+  get(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Observable<any> {
+    const observable = from(this.uploadService.get(body, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
 
@@ -89,8 +90,8 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  download(@Query('docId') body: DocIdModel, @Res() res: Response): Observable<any> {
-    const observable = from(this.uploadService.get(body));
+  download(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Observable<any> {
+    const observable = from(this.uploadService.get(body, request));
     return throwControllerExceptions(observable, res, 'attachment');
   }
 
@@ -103,8 +104,8 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  delete(@Body() body: DocIdModel): Observable<any> {
-    const observable = from(this.uploadService.delete(body));
+  delete(@Body() body: DocIdModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.uploadService.delete(body, request));
     return throwControllerExceptions(observable);
   }
 

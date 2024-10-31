@@ -3,6 +3,7 @@ import { Schema, model, Document } from 'mongoose';
 const DOCUMENT_NAME = 'Document';
 export interface DocumentModel extends Document {
   docId: string;
+  uid?: Schema.Types.ObjectId;
   name: string;
   type: string;
   size: string;
@@ -26,6 +27,10 @@ export const DocumentSchema = new Schema<DocumentModel>(
       unique: true,
       required: true,
     },
+    uid: { 
+      type: Schema.Types.ObjectId, 
+      ref: 'User'
+     },
     name: {
       type: String,
       required: true,

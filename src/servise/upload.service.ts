@@ -1,3 +1,4 @@
+import { get } from 'lodash';
 import { File } from 'multer';
 import { Injectable } from '@nestjs/common';
 
@@ -12,9 +13,10 @@ export class UploadService extends OssManager {
     super();
   }
 
-  async create(file: File): Promise<any> {
+  async create(file: File, request: Request): Promise<any> {
     try {
-      const result = await this.fileDAO.create(file);
+      const { _id: uid } = get(request, 'user');
+      const result = await this.fileDAO.create({...file, uid});
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {
@@ -24,11 +26,14 @@ export class UploadService extends OssManager {
     }
   }
 
-  async delete(body: DocIdModel): Promise<any> {
+  async delete(body: DocIdModel, request: Request): Promise<any> {
     try {
+      const { _id: uid, role } = get(request, 'user');
+      await this.fileDAO.verifyIdentity({...body, uid, role});
+
       const { docId } = body;
       const result = await this.fileDAO.deleteByDocId(docId);
-      if (result.deletedCount === 1) {
+      if (get(result, 'deletedCount') === 1) {
         return true;
       }
     } catch (error) {
@@ -39,7 +44,7 @@ export class UploadService extends OssManager {
     }
   }
 
-  async get(body: DocIdModel): Promise<any> {
+  async get(body: DocIdModel, request: Request): Promise<any> {
     try {
       const { docId } = body;
       const result = await this.fileDAO.getByDocId(docId);

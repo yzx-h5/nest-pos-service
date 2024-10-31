@@ -97,8 +97,8 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserIdModel.schema))
-  get(@Body() body: UserIdModel): Observable<any> {
-    const observable = from(this.userService.get(body));
+  get(@Body() body: UserIdModel, @Req() request: Request): Observable<any> {
+    const observable = from(this.userService.get(body, request));
     return throwControllerExceptions(observable);
   }
 
