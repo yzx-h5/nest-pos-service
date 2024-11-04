@@ -1,7 +1,7 @@
 {
   "port": 4000,
   "swagger": true,
-  "apiTimeout": 10000,
+  "apiTimeout": 30000,
   "aiServicePath": "https://ai.gitee.com/api/serverless/codegeex4-all-9b/chat",
   "aiToken": "NGQQVSD8UYS5ZB53PLNKBVHTMUZTNFIQCSUAUKAA",
   "codeTimeout": 60,
