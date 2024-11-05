@@ -1,12 +1,11 @@
-FROM node:18.17.1 as builder
+FROM node:18.17.1-slim AS builder
 
 WORKDIR /app
 
 COPY package.json ./
 
 RUN npm config set registry https://registry.npmmirror.com
-
-RUN  npm install
+RUN npm install
 
 COPY . .
 
@@ -16,10 +15,11 @@ RUN cp package.json dist && \
   cd dist && \
   npm install --production
 
-FROM node:18.17.1 AS run
+FROM node:18.17.1-slim
 
 WORKDIR /app
+
 COPY --from=builder /app/dist /app
 
 EXPOSE 4000
-CMD node main.js
+CMD ["node", "main.js"]
