@@ -7,6 +7,7 @@ import { ProductService } from '@/servise/product.service';
 import { ProductSchema } from '@/db/schema/product.schema';
 import { CollectSchema } from '@/db/schema/collect.schema';
 import { DocumentSchema } from '@/db/schema/file.schema';
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { RedisService } from '@/servise/redis.service';
 import { OnModuleInit } from '@nestjs/common/interfaces';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
@@ -23,7 +24,7 @@ import { FileDAO } from '@/db/service/file-dao';
     ]),
   ],
   controllers: [PorductController],
-  providers: [ProductService, RedisService, CaslAbilityFactory, ProductDAO, CollectDAO, FileDAO],
+  providers: [ApolloConfigService, ProductService, RedisService, CaslAbilityFactory, ProductDAO, CollectDAO, FileDAO],
 })
 export class ProductModule implements OnModuleInit {
   constructor(

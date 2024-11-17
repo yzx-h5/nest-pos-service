@@ -3,29 +3,37 @@ import { get } from 'lodash';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
-import { configuration } from '@/configuration';
 import { RedisService } from './redis.service';
+import { ApolloConfigService } from '@/servise/apollo.service';
 
 @Injectable()
 export class JwtAuthService {
-  private readonly redisPrefix = configuration.redisPrefix;
-  private readonly jwtService: JwtService;
+  private apolloConfig;
+  private redisPrefix;
+  private jwtService: JwtService;
 
-  constructor(private readonly redisService: RedisService) {
+  constructor(
+    private readonly redisService: RedisService,
+    private readonly configService: ApolloConfigService
+  ) {}
+
+  async onModuleInit() {
+    this.apolloConfig = await this.configService.getApolloConfig();
     this.jwtService = new JwtService({
-      secret: configuration.jwtKey,
-      signOptions: { expiresIn: configuration.tokenTimeout },
+      secret: this.apolloConfig.jwtKey,
+      signOptions: { expiresIn: this.apolloConfig.tokenTimeout },
     });
+    this. redisPrefix = this.apolloConfig.redisPrefix;
   }
 
   async signPayload(payload: any): Promise<string> {
     const token = uuid.v4();
-    const expiresIn = configuration.tokenTimeout;
+    const expiresIn = this.apolloConfig.tokenTimeout;
     const key = this.redisPrefix + token;
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      configuration.redisTimeout,
+      this.apolloConfig.redisTimeout,
     );
     return this.jwtService.sign(payload, { expiresIn, jwtid: token });
   }
@@ -35,11 +43,11 @@ export class JwtAuthService {
     jwtid: string,
     payload: any,
   ): Promise<string> {
-    const expiresIn = configuration.tokenTimeout;
+    const expiresIn = this.apolloConfig.tokenTimeout;
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      configuration.redisTimeout,
+      this.apolloConfig.redisTimeout,
     );
     return await this.jwtService.sign(payload, { expiresIn, jwtid });
   }

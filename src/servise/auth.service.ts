@@ -2,9 +2,9 @@ import { get, pick, isEmpty } from 'lodash';
 import * as uuid from 'uuid';
 import { Injectable } from '@nestjs/common';
 
-import { configuration } from '@/configuration';
 import { JwtAuthService } from './jwt.auth.service';
 import { RedisService } from './redis.service';
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { EmailManager } from '@/manager/email-manager';
 import { UserDAO } from '@/db/service/user-dao';
@@ -15,6 +15,7 @@ import { RegisterModel } from '@/joi-validation/model/register';
 import { EmailLoginModel } from '@/joi-validation/model/email-login';
 import { UserModel } from '@/joi-validation/model';
 import { RetrievePasswordModel } from '@/joi-validation/model/retrieve-password';
+
 import {
   comparePasswords,
   checkCaptcha,
@@ -27,14 +28,21 @@ import {
 
 @Injectable()
 export class AuthService extends EmailManager {
+  private authConfig;
 
   constructor(
     private readonly jwtAuthService: JwtAuthService,
     private readonly redisService: RedisService,
     private readonly userDAO: UserDAO,
+    private readonly configService: ApolloConfigService
   ) {
-    super();
+    super(configService);
   }
+
+  async onModuleInit() {
+    this.authConfig = await this.configService.getApolloConfig();
+  }
+
 
   async sendEmail (body: EmailModel): Promise<any> {
     try {
@@ -43,7 +51,7 @@ export class AuthService extends EmailManager {
       const code = Math.floor(100000 + Math.random() * 900000).toString();
       console.log(code);
       await this.sendEmailHttp('/sendEmail', { title: 'Verification Code', message: `Your verification code is: ${code}`, email });
-      await this.redisService.setKeyWithExpiration(email + key, code, configuration.codeTimeout);
+      await this.redisService.setKeyWithExpiration(email + key, code, Number(this.authConfig.codeTimeout));
       return key;
     } catch (error) {
       throw new RegistrationError(error.message);
@@ -52,7 +60,7 @@ export class AuthService extends EmailManager {
 
   async registerByEmail (body: RegisterModel): Promise<any> {
     const { email, code, sessionID, password: bodyPassword } = body;
-    const password = decryptPassword(bodyPassword);
+    const password = await decryptPassword(bodyPassword);
     const redisCode = await this.redisService.get(email + sessionID);
     await checkCaptcha(redisCode, code);
     const username = await generateUniqueAccount();
@@ -135,7 +143,7 @@ export class AuthService extends EmailManager {
       const { email, code, sessionID, password: bodyPassword } = body;
       const redisCode = await this.redisService.get(email + sessionID);
       await checkCaptcha(redisCode, code);
-      const password = decryptPassword(bodyPassword);
+      const password = await decryptPassword(bodyPassword);
       //检查是否注册
       const dbUser = await this.userDAO.getByEmail(body);
       if (!dbUser) {
@@ -170,7 +178,7 @@ export class AuthService extends EmailManager {
   async login (body: LoginModel, req: any, res: any): Promise<any> {
     try {
       const { username, email, password: bodyPassword } = body;
-      const password = decryptPassword(bodyPassword);
+      const password = await decryptPassword(bodyPassword);
       let dbUser;
       if (username) {
         dbUser = await this.checkExistingUser(res, 'username', username);

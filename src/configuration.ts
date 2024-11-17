@@ -3,9 +3,6 @@ import * as fs from 'fs';
 import * as Joi from 'joi';
 import { exit } from 'process';
 import { Logger } from '@nestjs/common';
-
-import { IConfiguration } from '@/domain';
-
 const sourceDir = path.join(__dirname, 'config').replace('dist', 'src');
 const destDir = path.join(__dirname, 'config');
 
@@ -28,7 +25,7 @@ const file = path.join(
 
 let configuration = JSON.parse(
   fs.readFileSync(file, 'utf-8'),
-) as IConfiguration;
+);
 
 const schema = Joi.object({
   port: Joi.number().default(3000),

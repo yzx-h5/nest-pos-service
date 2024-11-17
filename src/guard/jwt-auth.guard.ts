@@ -1,7 +1,5 @@
-import { Request } from 'express';
 import * as jwt from 'jsonwebtoken';
 import { get } from 'lodash';
-import { Observable } from 'rxjs';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import {
@@ -12,7 +10,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { configuration } from '@/configuration';
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { RedisService } from '@/servise/redis.service';
 import { JwtAuthService } from '@/servise/jwt.auth.service';
 import { getJWT, getJwtUserInfo } from '@/utils/common';
@@ -20,14 +18,24 @@ import { getJWT, getJwtUserInfo } from '@/utils/common';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
+  private apolloConfig;
   private readonly redisService = new RedisService();
-  private readonly jwtAuthService = new JwtAuthService(new RedisService());
-  private readonly jwtService = new JwtService();
+  private readonly jwtAuthService = new JwtAuthService(
+    new RedisService(),
+    new ApolloConfigService(new RedisService())
+  );
+  private jwtService = new JwtService();
 
-  constructor(private readonly reflector: Reflector) {
+  constructor(
+    private reflector: Reflector,
+    private readonly configService: ApolloConfigService
+  ) {}
+
+  async onModuleInit() {
+    this.apolloConfig = await this.configService.getApolloConfig();
     this.jwtService = new JwtService({
-      secret: configuration.jwtKey,
-      signOptions: { expiresIn: configuration.tokenTimeout },
+      secret: this.apolloConfig.jwtKey,
+      signOptions: { expiresIn: this.apolloConfig.tokenTimeout },
     });
   }
 
@@ -40,15 +48,14 @@ export class JwtAuthGuard implements CanActivate {
       const payload = get(this.jwtService.decode(token, { complete: true }), 'payload');
       const { jti: jwtid } = payload;
       const userInfo = await getJwtUserInfo(payload);
-      const key = configuration.redisPrefix + jwtid;
+      const key = this.apolloConfig.redisPrefix + jwtid;
       const isBlacklisted = await this.redisService.get(key);
 
-      // 检查是否存在redis白名单
       if (!isBlacklisted) {
         throw new UnauthorizedException('Token has been invalidated.');
       }
 
-      request['user'] = jwt.verify(token, configuration.jwtKey);
+      request['user'] = jwt.verify(token, this.apolloConfig.jwtKey);
       const jwtToken = await this.jwtAuthService.updatePayload(key, jwtid, userInfo);
 
       response.setHeader('Access-Control-Allow-Origin', '*');
@@ -63,26 +70,5 @@ export class JwtAuthGuard implements CanActivate {
         throw new ForbiddenException('Token is invalid');
       }
     }
-  }
-}
-
-@Injectable()
-export class SessionAuthGuard implements CanActivate {
-  private readonly redisService = new RedisService();
-  private readonly jwtAuthService = new JwtAuthService(new RedisService());
-  private readonly jwtService = new JwtService();
-
-  constructor() {
-    this.jwtService = new JwtService({
-      secret: configuration.jwtKey,
-      signOptions: { expiresIn: configuration.tokenTimeout },
-    });
-  }
-
-  canActivate(
-    context: ExecutionContext,
-  ): boolean | Promise<boolean> | Observable<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
-    return !!get(request, 'session.user');
   }
 }

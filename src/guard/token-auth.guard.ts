@@ -7,13 +7,21 @@ import {
  } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { configuration } from '@/configuration';
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { POLICY_KEY } from '@/decorator/policy.decorator';
 
 
 @Injectable()
 export class TokenAuthGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
+  private apolloConfig;
+  constructor(
+    private reflector: Reflector,
+    private readonly configService: ApolloConfigService
+  ) {}
+
+  async onModuleInit() {
+    this.apolloConfig = await this.configService.getApolloConfig();
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const request: Request = context.switchToHttp().getRequest();
@@ -29,6 +37,6 @@ export class TokenAuthGuard implements CanActivate {
   }
 
   checkAuthToken(policy: string, token: string): boolean {
-    return get(configuration, policy) === token;
+    return get(this.apolloConfig, policy) === token;
   }
 }

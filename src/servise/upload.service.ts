@@ -2,6 +2,7 @@ import { get } from 'lodash';
 import { File } from 'multer';
 import { Injectable } from '@nestjs/common';
 
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
 import { DocIdModel } from '@/joi-validation/model';
@@ -9,8 +10,11 @@ import { OssManager } from '@/manager/oss-manager';
 
 @Injectable()
 export class UploadService extends OssManager {
-  constructor(private readonly fileDAO: FileDAO) {
-    super();
+  constructor(
+    private readonly configService: ApolloConfigService,
+    private readonly fileDAO: FileDAO
+  ) {
+    super(configService);
   }
 
   async create(file: File, request: Request): Promise<any> {

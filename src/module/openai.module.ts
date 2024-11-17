@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { OpenaiController } from '@/controller/openai.controller';
+import { ApolloConfigService } from '@/servise/apollo.service';
 import { OpenaiService } from '@/servise/openai.service';
 import { RedisService } from '@/servise/redis.service';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
@@ -9,6 +10,6 @@ import { CaslAbilityFactory } from '@/casl/ability.factory';
   imports: [
   ],
   controllers: [OpenaiController],
-  providers: [OpenaiService, RedisService, CaslAbilityFactory],
+  providers: [ApolloConfigService, OpenaiService, RedisService, CaslAbilityFactory],
 })
 export class OpenaiModule {}

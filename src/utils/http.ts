@@ -33,7 +33,6 @@ const createInstance = (baseURL: string): AxiosInstance => {
 
 const get = async <T>(baseURL: string, url: string, params?: any, headers?: any): Promise<T> => {
   const instance = createInstance(baseURL);
-  headers.Connection = configuration.httpsKeepAlive ? 'keep-alive' : 'close';
   const response = await instance.get<T>(url, { params, headers });
   return _get(response, 'data');
 };

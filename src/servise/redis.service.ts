@@ -8,11 +8,8 @@ export class RedisService implements OnModuleInit {
 
   constructor() {
     this.client = new Redis({
-      // redis主机
       host: configuration.redisHost,
-      // redis端口
       port: configuration.redisPort,
-      // redis密码
       password: configuration.redisPassword,
     });
   }
@@ -32,11 +29,9 @@ export class RedisService implements OnModuleInit {
     value: string,
     expiresIn: number,
   ): Promise<void> {
-    await this.client.set(key, value);
-    await this.client.expire(key, expiresIn);
+    await this.client.set(key, value, 'EX', expiresIn);
   }
 
-  // 增改
   async set(key: string, value: string) {
     const result = await this.client.set(key, value);
     return result;

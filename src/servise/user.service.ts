@@ -7,7 +7,9 @@ import { CompetenceModel, QueryTableModel, UserModel, UserIdModel } from '@/joi-
 
 @Injectable()
 export class UserService {
-  constructor(private readonly userDAO: UserDAO) {}
+  constructor(
+    private readonly userDAO: UserDAO
+  ) {}
 
   async addCompetence(body: any): Promise<any> {
     try {

@@ -43,7 +43,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CompetenceModel.schema))
-  addCompetence(@Body() body: CompetenceModel): Observable<any> {
+  addCompetence(@Body() body: CompetenceModel): Promise<Observable<any>> {
     const observable = from(this.userService.addCompetence(body));
     return throwControllerExceptions(observable);
   }
@@ -56,7 +56,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CompetenceModel.schema))
-  deleteCompetence(@Body() body: CompetenceModel): Observable<any> {
+  deleteCompetence(@Body() body: CompetenceModel): Promise<Observable<any>> {
     const observable = from(this.userService.deleteCompetence(body));
     return throwControllerExceptions(observable);
   }
@@ -83,7 +83,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel): Observable<any> {
+  query(@Body() body: QueryTableModel): Promise<Observable<any>> {
     const observable = from(this.userService.query(body));
     return throwControllerExceptions(observable);
   }
@@ -97,7 +97,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserIdModel.schema))
-  get(@Body() body: UserIdModel, @Req() request: Request): Observable<any> {
+  get(@Body() body: UserIdModel, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.userService.get(body, request));
     return throwControllerExceptions(observable);
   }
@@ -111,7 +111,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserModel.schema))
-  update(@Body() body: UserModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: UserModel, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.userService.update(body, request));
     return throwControllerExceptions(observable);
   }

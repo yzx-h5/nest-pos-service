@@ -39,7 +39,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(EmailModel.schema))
-  sendEmail(@Body() body: EmailModel): Observable<any> {
+  sendEmail(@Body() body: EmailModel): Promise<Observable<any>> {
     const observable = from(this.authService.sendEmail(body));
     return throwControllerExceptions(observable);
   }
@@ -50,7 +50,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RegisterModel.schema))
-  register(@Body() body: RegisterModel, @Res() res: Response): Observable<any> {
+  register(@Body() body: RegisterModel, @Res() res: Response): Promise<Observable<any>> {
     const observable = from(this.authService.register(body, res));
     return throwControllerExceptions(observable);
   }
@@ -65,7 +65,7 @@ export class AuthController {
     @Body() body: LoginModel,
     @Req() req: Request,
     @Res() res: Response,
-  ): Observable<any> {
+  ): Promise<Observable<any>> {
     const observable = from(this.authService.login(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -80,7 +80,7 @@ export class AuthController {
     @Body() body: EmailLoginModel, 
     @Req() req: Request,
     @Res() res: Response
-  ): Observable<any> {
+  ): Promise<Observable<any>> {
     const observable = from(this.authService.emailLogin(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -94,7 +94,7 @@ export class AuthController {
   retrievePassword(
     @Body() body: RetrievePasswordModel,
     @Res() res: Response,
-  ): Observable<any> {
+  ): Promise<Observable<any>> {
     const observable = from(this.authService.retrievePassword(body, res));
     return throwControllerExceptions(observable);
   }
@@ -110,7 +110,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  logout(@Req() req: Request, @Res() res: Response): Observable<any> {
+  logout(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
     const observable = from(this.authService.logout(req, res));
     return throwControllerExceptions(observable);
   }
