@@ -8,7 +8,8 @@ import { Observable } from 'rxjs';
 import { UnauthorizedException } from '@nestjs/common';
 import { catchError, map, timeout } from 'rxjs/operators';
 
-import { configuration } from '@/configuration';
+import { ApolloConfigService } from '@/servise/apollo.service';
+import { RedisService } from '@/servise/redis.service';
 import { FmtResponse } from '@/utils/fmt-response';
 import {
   ApiTimeoutError,
@@ -121,13 +122,15 @@ export function handleResponse(param: ResType): void {
  * 处理控制器异常
  * @param {observable} err
  */
-export function throwControllerExceptions(
+export async function throwControllerExceptions(
   observable: Observable<any>,
   res?: Response,
   type?: string,
-): Observable<any> {
+): Promise<Observable<any>> {
+  const apollo = new ApolloConfigService(new RedisService());
+  const config = await apollo.getApolloConfig();
   const result = observable.pipe(
-    timeout(configuration.apiTimeout),
+    timeout(Number(config.apiTimeout)),
     map((data) => {
       if (['inline', 'attachment'].includes(type)) {
         const base64String = get(data, 'data');
@@ -177,10 +180,12 @@ export function generatePhotoFileName(str: string): string {
  * @param str
  * @returns
  */
-export function decryptPassword(encryptedPassword: string): string {
+export async function decryptPassword(encryptedPassword: string): Promise<string> {
+  const apollo = new ApolloConfigService(new RedisService());
+  const config = await apollo.getApolloConfig();
   const decryptedBytes = cryptoJS.AES.decrypt(
     encryptedPassword,
-    configuration.secretKey,
+    config.secretKey,
   );
   const decryptedPassword = decryptedBytes.toString(cryptoJS.enc.Utf8);
   return decryptedPassword;

@@ -6,6 +6,7 @@
   "apolloServicePath": "http://121.37.42.247:8080/configfiles/json",
   "appId": "002",
   "clusterName": "default",
+  "cacheKey": "posServiceConfig",
   "namespaceName": "application",
   "apolloTimeout": 30,
   "codeTimeout": 60,

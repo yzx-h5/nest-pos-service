@@ -8,8 +8,9 @@ export class AiManager {
   }
 
   public async completions<T> (url: string, data?: any): Promise<T> {
-    const res = await post<T>(this.config.aiServicePath, url, data, {
-      'authorization': `Bearer ${this.config.aiToken}`,
+    const config = await this.config.getApolloConfig();
+    const res = await post<T>(config.aiServicePath, url, data, {
+      'authorization': `Bearer ${config.aiToken}`,
     });
     return res;
   }

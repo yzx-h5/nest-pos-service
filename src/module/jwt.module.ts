@@ -6,7 +6,7 @@ import { JwtAuthService } from '@/servise/jwt.auth.service';
 import { RedisService } from '@/servise/redis.service';
 
 @Module({
-  imports: [ JwtModule ],
+  imports: [JwtModule ],
   providers: [ApolloConfigService, JwtAuthService, JwtService, RedisService],
 })
-export class JwtAuthModule {}
+export class JwtAuthModule { }

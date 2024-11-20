@@ -35,6 +35,7 @@ const schema = Joi.object({
   aiToken: Joi.string(),
   corsUrl: Joi.string(),
   codeTimeout: Joi.number(),
+  cacheKey: Joi.string(),
   emailAuthToken: Joi.string(),
   mongodbHost: Joi.string(),
   mongodbDatabase: Joi.string(),

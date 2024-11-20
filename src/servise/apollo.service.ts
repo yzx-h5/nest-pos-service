@@ -34,22 +34,26 @@ export class ApolloConfigService {
     }
   }
 
-  async getApolloConfig () {
-    let config = await this.redisService.get('posServiceConfig');
-    config = JSON.parse(config);
-    const storedTime = get(config, 'time');
-    const storedTimestamp = new Date(storedTime).getTime();
-    const apolloTimeout = Number(get(config, 'apolloTimeout', configuration.apolloTimeout));
-    if (Date.now() - storedTimestamp > apolloTimeout * 1000) {
+  async getApolloConfig() {
+    const defaultConfig = configuration;
+    const cacheKey = configuration.cacheKey;
+    let config = await this.redisService.get(cacheKey) as any;
+    config = config ? JSON.parse(config) : {};
+    const storedTime = config.time ? new Date(config.time).getTime() : null;
+    const apolloTimeout = Number(config.apolloTimeout || defaultConfig.apolloTimeout) * 1000;
+  
+    const isConfigExpired = !storedTime || Date.now() - storedTime > apolloTimeout;
+    if (isConfigExpired) {
       await this.fetchConfiguration(
-        get(config, 'appId', configuration.appId),
-        get(config, 'clusterName', configuration.clusterName),
-        get(config, 'namespaceName', configuration.namespaceName),
-        get(config, 'apolloServicePath', configuration.apolloServicePath),
+        config.appId || defaultConfig.appId,
+        config.clusterName || defaultConfig.clusterName,
+        config.namespaceName || defaultConfig.namespaceName,
+        config.apolloServicePath || defaultConfig.apolloServicePath
       );
-      config = await this.redisService.get('posServiceConfig');
-      config = JSON.parse(config);
+  
+      config = await this.redisService.get(cacheKey);
+      config = config ? JSON.parse(config) : {};
     }
-    return config || configuration;
+    return { ...defaultConfig, ...config };
   }
 }

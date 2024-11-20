@@ -28,8 +28,6 @@ import {
 
 @Injectable()
 export class AuthService extends EmailManager {
-  private authConfig;
-
   constructor(
     private readonly jwtAuthService: JwtAuthService,
     private readonly redisService: RedisService,
@@ -39,11 +37,6 @@ export class AuthService extends EmailManager {
     super(configService);
   }
 
-  async onModuleInit() {
-    this.authConfig = await this.configService.getApolloConfig();
-  }
-
-
   async sendEmail (body: EmailModel): Promise<any> {
     try {
       const { email } = body;
@@ -51,7 +44,8 @@ export class AuthService extends EmailManager {
       const code = Math.floor(100000 + Math.random() * 900000).toString();
       console.log(code);
       await this.sendEmailHttp('/sendEmail', { title: 'Verification Code', message: `Your verification code is: ${code}`, email });
-      await this.redisService.setKeyWithExpiration(email + key, code, Number(this.authConfig.codeTimeout));
+      const config = await this.configService.getApolloConfig();
+      await this.redisService.setKeyWithExpiration(email + key, code, Number(config.codeTimeout));
       return key;
     } catch (error) {
       throw new RegistrationError(error.message);

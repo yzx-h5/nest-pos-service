@@ -42,7 +42,6 @@ export class RedisService implements OnModuleInit {
     return result === 1;
   }
 
-  // 查
   async get(key: string): Promise<string> {
     const result = await this.client.get(key);
     return result;
@@ -57,12 +56,6 @@ export class RedisService implements OnModuleInit {
   // 增、改 哈希类型操作
   async hset(hash: string, key: string, value: string) {
     const result = await this.client.hset(hash, key, value);
-    return result;
-  }
-
-  // 查
-  async hget(hash: string, key: string): Promise<string | null> {
-    const result = await this.client.hget(hash, key);
     return result;
   }
 

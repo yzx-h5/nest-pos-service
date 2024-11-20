@@ -1,6 +1,5 @@
 import * as jwt from 'jsonwebtoken';
 import { get } from 'lodash';
-import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import {
   CanActivate,
@@ -10,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
+import { configuration } from '@/configuration'
 import { ApolloConfigService } from '@/servise/apollo.service';
 import { RedisService } from '@/servise/redis.service';
 import { JwtAuthService } from '@/servise/jwt.auth.service';
@@ -27,15 +27,11 @@ export class JwtAuthGuard implements CanActivate {
   private jwtService = new JwtService();
 
   constructor(
-    private reflector: Reflector,
     private readonly configService: ApolloConfigService
-  ) {}
-
-  async onModuleInit() {
-    this.apolloConfig = await this.configService.getApolloConfig();
+  ) {
     this.jwtService = new JwtService({
-      secret: this.apolloConfig.jwtKey,
-      signOptions: { expiresIn: this.apolloConfig.tokenTimeout },
+      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+      signOptions: { expiresIn: get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout)},
     });
   }
 
@@ -44,13 +40,13 @@ export class JwtAuthGuard implements CanActivate {
     const response = context.switchToHttp().getResponse();
 
     try {
+      this.apolloConfig = await this.configService.getApolloConfig();
       const token = await getJWT(request);
       const payload = get(this.jwtService.decode(token, { complete: true }), 'payload');
       const { jti: jwtid } = payload;
       const userInfo = await getJwtUserInfo(payload);
       const key = this.apolloConfig.redisPrefix + jwtid;
       const isBlacklisted = await this.redisService.get(key);
-
       if (!isBlacklisted) {
         throw new UnauthorizedException('Token has been invalidated.');
       }
@@ -67,6 +63,8 @@ export class JwtAuthGuard implements CanActivate {
       if (error.name === 'TokenExpiredError') {
         throw new UnauthorizedException('Token has expired');
       } else {
+        console.log(error);
+        
         throw new ForbiddenException('Token is invalid');
       }
     }

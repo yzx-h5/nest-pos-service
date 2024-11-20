@@ -3,6 +3,7 @@ import { get } from 'lodash';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
+import { configuration } from '@/configuration'
 import { RedisService } from './redis.service';
 import { ApolloConfigService } from '@/servise/apollo.service';
 
@@ -15,25 +16,31 @@ export class JwtAuthService {
   constructor(
     private readonly redisService: RedisService,
     private readonly configService: ApolloConfigService
-  ) {}
+  ) {
+    this.jwtService = new JwtService({
+      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+      signOptions: { expiresIn: this.getTokenTimeout()},
+    });
+    this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+  }
+
+  getTokenTimeout() {
+     return get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout);
+  }
 
   async onModuleInit() {
     this.apolloConfig = await this.configService.getApolloConfig();
-    this.jwtService = new JwtService({
-      secret: this.apolloConfig.jwtKey,
-      signOptions: { expiresIn: this.apolloConfig.tokenTimeout },
-    });
-    this. redisPrefix = this.apolloConfig.redisPrefix;
   }
 
   async signPayload(payload: any): Promise<string> {
+    this.apolloConfig = await this.configService.getApolloConfig();
     const token = uuid.v4();
-    const expiresIn = this.apolloConfig.tokenTimeout;
+    const expiresIn = this.getTokenTimeout();
     const key = this.redisPrefix + token;
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      this.apolloConfig.redisTimeout,
+      Number(this.apolloConfig.redisTimeout  || configuration.redisTimeout),
     );
     return this.jwtService.sign(payload, { expiresIn, jwtid: token });
   }
@@ -43,11 +50,12 @@ export class JwtAuthService {
     jwtid: string,
     payload: any,
   ): Promise<string> {
-    const expiresIn = this.apolloConfig.tokenTimeout;
+    this.apolloConfig = await this.configService.getApolloConfig();
+    const expiresIn = this.getTokenTimeout();
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      this.apolloConfig.redisTimeout,
+      Number(this.apolloConfig.redisTimeout || configuration.redisTimeout),
     );
     return await this.jwtService.sign(payload, { expiresIn, jwtid });
   }

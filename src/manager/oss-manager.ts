@@ -7,15 +7,17 @@ export class OssManager {
   }
 
   public async uploadFileHttp<T> (url: string, data?: any): Promise<T> {
-    const res = await post<T>(this.config.ossServicePath, url, data, {
-      'auth-token': this.config.ossAuthToken,
+    const config = await this.config.getApolloConfig();
+    const res = await post<T>(config.ossServicePath, url, data, {
+      'auth-token': config.ossAuthToken,
     });
     return res;
   }
 
   public async getFileHttp<T> (url: string, data?: any): Promise<T> {
-    const res = await post<T>(this.config.ossServicePath, url, data, {
-      'auth-token': this.config.ossAuthToken,
+    const config = await this.config.getApolloConfig();
+    const res = await post<T>(config.ossServicePath, url, data, {
+      'auth-token': config.ossAuthToken,
     });
     return res;
   }
