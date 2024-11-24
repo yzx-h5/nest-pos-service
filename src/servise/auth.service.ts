@@ -163,7 +163,8 @@ export class AuthService extends EmailManager {
       }
     } catch (error) {
       if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
+        handleResponse({ res, statusCode: 401, message: error.message });
+        return;
       }
       throw new Error(error.message);
     }

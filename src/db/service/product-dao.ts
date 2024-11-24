@@ -293,7 +293,6 @@ export class ProductDAO {
         ];
     
         const result = await this.productModel.aggregate(pipeline).session(session);
-        console.log(result);
         
         total = result.length > 0 ? result[0].total : 0;
       },
@@ -303,7 +302,8 @@ export class ProductDAO {
     return { total, page, pageSize, records, filters };
   }
   
-  async getByPid(pid: string): Promise<ProductModel> {
+  async getByPid(body:any): Promise<ProductModel> {
+    const { pid, uid } = body;
     let record;
     const session = await this.productModel.startSession();
   
@@ -322,6 +322,14 @@ export class ProductDAO {
             },
           },
           {
+            $lookup: {
+              from: 'Collect',
+              localField: 'pid',
+              foreignField: 'pid',
+              as: 'collects',
+            },
+          },
+          {
             $unwind: {
               path: '$user',
               preserveNullAndEmptyArrays: true,
@@ -333,7 +341,7 @@ export class ProductDAO {
               uid: 1,
               pid: 1,
               user: {
-                avatar: '$user.avatar', 
+                avatar: '$user.avatar',
                 realName: '$user.realName',
               },
               thumbnail: 1,
@@ -344,16 +352,37 @@ export class ProductDAO {
               describe: 1,
               updateTime: 1,
               createdTime: 1,
+              collects: {
+                $cond: {
+                  if: {
+                    $gt: [
+                      {
+                        $size: {
+                          $filter: {
+                            input: '$collects',
+                            as: 'collect',
+                            cond: { $in: [uid, '$$collect.uid'] },
+                          },
+                        },
+                      },
+                      0,
+                    ],
+                  },
+                  then: true,
+                  else: false,
+                },
+              },
             },
           },
         ])
-        .session(session)
-        .exec();
+          .session(session)
+          .exec();
         record = records.length > 0 ? records[0] : null;
       },
       '',
       this.productModel,
     );
+    
   
     return record;
   }

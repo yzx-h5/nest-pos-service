@@ -128,8 +128,8 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetByPidModel.schema))
-  get(@Body() body: GetByPidModel): Promise<Observable<any>> {
-    const observable = from(this.productService.findOne(body));
+  get(@Body() body: GetByPidModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.productService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
 

@@ -83,10 +83,10 @@ export class ProductService {
     }
   }
   
-  async findOne (body: GetByPidModel): Promise<any> {
+  async findOne (body: GetByPidModel, request: Request): Promise<any> {
     try {
-      const { pid } = body;
-      const result = await this.productDAO.getByPid(pid);
+      const { _id: uid } = get(request, 'user');
+      const result = await this.productDAO.getByPid({...body, uid});
       return result;
     } catch (error) {
       if (error instanceof RegistrationError) {
