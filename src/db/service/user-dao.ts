@@ -313,7 +313,7 @@ export class UserDAO {
         async () => {
           dbData = await this.userModel
             .findOne(
-              { _id: id }
+              { _id: new Types.ObjectId(id) }
             )
             .session(session)
             .exec();
