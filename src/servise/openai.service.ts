@@ -17,10 +17,7 @@ export class OpenaiService  extends AiManager  {
       const result =  await this.completions('/completions', body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 }

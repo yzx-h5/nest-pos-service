@@ -63,8 +63,6 @@ export class JwtAuthGuard implements CanActivate {
       if (error.name === 'TokenExpiredError') {
         throw new UnauthorizedException('Token has expired');
       } else {
-        console.log(error);
-        
         throw new ForbiddenException('Token is invalid');
       }
     }

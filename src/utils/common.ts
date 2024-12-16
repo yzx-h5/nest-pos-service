@@ -13,8 +13,10 @@ import { RedisService } from '@/servise/redis.service';
 import { FmtResponse } from '@/utils/fmt-response';
 import {
   ApiTimeoutError,
+  CommonError,
   UnknownError,
   RegistrationError,
+  RequestParamsError,
 } from '@/error/common.error';
 import { UserInfoType } from '@/domain/service/UserInfoType';
 import { ResType } from '@/domain/service/ResType';
@@ -132,6 +134,9 @@ export async function throwControllerExceptions(
   const result = observable.pipe(
     timeout(Number(config.apiTimeout)),
     map((data) => {
+      if (data instanceof CommonError) {
+        throw data;
+      }
       if (['inline', 'attachment'].includes(type)) {
         const base64String = get(data, 'data');
         if (!base64String) {
@@ -151,6 +156,8 @@ export async function throwControllerExceptions(
       switch (err.name) {
         case 'TimeoutError':
           throw new ApiTimeoutError();
+        case 'RequestParamsError':
+            throw new RequestParamsError(err?.message);
         case 'RegistrationError':
           throw new RegistrationError(err?.message);
         default:

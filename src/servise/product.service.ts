@@ -23,11 +23,7 @@ export class ProductService {
       await this.collectDAO.create(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -37,11 +33,7 @@ export class ProductService {
       const result = await this.collectDAO.addUidByID({...body, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -54,10 +46,7 @@ export class ProductService {
       }
       throw new RegistrationError('No products found');
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -89,10 +78,7 @@ export class ProductService {
       const result = await this.productDAO.getByPid({...body, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -102,10 +88,7 @@ export class ProductService {
       const result = await this.productDAO.query({...body, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -117,11 +100,7 @@ export class ProductService {
       const result = await this.productDAO.updateByPid(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -132,10 +111,7 @@ export class ProductService {
       const result = await this.productDAO.getCollectedProductsByUid({...body, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 }

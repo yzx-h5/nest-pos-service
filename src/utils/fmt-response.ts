@@ -3,7 +3,7 @@ export enum StatusCode {
   RequestParamsError = 401,
   InternalServerError = 500,
   TimeoutError = 504,
-  RegistrationError = 404,
+  RegistrationError = 400,
 }
 
 export const respnseMessageMap = new Map<StatusCode, string>([

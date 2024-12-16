@@ -20,11 +20,7 @@ export class UserService {
       const result = await this.userDAO.addUiSecItemListByID(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -70,11 +66,7 @@ export class UserService {
       const result = await this.userDAO.deleteUiSecItemListById(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -84,25 +76,19 @@ export class UserService {
       await this.userDAO.verifyIdentity({...body, uid, role});
 
       const { id } = body;
-      const result = await await this.userDAO.getById(id);
+      const result = await this.userDAO.getById(id);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
   async query(body: QueryTableModel): Promise<any> {
     try {
-      const result = await await this.userDAO.query(body);
+      const result = await this.userDAO.query(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -114,11 +100,7 @@ export class UserService {
       const result = await this.userDAO.updateById({...body, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 }

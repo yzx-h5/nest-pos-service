@@ -23,10 +23,7 @@ export class UploadService extends OssManager {
       const result = await this.fileDAO.create({...file, uid});
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -41,10 +38,7 @@ export class UploadService extends OssManager {
         return true;
       }
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -54,10 +48,7 @@ export class UploadService extends OssManager {
       const result = await this.fileDAO.getByDocId(docId);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -68,10 +59,7 @@ export class UploadService extends OssManager {
       const result =  await this.uploadFileHttp('/upload', formData);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 }

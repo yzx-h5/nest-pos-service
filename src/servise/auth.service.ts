@@ -53,21 +53,25 @@ export class AuthService extends EmailManager {
   }
 
   async registerByEmail (body: RegisterModel): Promise<any> {
-    const { email, code, sessionID, password: bodyPassword } = body;
-    const password = await decryptPassword(bodyPassword);
-    const redisCode = await this.redisService.get(email + sessionID);
-    await checkCaptcha(redisCode, code);
-    const username = await generateUniqueAccount();
-    const dbUser = await this.userDAO.getByEmail(body);
-    if (dbUser) {
-      throw new RegistrationError('Email already registered');
+    try {
+      const { email, code, sessionID, password: bodyPassword } = body;
+      const password = await decryptPassword(bodyPassword);
+      const redisCode = await this.redisService.get(email + sessionID);
+      await checkCaptcha(redisCode, code);
+      const username = await generateUniqueAccount();
+      const dbUser = await this.userDAO.getByEmail(body);
+      if (dbUser) {
+        throw new RegistrationError('Email already registered');
+      }
+      const result = await this.userDAO.create({
+        email,
+        username,
+        password: await hashPassword(password),
+      });
+      return result;
+    } catch (error) {
+      return error;
     }
-    const result = await this.userDAO.create({
-      email,
-      username,
-      password: await hashPassword(password),
-    });
-    return result;
   }
 
   async register (body: RegisterModel, res: any): Promise<any> {
@@ -84,11 +88,7 @@ export class AuthService extends EmailManager {
       });
       return;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        handleResponse({ res, statusCode: 401, message: error.message });
-        return;
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -125,10 +125,7 @@ export class AuthService extends EmailManager {
         data
       });
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -162,11 +159,7 @@ export class AuthService extends EmailManager {
         await this.sendEmailHttp('/sendEmail', { title: 'nest', message: 'Your password has been changed, please note that it was done in person.', email });
       }
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        handleResponse({ res, statusCode: 401, message: error.message });
-        return;
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -217,11 +210,7 @@ export class AuthService extends EmailManager {
         data,
       });
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        handleResponse({ res, statusCode: 401, message: error.message });
-        return;
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -233,10 +222,7 @@ export class AuthService extends EmailManager {
       handleResponse({ res, statusCode: 200, message: 'Logout success' });
       return;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 
@@ -245,23 +231,13 @@ export class AuthService extends EmailManager {
       [field]: value,
     });
     if (isEmpty(dbUser)) {
-      handleResponse({
-        res,
-        statusCode: 401,
-        message: `${field === 'username'
-            ? 'Account is not registered, please register.'
-            : 'Email is not registered, please register.'
-          }`,
-      });
-      return;
+      throw new RegistrationError(`${field === 'username'
+        ? 'Account is not registered, please register.'
+        : 'Email is not registered, please register.'
+        }`);
     }
     if (get(dbUser, '0.role') === 'closed') {
-      handleResponse({
-        res,
-        statusCode: 401,
-        message: 'The account has been banned',
-      });
-      return;
+      throw new RegistrationError('The account has been banned',);
     }
     return get(dbUser, '0');
   }
