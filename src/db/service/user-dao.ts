@@ -304,8 +304,7 @@ export class UserDAO {
   }
 
   async verifyIdentity (body: any) {
-    const { uid, role } = body;
-    const id = get(body, '_id');
+    const { uid, role, id } = body;
     const session = await this.userModel.startSession();
     if (role !== 'admin') {
       let dbData;
@@ -313,7 +312,7 @@ export class UserDAO {
         async () => {
           dbData = await this.userModel
             .findOne(
-              { _id: new Types.ObjectId(id) }
+              { _id: id }
             )
             .session(session)
             .exec();
@@ -326,7 +325,7 @@ export class UserDAO {
         throw new RegistrationError('There is no such user');
       }
       if (dbUid && dbUid !== uid) {
-        throw new RegistrationError('no authority to manipulate other data');
+        throw new RegistrationError('No authority to manipulate other data');
       }
     }
   }
