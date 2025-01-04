@@ -26,7 +26,6 @@ export class ApolloConfigService {
     const url = `${apolloServicePath}/${appId}/${clusterName}/${namespaceName}`;
     try {
       const response = await this.http.get(url);
-      this.logger.log(`Apollo configuration fetched: ${JSON.stringify(response.data)}`);
       this.redisService.set('posServiceConfig', JSON.stringify({...get(response, 'data', configuration), time: Date.now()}));
     } catch (error) {
       this.logger.error(`Failed to fetch configuration: ${error.message}`);

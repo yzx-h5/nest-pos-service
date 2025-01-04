@@ -110,7 +110,7 @@ export class UploadController {
   }
 
   @Post('ossUpload')
-  @ApiOperation({ summary: 'oss上传大文件' })
+  @ApiOperation({ summary: 'oss大文件上传' })
   @ApiCreatedResponse({ type: BaseApiResponse })
   @ApiConsumes('multipart/form-data')
   @UseGuards(JwtAuthGuard)

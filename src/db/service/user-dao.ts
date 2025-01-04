@@ -27,7 +27,7 @@ export class UserDAO {
       '',
       this.userModel,
     );
-    return records.save();
+    return records.toObject();
   }
 
   async updateById (body: any): Promise<UserModel> {
@@ -118,7 +118,7 @@ export class UserDAO {
     return records;
   }
 
-  async findOneByID (body: any): Promise<UserModel> {
+  async findOneById (body: any): Promise<UserModel> {
     const { id } = body;
     const session = await this.userModel.startSession();
 
@@ -136,7 +136,7 @@ export class UserDAO {
     return records;
   }
 
-  async addUiSecItemListByID (body: any): Promise<UserModel> {
+  async addUiSecItemListById (body: any): Promise<UserModel> {
     const { id, uiSecItemList } = body;
     const session = await this.userModel.startSession();
 
@@ -304,29 +304,28 @@ export class UserDAO {
   }
 
   async verifyIdentity (body: any) {
-    const { uid, role, id } = body;
+    const { uid, role } = body;
+    if (role === 'admin') return;
+
     const session = await this.userModel.startSession();
-    if (role !== 'admin') {
-      let dbData;
-      await execDAOCommand(
-        async () => {
-          dbData = await this.userModel
-            .findOne(
-              { _id: id }
-            )
-            .session(session)
-            .exec();
-        },
-        '',
-        this.userModel,
-      );
-      const dbUid = get(dbData, '_id', '').toString();
-      if (!dbUid) {
-        throw new RegistrationError('There is no such user');
-      }
-      if (dbUid && dbUid !== uid) {
-        throw new RegistrationError('No authority to manipulate other data');
-      }
+    let dbData;
+    await execDAOCommand(
+      async () => {
+        dbData = await this.userModel
+          .findOne({ _id: get(body, 'id') || get(body, '_id') })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.userModel,
+    );
+
+    const dbUid = get(dbData, 'uid', '').toString();
+    if (!dbUid) {
+      throw new RegistrationError('There is no such user');
+    }
+    if (dbUid !== uid) {
+      throw new RegistrationError('No authority to manipulate other data');
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 
 import { CollectModel } from '@/db/schema/collect.schema';
 import { InjectModel } from '@nestjs/mongoose';
@@ -9,9 +9,10 @@ export class CollectDAO {
   ) {}
 
   async create(body: any): Promise<CollectModel> {
-    const { pid } = body;
-    let record;
+    const { pid} = body;
     const session = await this.collectModel.startSession();
+
+    let record;
     await execDAOCommand(
       async () => {
         record = new this.collectModel({
@@ -25,7 +26,7 @@ export class CollectDAO {
     return record;
   }
 
-  async addUidByID(body: any): Promise<CollectModel> {
+  async addUidByPid(body: any): Promise<CollectModel> {
     const { uid, pid } = body;
     const session = await this.collectModel.startSession();
   
@@ -52,7 +53,7 @@ export class CollectDAO {
     return record;
   }
   
-  async deleteUidByPid(body: any): Promise<CollectModel> {
+  async updateCollectionByUid(body: any): Promise<CollectModel> {
     const { pid, uid } = body;
     const session = await this.collectModel.startSession();
 

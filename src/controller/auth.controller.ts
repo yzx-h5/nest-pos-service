@@ -15,6 +15,7 @@ import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/sw
 
 import { EmailModel, EmailLoginModel, LoginModel, RegisterModel, RetrievePasswordModel } from '@/joi-validation/model';
 import { AuthService } from '@/servise/auth.service';
+import { JwtAuthService } from '@/servise/jwt.auth.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { throwControllerExceptions } from '@/utils/common';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
@@ -24,7 +25,10 @@ import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
 @ApiTags('注册登录')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly jwtAuthService: JwtAuthService
+  ) {}
 
   @Post('sendEmail')
   @ApiOperation({ summary: '发送邮箱验证码' })
@@ -112,6 +116,22 @@ export class AuthController {
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
   logout(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
     const observable = from(this.authService.logout(req, res));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('checkToken')
+  @ApiHeader({
+    name: 'Authorization-Swagger',
+    description: 'Access token',
+    required: true,
+  })
+  @ApiOperation({ summary: '检查Token有效性' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(LoginModel.schema))
+  checkToken(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
+    const observable = from(this.jwtAuthService.checkToken(req, res));
     return throwControllerExceptions(observable);
   }
 }

@@ -1,5 +1,5 @@
 import { get } from 'lodash';
-import { Model, Types} from 'mongoose';
+import { ClientSession, Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { buildRegexFilters } from '@/utils/common';
@@ -9,14 +9,15 @@ import { ProductModel } from '@/joi-validation/model';
 export class ProductDAO {
   constructor(
     @InjectModel('Product') private readonly productModel: Model<ProductModel>,
-  ) {}
+  ) { }
 
-  async upsertByPid(body: any): Promise<ProductModel> {
+  async upsertByPid (body: any): Promise<ProductModel> {
+    const { dbData } = body;
     const session = await this.productModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
-        records = new this.productModel(body);
+        records = new this.productModel(dbData);
         await records.save({ session });
       },
       '',
@@ -25,7 +26,7 @@ export class ProductDAO {
     return records;
   }
 
-  async updateByPid(body: any): Promise<ProductModel> {
+  async updateByPid (body: any): Promise<ProductModel> {
     const { pid } = body;
     let records;
     const session = await this.productModel.startSession();
@@ -47,7 +48,7 @@ export class ProductDAO {
     return records;
   }
 
-  async query(body: any): Promise<{
+  async query (body: any): Promise<{
     total: number;
     page: number;
     pageSize: number;
@@ -55,10 +56,10 @@ export class ProductDAO {
     filters: object;
   }> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
-    if(get(filters, '_id')) {
+    if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
-    if(get(filters, 'uid')) {
+    if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
     const session = await this.productModel.startSession();
@@ -78,7 +79,7 @@ export class ProductDAO {
           preserveNullAndEmptyArrays: true,
         },
       },
-      {    
+      {
         $match: buildRegexFilters(filters),
       },
       {
@@ -130,7 +131,7 @@ export class ProductDAO {
         $limit: pageSize,
       },
     ];
-    
+
     let records;
     await execDAOCommand(
       async () => {
@@ -157,8 +158,7 @@ export class ProductDAO {
     );
     return { total, page, pageSize, records, filters };
   }
-
-  async getCollectedProductsByUid(body: any): Promise<{
+  async getCollectedByUid (body: any): Promise<{
     total: number;
     page: number;
     pageSize: number;
@@ -166,10 +166,10 @@ export class ProductDAO {
     filters: object;
   }> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
-    if(get(filters, '_id')) {
+    if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
     }
-    if(get(filters, 'uid')) {
+    if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
     const session = await this.productModel.startSession();
@@ -189,7 +189,7 @@ export class ProductDAO {
           preserveNullAndEmptyArrays: true,
         },
       },
-      {    
+      {
         $match: buildRegexFilters(filters),
       },
       {
@@ -246,7 +246,7 @@ export class ProductDAO {
         $limit: pageSize,
       },
     ];
-    
+
     let records;
     await execDAOCommand(
       async () => {
@@ -291,9 +291,9 @@ export class ProductDAO {
             },
           },
         ];
-    
+
         const result = await this.productModel.aggregate(pipeline).session(session);
-        
+
         total = result.length > 0 ? result[0].total : 0;
       },
       '',
@@ -301,12 +301,12 @@ export class ProductDAO {
     );
     return { total, page, pageSize, records, filters };
   }
-  
-  async getByPid(body:any): Promise<ProductModel> {
+
+  async getByPid (body: any): Promise<ProductModel> {
     const { pid, uid } = body;
     let record;
     const session = await this.productModel.startSession();
-  
+
     await execDAOCommand(
       async () => {
         const records = await this.productModel.aggregate([
@@ -382,12 +382,12 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    
-  
+
+
     return record;
   }
 
-  async delete(pid: string): Promise<any> {
+  async delete (pid: string): Promise<any> {
     let records;
     const session = await this.productModel.startSession();
 
@@ -407,27 +407,29 @@ export class ProductDAO {
     return records;
   }
 
-  async verifyIdentity(body: any) {
+  async verifyIdentity (body: any) {
     const { pid, uid, role } = body;
+    if (role === 'admin') return;
+
     const session = await this.productModel.startSession();
-    if( role !== 'admin') {
-      let dbData;
-      await execDAOCommand(
-        async () => {
-          dbData = await this.productModel
-            .findOne({ pid })
-            .session(session)
-            .exec();
-        },
-        '',
-        this.productModel,
-      );
-      console.log(dbData);
-      
-      const dbUid = get(dbData, 'uid', '').toString();
-      if (dbUid && dbUid!== uid) {
-        throw new RegistrationError('no authority to manipulate other data');
-      }
+    let dbData;
+    await execDAOCommand(
+      async () => {
+        dbData = await this.productModel
+          .findOne({ pid })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.productModel,
+    );
+
+    const dbUid = get(dbData, 'uid', '').toString();
+    if (!dbUid) {
+      throw new RegistrationError('There is no such user');
+    }
+    if (dbUid !== uid) {
+      throw new RegistrationError('No authority to manipulate other data');
     }
   }
 }

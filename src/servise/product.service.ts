@@ -19,7 +19,7 @@ export class ProductService {
   async create (body: ProductModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.upsertByPid({...body, uid});
+      const result = await this.productDAO.upsertByPid({ dbData: { ...body, uid } });
       await this.collectDAO.create(body);
       return result;
     } catch (error) {
@@ -30,7 +30,7 @@ export class ProductService {
   async collect (body: CollectModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.collectDAO.addUidByID({...body, uid});
+      const result = await this.collectDAO.addUidByPid({ ...body, uid });
       return result;
     } catch (error) {
       return error;
@@ -40,7 +40,7 @@ export class ProductService {
   async cancelCollect (body: CollectModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.collectDAO.deleteUidByPid({...body, uid});
+      const result = await this.collectDAO.updateCollectionByUid({ ...body, uid });
       if (result) {
         return result;
       }
@@ -53,29 +53,26 @@ export class ProductService {
   async delete (body: DeleteByPidModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      await this.productDAO.verifyIdentity({...body, uid, role});
+      await this.productDAO.verifyIdentity({ ...body, uid, role });
 
       const { pid } = body;
       await this.collectDAO.deleteByPid(pid);
       const result = await this.productDAO.delete(pid);
-      if(result.thumbnail) {
+      if (result.thumbnail) {
         await this.fileDAO.deleteByDocId(result.thumbnail);
       }
       if (result) {
         return true;
       }
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
-  
+
   async findOne (body: GetByPidModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.getByPid({...body, uid});
+      const result = await this.productDAO.getByPid({ ...body, uid });
       return result;
     } catch (error) {
       return error;
@@ -85,7 +82,7 @@ export class ProductService {
   async query (body: QueryTableModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.query({...body, uid});
+      const result = await this.productDAO.query({ ...body, uid });
       return result;
     } catch (error) {
       return error;
@@ -95,8 +92,8 @@ export class ProductService {
   async update (body: ProductModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      await this.productDAO.verifyIdentity({...body, uid, role});
-      
+      await this.productDAO.verifyIdentity({ ...body, uid, role });
+
       const result = await this.productDAO.updateByPid(body);
       return result;
     } catch (error) {
@@ -108,7 +105,7 @@ export class ProductService {
   async queryCollected (body: QueryTableModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.getCollectedProductsByUid({...body, uid});
+      const result = await this.productDAO.getCollectedByUid({ ...body, uid });
       return result;
     } catch (error) {
       return error;

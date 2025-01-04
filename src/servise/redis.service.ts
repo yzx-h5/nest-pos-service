@@ -1,9 +1,10 @@
 import Redis from 'ioredis';
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Logger, Injectable, OnModuleInit } from '@nestjs/common';
 
 import { configuration } from '@/configuration';
 @Injectable()
 export class RedisService implements OnModuleInit {
+  private readonly logger = new Logger(RedisService.name);
   private readonly client: Redis;
 
   constructor() {
@@ -16,11 +17,11 @@ export class RedisService implements OnModuleInit {
 
   onModuleInit() {
     this.client.on('connect', () => {
-      console.log('Redis connected');
+        this.logger.log('Redis connected');
     });
 
     this.client.on('error', (err) => {
-      console.error('Redis error', err);
+      this.logger.error('Redis error', err);
     });
   }
 

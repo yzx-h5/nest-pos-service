@@ -1,4 +1,5 @@
-import { get, pick, isEmpty } from 'lodash';
+import { Request, Response } from 'express';
+import { get, isEmpty, pick, set } from 'lodash';
 import * as uuid from 'uuid';
 import { Injectable } from '@nestjs/common';
 
@@ -7,24 +8,23 @@ import { RedisService } from './redis.service';
 import { ApolloConfigService } from '@/servise/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { EmailManager } from '@/manager/email-manager';
+import {
+  comparePasswords,
+  checkCaptcha,
+  decryptPassword,
+  generateUniqueAccount,
+  getJwtUserInfo,
+  getJWT,
+  hashPassword,
+  handleResponse,
+} from '@/utils/common';
 import { UserDAO } from '@/db/service/user-dao';
-import { getJWT } from '@/utils/common';
 import { LoginModel } from '@/joi-validation/model/login';
 import { EmailModel } from '@/joi-validation/model/send-email';
 import { RegisterModel } from '@/joi-validation/model/register';
 import { EmailLoginModel } from '@/joi-validation/model/email-login';
 import { UserModel } from '@/joi-validation/model';
 import { RetrievePasswordModel } from '@/joi-validation/model/retrieve-password';
-
-import {
-  comparePasswords,
-  checkCaptcha,
-  decryptPassword,
-  hashPassword,
-  handleResponse,
-  generateUniqueAccount,
-  getJwtUserInfo,
-} from '@/utils/common';
 
 @Injectable()
 export class AuthService extends EmailManager {
@@ -36,7 +36,7 @@ export class AuthService extends EmailManager {
   ) {
     super(configService);
   }
-
+  
   async sendEmail (body: EmailModel): Promise<any> {
     try {
       const { email } = body;
@@ -74,7 +74,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async register (body: RegisterModel, res: any): Promise<any> {
+  async register (body: RegisterModel, res: Response): Promise<any> {
     try {
       const { email } = body;
       const data = await this.registerByEmail(body);
@@ -92,7 +92,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async emailLogin (body: EmailLoginModel, req: any, res: any): Promise<any> {
+  async emailLogin (body: EmailLoginModel, req: Request, res: Response): Promise<any> {
     try {
       const { email, code, sessionID } = body;
       const redisCode = await this.redisService.get(email + sessionID);
@@ -117,7 +117,7 @@ export class AuthService extends EmailManager {
       ]);
       const token = await this.generateToken(data);
       res.header('Authorization', `Bearer ${token}`);
-      req.session.user = data;
+      set(req, 'session.user', data);
       res.status(200).json({
         statusCode: 200,
         message: 'Login Success',
@@ -129,7 +129,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async retrievePassword (body: RetrievePasswordModel, res: any): Promise<any> {
+  async retrievePassword (body: RetrievePasswordModel, res: Response): Promise<any> {
     try {
       const { email, code, sessionID, password: bodyPassword } = body;
       const redisCode = await this.redisService.get(email + sessionID);
@@ -163,18 +163,18 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async login (body: LoginModel, req: any, res: any): Promise<any> {
+  async login (body: LoginModel, req: Request, res: Response): Promise<any> {
     try {
       const { username, email, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
       let dbUser;
       if (username) {
-        dbUser = await this.checkExistingUser(res, 'username', username);
+        dbUser = await this.checkExistingUser('username', username);
         if (!dbUser) return;
       }
 
       if (email) {
-        dbUser = await this.checkExistingUser(res, 'email', email);
+        dbUser = await this.checkExistingUser('email', email);
         if (!dbUser) return;
       }
 
@@ -202,7 +202,7 @@ export class AuthService extends EmailManager {
       ]);
       const token = await this.generateToken(data);
       res.header('Authorization', `Bearer ${token}`);
-      req.session.user = data;
+      set(req, 'session.user', data);
       res.status(200).json({
         statusCode: 200,
         message: 'Login Success',
@@ -214,11 +214,11 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async logout (req: any, res: any): Promise<any> {
+  async logout (req: Request, res: Response): Promise<any> {
     try {
       const token = await getJWT(req);
       await this.jwtAuthService.invalidateToken(token);
-      req.session.user = null;
+      set(req, 'session.user', null);
       handleResponse({ res, statusCode: 200, message: 'Logout success' });
       return;
     } catch (error) {
@@ -226,7 +226,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async checkExistingUser (res: any, field: any, value: any): Promise<any> {
+  async checkExistingUser (field: string, value: string): Promise<any> {
     const dbUser = await this.userDAO.getByAggregate({
       [field]: value,
     });

@@ -13,11 +13,11 @@ export class UserService {
 
   async addCompetence(body: any): Promise<any> {
     try {
-      const dbData = await this.userDAO.findOneByID(body);
+      const dbData = await this.userDAO.findOneById(body);
       if (!dbData) {
         throw new RegistrationError('User not found');
       }
-      const result = await this.userDAO.addUiSecItemListByID(body);
+      const result = await this.userDAO.addUiSecItemListById(body);
       return result;
     } catch (error) {
       return error;
@@ -59,7 +59,7 @@ export class UserService {
 
   async deleteCompetence(body: CompetenceModel): Promise<any> {
     try {
-      const dbData = await this.userDAO.findOneByID(body);
+      const dbData = await this.userDAO.findOneById(body);
       if (!dbData) {
         throw new RegistrationError('User not found');
       }

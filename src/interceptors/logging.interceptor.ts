@@ -20,30 +20,29 @@ export class LoggingInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
-    const { body, requestId, originalUrl } = req;
+    const { body, requestId, originalUrl, method } = req;
     this.logger.verbose(
-      `[start] [${requestId}] [${originalUrl}] params=${JSON.stringify(body)}`,
+      `Request [${method}] [${originalUrl}] [RequestId: ${requestId}] - Payload: ${JSON.stringify(body)}`
     );
 
     const now = Date.now();
     return next.handle().pipe(
       tap(() => {
+        const duration = Date.now() - now;
         this.logger.verbose(
-          `[end] [${requestId}] [${originalUrl}] --- ${Date.now() - now}ms`,
+          `Request [${method}] [${originalUrl}] [RequestId: ${requestId}] - Completed in ${duration}ms`
         );
       }),
       catchError((err) => {
+        const duration = Date.now() - now;
         let logMessage = '';
+
         if (err instanceof CommonError || err instanceof HttpException) {
-          logMessage = `[通用异常] [${requestId}], 异常=${err.message}, ${
-            Date.now() - now
-          }ms`;
-          this.logger.log(logMessage);
+          logMessage = `[ERROR] [${err.constructor.name}] [RequestId: ${req.requestId}] - ${err.message} (Duration: ${duration}ms)`;
+          this.logger.error(logMessage, err.stack);
         } else {
-          logMessage = `[未知异常] [${requestId}] [${originalUrl}] 异常=${
-            err.message
-          }, ${Date.now() - now}ms`;
-          this.logger.warn(logMessage);
+          logMessage = `[ERROR] [Unknown Error] [RequestId: ${req.requestId}] - ${err.message} (Duration: ${duration}ms)`;
+          this.logger.warn(logMessage, err.stack);
         }
 
         return throwError(err);
