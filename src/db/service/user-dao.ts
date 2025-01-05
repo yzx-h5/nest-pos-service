@@ -320,7 +320,7 @@ export class UserDAO {
       this.userModel,
     );
 
-    const dbUid = get(dbData, 'uid', '').toString();
+    const dbUid = get(dbData, '_id', '').toString();
     if (!dbUid) {
       throw new RegistrationError('There is no such user');
     }
