@@ -57,6 +57,7 @@ export const UserSchema = new Schema<UserModel>(
         'PRODUCT>FINDALL',
         'USER>GETBYID',
         'USER>UPDATE',
+        'FILE>DELETE',
         'FILE>GET',
         'FILE>UPLOADDOCUMENT',
         'PRODUCT>DELETE',

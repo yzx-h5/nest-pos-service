@@ -52,8 +52,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async registerByEmail (body: RegisterModel): Promise<any> {
-    try {
+  async createUser (body: RegisterModel): Promise<any> {
       const { email, code, sessionID, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
       const redisCode = await this.redisService.get(email + sessionID);
@@ -69,15 +68,12 @@ export class AuthService extends EmailManager {
         password: await hashPassword(password),
       });
       return result;
-    } catch (error) {
-      return error;
-    }
   }
 
   async register (body: RegisterModel, res: Response): Promise<any> {
     try {
       const { email } = body;
-      const data = await this.registerByEmail(body);
+      const data = await this.createUser(body);
       const token = await this.generateToken({ ...data, email });
       res.header('Authorization', `Bearer ${token}`);
       res.status(200).json({
