@@ -29,11 +29,7 @@ export class UserService {
       const result = await this.userDAO.upsertByEmail(body);
       return result;
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw error;
-      } else {
-        throw new Error(error.message);
-      }
+      return error;
     }
   }
 
@@ -50,10 +46,7 @@ export class UserService {
 
       throw new RegistrationError('User not found');
     } catch (error) {
-      if (error instanceof RegistrationError) {
-        throw new RegistrationError(error.message);
-      }
-      throw new Error(error.message);
+      return error;
     }
   }
 

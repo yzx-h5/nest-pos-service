@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
 import { ApolloConfigService } from '@/service/apollo.service';
-import { RegistrationError } from '@/error/common.error';
 import { AiManager } from '@/manager/ai-manager';
 
 @Injectable()
