@@ -3,12 +3,12 @@ import { Model } from 'mongoose';
 import { MongooseModule, InjectModel } from '@nestjs/mongoose';
 
 import { PorductController } from '@/controller/product.controller';
-import { ProductService } from '@/servise/product.service';
+import { ProductService } from '@/service/product.service';
 import { ProductSchema } from '@/db/schema/product.schema';
 import { CollectSchema } from '@/db/schema/collect.schema';
 import { DocumentSchema } from '@/db/schema/file.schema';
-import { ApolloConfigService } from '@/servise/apollo.service';
-import { RedisService } from '@/servise/redis.service';
+import { ApolloConfigService } from '@/service/apollo.service';
+import { RedisService } from '@/service/redis.service';
 import { OnModuleInit } from '@nestjs/common/interfaces';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { ProductDAO } from '@/db/service/product-dao';

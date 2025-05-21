@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common';
 
 import { JwtAuthService } from './jwt.auth.service';
 import { RedisService } from './redis.service';
-import { ApolloConfigService } from '@/servise/apollo.service';
+import { ApolloConfigService } from '@/service/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { EmailManager } from '@/manager/email-manager';
 import {

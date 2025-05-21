@@ -14,8 +14,8 @@ import {
 import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
 
 import { EmailModel, EmailLoginModel, LoginModel, RegisterModel, RetrievePasswordModel } from '@/joi-validation/model';
-import { AuthService } from '@/servise/auth.service';
-import { JwtAuthService } from '@/servise/jwt.auth.service';
+import { AuthService } from '@/service/auth.service';
+import { JwtAuthService } from '@/service/jwt.auth.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { throwControllerExceptions } from '@/utils/common';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';

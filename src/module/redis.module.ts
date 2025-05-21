@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { RedisService } from '@/servise/redis.service';
+import { RedisService } from '@/service/redis.service';
 @Module({
   providers: [RedisService],
   exports: [RedisService],

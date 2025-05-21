@@ -21,7 +21,7 @@ import { ApiOperation, ApiTags, ApiHeader, ApiConsumes, ApiBody, ApiCreatedRespo
 import { FileInterceptor } from '@nestjs/platform-express';
 
 import { Action } from '@/domain';
-import { UploadService } from '@/servise/upload.service';
+import { UploadService } from '@/service/upload.service';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { throwControllerExceptions } from '@/utils/common';
 import { UploadModel, DocIdModel } from '@/joi-validation/model';

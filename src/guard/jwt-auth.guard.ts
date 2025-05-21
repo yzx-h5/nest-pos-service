@@ -10,9 +10,9 @@ import {
 } from '@nestjs/common';
 
 import { configuration } from '@/configuration'
-import { ApolloConfigService } from '@/servise/apollo.service';
-import { RedisService } from '@/servise/redis.service';
-import { JwtAuthService } from '@/servise/jwt.auth.service';
+import { ApolloConfigService } from '@/service/apollo.service';
+import { RedisService } from '@/service/redis.service';
+import { JwtAuthService } from '@/service/jwt.auth.service';
 import { getJWT, getJwtUserInfo } from '@/utils/common';
 
 

@@ -7,7 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import { configuration } from '@/configuration'
 import { RedisService } from './redis.service';
 import { getJWT, handleResponse } from '@/utils/common';
-import { ApolloConfigService } from '@/servise/apollo.service';
+import { ApolloConfigService } from '@/service/apollo.service';
 
 @Injectable()
 export class JwtAuthService {

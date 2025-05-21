@@ -2,7 +2,7 @@ import { get } from 'lodash';
 import { File } from 'multer';
 import { Injectable } from '@nestjs/common';
 
-import { ApolloConfigService } from '@/servise/apollo.service';
+import { ApolloConfigService } from '@/service/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
 import { DocIdModel } from '@/joi-validation/model';

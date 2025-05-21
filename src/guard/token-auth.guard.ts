@@ -7,7 +7,7 @@ import {
  } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
-import { ApolloConfigService } from '@/servise/apollo.service';
+import { ApolloConfigService } from '@/service/apollo.service';
 import { POLICY_KEY } from '@/decorator/policy.decorator';
 
 

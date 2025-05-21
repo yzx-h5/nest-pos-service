@@ -2,7 +2,7 @@ import { get} from 'lodash';
 import { Injectable, Logger } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { configuration } from '@/configuration';
-import { RedisService } from '@/servise/redis.service';
+import { RedisService } from '@/service/redis.service';
 
 @Injectable()
 export class ApolloConfigService {

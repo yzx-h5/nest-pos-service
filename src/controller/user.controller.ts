@@ -14,7 +14,7 @@ import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse} from '@nestjs/swa
 
 import { Action } from '@/domain';
 import { throwControllerExceptions } from '@/utils/common';
-import { UserService } from '@/servise/user.service';
+import { UserService } from '@/service/user.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';

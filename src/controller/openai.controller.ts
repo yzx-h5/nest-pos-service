@@ -13,7 +13,7 @@ import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse } from '@nestjs/swagger';
 
 import { Action } from '@/domain';
-import { OpenaiService } from '@/servise/openai.service';
+import { OpenaiService } from '@/service/openai.service';
 import { throwControllerExceptions } from '@/utils/common';
 import { MessageStructure } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';

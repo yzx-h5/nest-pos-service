@@ -14,7 +14,7 @@ import {
 import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
 
 import { Action } from '@/domain';
-import { ProductService } from '@/servise/product.service';
+import { ProductService } from '@/service/product.service';
 import { CollectModel, DeleteByPidModel, GetByPidModel, QueryTableModel, ProductModel, } from '@/joi-validation/model';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';

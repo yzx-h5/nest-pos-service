@@ -8,8 +8,8 @@ import { Observable } from 'rxjs';
 import { UnauthorizedException } from '@nestjs/common';
 import { catchError, map, timeout } from 'rxjs/operators';
 
-import { ApolloConfigService } from '@/servise/apollo.service';
-import { RedisService } from '@/servise/redis.service';
+import { ApolloConfigService } from '@/service/apollo.service';
+import { RedisService } from '@/service/redis.service';
 import { FmtResponse } from '@/utils/fmt-response';
 import {
   ApiTimeoutError,
