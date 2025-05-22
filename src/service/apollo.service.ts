@@ -1,58 +1,224 @@
-import { get} from 'lodash';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { configuration } from '@/configuration';
 import { RedisService } from '@/service/redis.service';
 
 @Injectable()
-export class ApolloConfigService {
+export class ApolloConfigService implements OnModuleInit {
   private readonly logger = new Logger(ApolloConfigService.name);
   private readonly http: AxiosInstance;
+  private config: any = configuration; // 默认使用本地配置
+  private lastFetchTime: number = 0;
+  private isFetching: boolean = false;
+  private readonly cacheKey = 'apollo_config';
+  private readonly circuitBreakerKey = 'apollo_circuit_breaker';
+  private readonly cacheTimeout = 60000; // 1 minute
+  private readonly circuitBreakerTimeout = 300000; // 5 minutes
+  private readonly maxRetries = 3;
+  private circuitBreakerState: {
+    isOpen: boolean;
+    lastFailureTime: number;
+    failureCount: number;
+  } = {
+    isOpen: false,
+    lastFailureTime: 0,
+    failureCount: 0,
+  };
 
   constructor(
     private readonly redisService: RedisService,
   ) {
     this.http = axios.create({
       timeout: configuration.timeout,
+      headers: {
+        'Content-Type': 'application/json',
+      },
     });
   }
 
-  async fetchConfiguration (
-    appId: string,
-    clusterName: string,
-    namespaceName: string,
-    apolloServicePath: string,
-  ): Promise<void> {
-    const url = `${apolloServicePath}/${appId}/${clusterName}/${namespaceName}`;
+  async onModuleInit() {
     try {
-      const response = await this.http.get(url);
-      this.redisService.set('posServiceConfig', JSON.stringify({...get(response, 'data', configuration), time: Date.now()}));
+      await this.initializeConfig();
+      // 启动定时任务，定期更新配置
+      this.startConfigRefreshTask();
     } catch (error) {
-      this.logger.error(`Failed to fetch configuration: ${error.message}`);
-      return configuration;
+      this.logger.error('Failed to initialize Apollo config:', error);
     }
   }
 
-  async getApolloConfig() {
-    const defaultConfig = configuration;
-    const cacheKey = configuration.cacheKey;
-    let config = await this.redisService.get(cacheKey) as any;
-    config = config ? JSON.parse(config) : {};
-    const storedTime = config.time ? new Date(config.time).getTime() : null;
-    const apolloTimeout = Number(config.apolloTimeout || defaultConfig.apolloTimeout) * 1000;
-  
-    const isConfigExpired = !storedTime || Date.now() - storedTime > apolloTimeout;
-    if (isConfigExpired) {
-      await this.fetchConfiguration(
-        config.appId || defaultConfig.appId,
-        config.clusterName || defaultConfig.clusterName,
-        config.namespaceName || defaultConfig.namespaceName,
-        config.apolloServicePath || defaultConfig.apolloServicePath
-      );
-  
-      config = await this.redisService.get(cacheKey);
-      config = config ? JSON.parse(config) : {};
+  private startConfigRefreshTask() {
+    // 每分钟检查一次配置是否需要更新
+    setInterval(async () => {
+      if (!this.circuitBreakerState.isOpen) {
+        await this.fetchConfiguration();
+      }
+    }, this.cacheTimeout);
+  }
+
+  private async initializeConfig() {
+    // 首先尝试加载熔断器状态
+    await this.loadCircuitBreakerState();
+    
+    // 如果熔断器打开，直接使用缓存或默认配置
+    if (this.circuitBreakerState.isOpen) {
+      const cachedConfig = await this.loadFromCache();
+      if (cachedConfig) {
+        this.config = cachedConfig;
+        this.logger.warn('Circuit breaker is open, using cached config');
+        return;
+      }
+      this.logger.warn('Circuit breaker is open, using default config');
+      return;
     }
-    return { ...defaultConfig, ...config };
+
+    // 尝试从缓存加载配置
+    const cachedConfig = await this.loadFromCache();
+    if (cachedConfig) {
+      this.config = cachedConfig;
+      return;
+    }
+
+    // 如果缓存中没有，则从 Apollo 获取
+    await this.fetchConfiguration();
+  }
+
+  private async loadCircuitBreakerState() {
+    try {
+      const state = await this.redisService.get(this.circuitBreakerKey);
+      if (state) {
+        const parsedState = JSON.parse(state);
+        const now = Date.now();
+        
+        // 检查熔断器是否应该重置
+        if (parsedState.isOpen && (now - parsedState.lastFailureTime > this.circuitBreakerTimeout)) {
+          this.circuitBreakerState = {
+            isOpen: false,
+            lastFailureTime: 0,
+            failureCount: 0,
+          };
+          await this.saveCircuitBreakerState();
+          this.logger.log('Circuit breaker reset after timeout');
+        } else {
+          this.circuitBreakerState = parsedState;
+          if (parsedState.isOpen) {
+            this.logger.warn('Circuit breaker is open, will use cached/default config');
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.warn('Failed to load circuit breaker state:', error);
+    }
+  }
+
+  private async saveCircuitBreakerState() {
+    try {
+      await this.redisService.set(
+        this.circuitBreakerKey,
+        JSON.stringify(this.circuitBreakerState)
+      );
+    } catch (error) {
+      this.logger.warn('Failed to save circuit breaker state:', error);
+    }
+  }
+
+  private async loadFromCache(): Promise<any> {
+    try {
+      const cached = await this.redisService.get(this.cacheKey);
+      if (cached) {
+        const config = JSON.parse(cached);
+        if (Date.now() - config.timestamp < this.cacheTimeout) {
+          return config.data;
+        }
+      }
+    } catch (error) {
+      this.logger.warn('Failed to load config from cache:', error);
+    }
+    return null;
+  }
+
+  private async saveToCache(config: any) {
+    try {
+      const cacheData = {
+        data: config,
+        timestamp: Date.now(),
+      };
+      await this.redisService.set(this.cacheKey, JSON.stringify(cacheData));
+    } catch (error) {
+      this.logger.warn('Failed to save config to cache:', error);
+    }
+  }
+
+  private async fetchConfiguration() {
+    if (this.isFetching) {
+      return;
+    }
+
+    // 如果熔断器打开，直接返回
+    if (this.circuitBreakerState.isOpen) {
+      return;
+    }
+
+    try {
+      this.isFetching = true;
+      let retryCount = 0;
+      let success = false;
+
+      while (retryCount < this.maxRetries && !success) {
+        try {
+          const url = `${configuration.apolloServicePath}/${configuration.appId}/${configuration.clusterName}/${configuration.namespaceName}`;
+          const response = await this.http.get(url);
+          
+          if (response.data) {
+            this.config = response.data;
+            await this.saveToCache(this.config);
+            this.lastFetchTime = Date.now();
+            success = true;
+            
+            // 重置熔断器状态
+            this.circuitBreakerState.isOpen = false;
+            this.circuitBreakerState.failureCount = 0;
+            await this.saveCircuitBreakerState();
+            this.logger.log('Successfully fetched Apollo configuration');
+          }
+        } catch (error) {
+          retryCount++;
+          if (retryCount === this.maxRetries) {
+            throw error;
+          }
+          // 指数退避重试
+          await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000));
+        }
+      }
+    } catch (error) {
+      this.logger.error('Failed to fetch Apollo configuration:', error);
+      
+      // 更新熔断器状态
+      this.circuitBreakerState.failureCount++;
+      this.circuitBreakerState.lastFailureTime = Date.now();
+      
+      // 如果连续失败次数达到阈值，打开熔断器
+      if (this.circuitBreakerState.failureCount >= 3) {
+        this.circuitBreakerState.isOpen = true;
+        this.logger.warn('Circuit breaker opened due to multiple failures');
+      }
+      await this.saveCircuitBreakerState();
+
+      // 尝试使用缓存中的配置
+      const cachedConfig = await this.loadFromCache();
+      if (cachedConfig) {
+        this.config = cachedConfig;
+      } else {
+        // 如果缓存也没有，使用默认配置
+        this.config = configuration;
+        this.logger.warn('Using default configuration as fallback');
+      }
+    } finally {
+      this.isFetching = false;
+    }
+  }
+
+  getApolloConfig() {
+    // 直接返回当前配置，不进行任何获取操作
+    return this.config;
   }
 }
