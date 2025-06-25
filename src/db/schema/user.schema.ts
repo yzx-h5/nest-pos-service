@@ -62,7 +62,12 @@ export const UserSchema = new Schema<UserModel>(
         'FILE>UPLOADDOCUMENT',
         'PRODUCT>DELETE',
         'PRODUCT>GETBYID',
-        'PRODUCT>UPDATE'
+        'PRODUCT>UPDATE',
+        'API>CREATE',
+        'API>DELETE',
+        'API>FINDALL',
+        'API>GETBYID',
+        'API>UPDATE'
       ],
     },
     createdTime: {

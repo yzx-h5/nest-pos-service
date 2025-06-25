@@ -17,6 +17,7 @@ import { ProductModule } from './module/product.module';
 import { RedisModule } from './module/redis.module';
 import { UserModule } from './module/user.module';
 import { UploadModule } from './module/upload.module';
+import { ApiModule } from './module/api.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { UploadModule } from './module/upload.module';
     RedisModule,
     UserModule,
     UploadModule,
+    ApiModule,
   ],
   providers: [
     {

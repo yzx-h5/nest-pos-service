@@ -54,6 +54,11 @@ const schema = Joi.object({
   httpsKeepAlive: Joi.boolean(),
   ossServicePath: Joi.string(),
   ossAuthToken: Joi.string(),
+  apolloCacheTimeout: Joi.number().default(60000),
+  apolloCircuitBreakerTimeout: Joi.number().default(300000),
+  apolloMaxRetries: Joi.number().default(3),
+  apolloWarningInterval: Joi.number().default(30000),
+  apolloFailureThreshold: Joi.number().default(3),
 });
 
 const valid = schema.validate(configuration, { allowUnknown: true });

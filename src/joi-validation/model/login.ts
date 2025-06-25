@@ -6,13 +6,13 @@ export class LoginModel {
 
   @ApiPropertyOptional({
     description: '用户的电子邮件地址',
-    example: 'qq458247220@126.com',
+    example: '317980448@qq.com',
   })
   email?: string;
 
   @ApiProperty({
     description: '用户的密码',
-    example: 'U2FsdGVkX1/yUF04lRB8XRMjyrbzD5MqSdL9Pex8SrQ=',
+    example: 'U2FsdGVkX19z2zh5heOD4/GcBK17I3MLVgjQ/0tEgYk=',
   })
   password: string;
 

@@ -15,6 +15,13 @@ import { UserIdModel } from './uid';
 import { UploadModel } from './create-file';
 import { UserModel } from './user';
 import { ProductModel } from './product';
+import { 
+  ApiModel, 
+  ApiUpdateModel, 
+  GetApiByIdModel, 
+  DeleteApiModel, 
+  BatchDeleteApiModel 
+} from './api';
 
 export {
   CompetenceModel,
@@ -33,4 +40,9 @@ export {
   RetrievePasswordModel,
   UserIdModel,
   ProductModel,
+  ApiModel,
+  ApiUpdateModel,
+  GetApiByIdModel,
+  DeleteApiModel,
+  BatchDeleteApiModel,
 }

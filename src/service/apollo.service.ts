@@ -12,9 +12,12 @@ export class ApolloConfigService implements OnModuleInit {
   private isFetching: boolean = false;
   private readonly cacheKey = 'apollo_config';
   private readonly circuitBreakerKey = 'apollo_circuit_breaker';
-  private readonly cacheTimeout = 60000; // 1 minute
-  private readonly circuitBreakerTimeout = 300000; // 5 minutes
-  private readonly maxRetries = 3;
+  private readonly cacheTimeout: number;
+  private readonly circuitBreakerTimeout: number;
+  private readonly maxRetries: number;
+  private readonly warningInterval: number;
+  private readonly failureThreshold: number;
+  private lastWarningTime: number = 0; // 上次警告时间
   private circuitBreakerState: {
     isOpen: boolean;
     lastFailureTime: number;
@@ -28,6 +31,13 @@ export class ApolloConfigService implements OnModuleInit {
   constructor(
     private readonly redisService: RedisService,
   ) {
+    // 从配置文件获取参数
+    this.cacheTimeout = configuration.apolloCacheTimeout || 60000;
+    this.circuitBreakerTimeout = configuration.apolloCircuitBreakerTimeout || 300000;
+    this.maxRetries = configuration.apolloMaxRetries || 3;
+    this.warningInterval = configuration.apolloWarningInterval || 30000;
+    this.failureThreshold = configuration.apolloFailureThreshold || 3;
+    
     this.http = axios.create({
       timeout: configuration.timeout,
       headers: {
@@ -55,6 +65,15 @@ export class ApolloConfigService implements OnModuleInit {
     }, this.cacheTimeout);
   }
 
+  private shouldLogWarning(): boolean {
+    const now = Date.now();
+    if (now - this.lastWarningTime > this.warningInterval) {
+      this.lastWarningTime = now;
+      return true;
+    }
+    return false;
+  }
+
   private async initializeConfig() {
     // 首先尝试加载熔断器状态
     await this.loadCircuitBreakerState();
@@ -64,10 +83,14 @@ export class ApolloConfigService implements OnModuleInit {
       const cachedConfig = await this.loadFromCache();
       if (cachedConfig) {
         this.config = cachedConfig;
-        this.logger.warn('Circuit breaker is open, using cached config');
+        if (this.shouldLogWarning()) {
+          this.logger.warn('Circuit breaker is open, using cached config');
+        }
         return;
       }
-      this.logger.warn('Circuit breaker is open, using default config');
+      if (this.shouldLogWarning()) {
+        this.logger.warn('Circuit breaker is open, using default config');
+      }
       return;
     }
 
@@ -100,7 +123,7 @@ export class ApolloConfigService implements OnModuleInit {
           this.logger.log('Circuit breaker reset after timeout');
         } else {
           this.circuitBreakerState = parsedState;
-          if (parsedState.isOpen) {
+          if (parsedState.isOpen && this.shouldLogWarning()) {
             this.logger.warn('Circuit breaker is open, will use cached/default config');
           }
         }
@@ -197,7 +220,7 @@ export class ApolloConfigService implements OnModuleInit {
       this.circuitBreakerState.lastFailureTime = Date.now();
       
       // 如果连续失败次数达到阈值，打开熔断器
-      if (this.circuitBreakerState.failureCount >= 3) {
+      if (this.circuitBreakerState.failureCount >= this.failureThreshold) {
         this.circuitBreakerState.isOpen = true;
         this.logger.warn('Circuit breaker opened due to multiple failures');
       }
