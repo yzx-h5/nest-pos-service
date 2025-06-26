@@ -47,7 +47,13 @@ export class ApiDAO {
   }
 
   // 分页查询
-  async query(params: QueryTableModel & { uid?: string }): Promise<any> {
+  async query(params: QueryTableModel & { uid?: string }): Promise<{
+    total: number;
+    current: number;
+    pageSize: number;
+    records: ApiModel[];
+    totalPage: number;
+  }> {
     try {
       const { page = 1, pageSize = 10, uid } = params;
       const skip = (page - 1) * pageSize;
@@ -57,7 +63,7 @@ export class ApiDAO {
         filter.uid = uid;
       }
 
-      const [total, list] = await Promise.all([
+      const [total, records] = await Promise.all([
         this.apiModel.countDocuments(filter),
         this.apiModel
           .find(filter)
@@ -69,7 +75,7 @@ export class ApiDAO {
       ]);
 
       return {
-        list,
+        records,
         total,
         current: page,
         pageSize,
