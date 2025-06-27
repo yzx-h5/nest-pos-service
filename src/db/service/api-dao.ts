@@ -56,7 +56,11 @@ export class ApiDAO {
   }> {
     try {
       const { page = 1, pageSize = 10, uid } = params;
-      const skip = (page - 1) * pageSize;
+      
+      // 确保 page 和 pageSize 是有效的正整数
+      const validPage = Math.max(1, Math.floor(page));
+      const validPageSize = Math.max(1, Math.floor(pageSize));
+      const skip = (validPage - 1) * validPageSize;
       
       let filter: any = {};
       if (uid) {
@@ -69,7 +73,7 @@ export class ApiDAO {
           .find(filter)
           .sort({ createdTime: -1 })
           .skip(skip)
-          .limit(pageSize)
+          .limit(validPageSize)
           .populate('uid', 'username email')
           .exec(),
       ]);
@@ -77,9 +81,9 @@ export class ApiDAO {
       return {
         records,
         total,
-        current: page,
-        pageSize,
-        totalPage: Math.ceil(total / pageSize),
+        current: validPage,
+        pageSize: validPageSize,
+        totalPage: Math.ceil(total / validPageSize),
       };
     } catch (error) {
       throw error;

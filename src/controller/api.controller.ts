@@ -41,7 +41,7 @@ import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
   description: 'Access token',
   required: true,
 })
-@Controller('api')
+@Controller('apis')
 export class ApiController {
   constructor(
     private readonly apiService: ApiService,

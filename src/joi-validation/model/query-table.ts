@@ -34,8 +34,8 @@ export class QueryTableModel {
 
   static schema = Joi.object({
     filters: Joi.object(),
-    page: Joi.number().required(),
-    pageSize: Joi.number().required(),
+    page: Joi.number().integer().min(1).required(),
+    pageSize: Joi.number().integer().min(1).required(),
     sortBy: Joi.string().required(),
     sortOrder: Joi.string().required(),
   });
