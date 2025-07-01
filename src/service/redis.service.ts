@@ -12,6 +12,7 @@ export class RedisService implements OnModuleInit {
       host: configuration.redisHost,
       port: configuration.redisPort,
       password: configuration.redisPassword,
+      connectTimeout: 5000,
     });
   }
 

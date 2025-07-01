@@ -34,12 +34,12 @@ export class ApolloConfigService implements OnModuleInit {
     // 从配置文件获取参数
     this.cacheTimeout = configuration.apolloCacheTimeout || 60000;
     this.circuitBreakerTimeout = configuration.apolloCircuitBreakerTimeout || 300000;
-    this.maxRetries = configuration.apolloMaxRetries || 3;
+    this.maxRetries = configuration.apolloMaxRetries || 2;
     this.warningInterval = configuration.apolloWarningInterval || 30000;
-    this.failureThreshold = configuration.apolloFailureThreshold || 3;
+    this.failureThreshold = configuration.apolloFailureThreshold || 2;
     
     this.http = axios.create({
-      timeout: configuration.timeout,
+      timeout: configuration.apolloTimeout || 5000,
       headers: {
         'Content-Type': 'application/json',
       },
@@ -47,12 +47,21 @@ export class ApolloConfigService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    // 异步初始化，不阻塞应用启动
+    this.initializeConfigAsync().catch(error => {
+      this.logger.warn('Apollo config initialization failed, using defaults:', error.message);
+    });
+  }
+
+  private async initializeConfigAsync() {
     try {
       await this.initializeConfig();
       // 启动定时任务，定期更新配置
       this.startConfigRefreshTask();
     } catch (error) {
       this.logger.error('Failed to initialize Apollo config:', error);
+      // 使用默认配置确保应用可以启动
+      this.config = configuration;
     }
   }
 
@@ -208,8 +217,8 @@ export class ApolloConfigService implements OnModuleInit {
           if (retryCount === this.maxRetries) {
             throw error;
           }
-          // 指数退避重试
-          await new Promise(resolve => setTimeout(resolve, Math.pow(2, retryCount) * 1000));
+          // 减少重试延迟
+          await new Promise(resolve => setTimeout(resolve, retryCount * 500));
         }
       }
     } catch (error) {
