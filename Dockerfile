@@ -2,10 +2,15 @@ FROM node:22.14.0-slim AS builder
 
 WORKDIR /app
 
-COPY package.json ./
+COPY package*.json ./
 
-RUN npm config set registry https://registry.npmmirror.com
-RUN npm install
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm config set fetch-retry-mintimeout 20000 && \
+    npm config set fetch-retry-maxtimeout 120000 && \
+    npm config set fetch-retries 3 && \
+    npm cache clean --force
+
+RUN npm install --verbose --no-audit --no-fund
 
 COPY . .
 
