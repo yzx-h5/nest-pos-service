@@ -133,11 +133,9 @@ export class ApiController {
   }
 
   @Get('findAll')
-  @ApiOperation({ summary: '获取所有 API 配置（管理员）' })
+  @ApiOperation({ summary: '获取所有 API 配置' })
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseGuards(JwtAuthGuard)
-  @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.API_FINDALL))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   findAll(@Req() request: Request): Promise<Observable<any>> {
@@ -156,20 +154,6 @@ export class ApiController {
   seedActions(@Req() request: Request): Promise<Observable<any>> {
     const { _id: userId } = get(request, 'user');
     const observable = from(this.seedService.seedActionPermissions(userId));
-    return throwControllerExceptions(observable);
-  }
-
-  @Post('seed/actions/system')
-  @ApiOperation({ summary: '批量创建系统权限配置（管理员）' })
-  @ApiCreatedResponse({ type: BaseApiResponse })
-  @UseGuards(JwtAuthGuard)
-  @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.API_CREATE))
-  @UseInterceptors(LoggingInterceptor)
-  @HttpCode(200)
-  seedSystemActions(@Req() request: Request): Promise<Observable<any>> {
-    // 系统配置不关联用户（uid 为 null）
-    const observable = from(this.seedService.seedActionPermissions(null));
     return throwControllerExceptions(observable);
   }
 } 

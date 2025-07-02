@@ -3,10 +3,11 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class ApiModel {
   @ApiProperty({
-    description: 'API ID',
+    description: 'API ID (自动生成)',
     example: 'api_001',
+    required: false,
   })
-  id: string;
+  id?: string;
 
   @ApiProperty({
     description: 'API Key',
@@ -21,7 +22,7 @@ export class ApiModel {
   value: string;
 
   static schema = Joi.object({
-    id: Joi.string().required(),
+    id: Joi.string().optional(),
     key: Joi.string().required(),
     value: Joi.string().required(),
   });

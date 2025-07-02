@@ -24,7 +24,7 @@ export class ApiService {
   async create(body: ApiModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const { id, key, value } = body;
+      const { key, value } = body;
 
       // 检查 key 是否已存在
       const existingKey = await this.apiDAO.checkKeyExists(key);
@@ -32,19 +32,8 @@ export class ApiService {
         throw new RegistrationError('API key already exists');
       }
 
-      // 检查 ID 是否已存在
-      try {
-        await this.apiDAO.findById(id);
-        throw new RegistrationError('API ID already exists');
-      } catch (error) {
-        // ID 不存在，可以创建
-        if (error.message !== 'API not found') {
-          throw error;
-        }
-      }
-
       const apiData = {
-        id,
+        // id 将由 DAO 自动生成
         key,
         value,
         uid,

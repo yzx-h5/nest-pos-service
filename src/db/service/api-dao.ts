@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
+import { get } from 'lodash';
 
 import { RegistrationError } from '@/error/common.error';
 import { ApiModel } from '@/db/schema/api.scheama';
 import { QueryTableModel } from '@/joi-validation/model';
+import { buildRegexFilters } from '@/utils/common';
 
 @Injectable()
 export class ApiDAO {
@@ -15,9 +17,67 @@ export class ApiDAO {
   // 创建 API
   async create(params: any): Promise<any> {
     try {
+      // 如果没有提供 id，自动生成递增的 id
+      if (!params.id) {
+        params.id = await this.generateNextId();
+      }
+      
       const newApi = new this.apiModel(params);
       const result = await newApi.save();
       return result;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // 生成下一个递增的 ID
+  private async generateNextId(): Promise<string> {
+    try {
+      // 查找最大的 ID
+      const lastApi = await this.apiModel
+        .findOne()
+        .sort({ id: -1 }) // 按 id 降序排序
+        .exec();
+
+      if (!lastApi) {
+        // 如果没有记录，从 api_001 开始
+        return 'api_001';
+      }
+
+      // 解析最后一个 ID 的数字部分
+      const lastId = lastApi.id;
+      const match = lastId.match(/^api_(\d+)$/);
+      
+      if (match) {
+        // 如果是 api_xxx 格式，递增数字部分
+        const lastNumber = parseInt(match[1], 10);
+        const nextNumber = lastNumber + 1;
+        return `api_${nextNumber.toString().padStart(3, '0')}`;
+      } else {
+        // 如果格式不匹配，查找所有以 api_ 开头的记录
+        const apiRecords = await this.apiModel
+          .find({ id: /^api_\d+$/ })
+          .sort({ id: -1 })
+          .exec();
+        
+        if (apiRecords.length === 0) {
+          return 'api_001';
+        }
+
+        // 找到最大的数字
+        let maxNumber = 0;
+        for (const record of apiRecords) {
+          const numberMatch = record.id.match(/^api_(\d+)$/);
+          if (numberMatch) {
+            const number = parseInt(numberMatch[1], 10);
+            if (number > maxNumber) {
+              maxNumber = number;
+            }
+          }
+        }
+        
+        return `api_${(maxNumber + 1).toString().padStart(3, '0')}`;
+      }
     } catch (error) {
       throw error;
     }
@@ -55,23 +115,37 @@ export class ApiDAO {
     totalPage: number;
   }> {
     try {
-      const { page = 1, pageSize = 10, uid } = params;
+      const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
+      
+      // 创建过滤条件副本进行处理
+      const processedFilters: any = { ...filters };
+      
+      // 处理 ObjectId 字段
+      if (get(processedFilters, '_id')) {
+        processedFilters['_id'] = new Types.ObjectId(processedFilters['_id']);
+      }
+      if (get(processedFilters, 'uid')) {
+        processedFilters['uid'] = new Types.ObjectId(processedFilters['uid']);
+      }
       
       // 确保 page 和 pageSize 是有效的正整数
       const validPage = Math.max(1, Math.floor(page));
       const validPageSize = Math.max(1, Math.floor(pageSize));
       const skip = (validPage - 1) * validPageSize;
       
-      let filter: any = {};
+      // 构建过滤条件
+      const filterConditions: any = buildRegexFilters(processedFilters);
+      
+      // 如果指定了 uid（用于用户权限控制），添加到过滤条件中
       if (uid) {
-        filter.uid = uid;
+        filterConditions.uid = uid;
       }
 
       const [total, records] = await Promise.all([
-        this.apiModel.countDocuments(filter),
+        this.apiModel.countDocuments(filterConditions),
         this.apiModel
-          .find(filter)
-          .sort({ createdTime: -1 })
+          .find(filterConditions)
+          .sort({ [sortBy]: sortOrder === 'asc' ? 1 : -1 })
           .skip(skip)
           .limit(validPageSize)
           .populate('uid', 'username email')
