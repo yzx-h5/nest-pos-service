@@ -19,23 +19,29 @@ export class JwtAuthService {
     private readonly redisService: RedisService,
     private readonly configService: ApolloConfigService
   ) {
+    // 使用本地配置初始化，后续会在需要时更新
     this.jwtService = new JwtService({
-      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
-      signOptions: { expiresIn: this.getTokenTimeout() },
+      secret: configuration.jwtKey,
+      signOptions: { expiresIn: configuration.tokenTimeout },
     });
-    this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+    this.redisPrefix = configuration.redisPrefix;
   }
 
   getTokenTimeout () {
     return get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout);
   }
 
-  async onModuleInit () {
-    this.apolloConfig = await this.configService.getApolloConfig();
-  }
-
   async checkToken (req: Request, res: Response): Promise<any> {
     try {
+      this.apolloConfig = await this.configService.getApolloConfig();
+      this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+      
+      // 更新 JWT 服务配置
+      this.jwtService = new JwtService({
+        secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+        signOptions: { expiresIn: this.getTokenTimeout() },
+      });
+
       const token = await getJWT(req);
       const jti = get(this.jwtService.decode(token, { complete: true }), 'payload.jti');
       const result = await this.redisService.get(this.redisPrefix + jti) ? 1 : 0;
@@ -48,36 +54,55 @@ export class JwtAuthService {
 
   async signPayload (payload: any): Promise<string> {
     this.apolloConfig = await this.configService.getApolloConfig();
+    this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+    
+    // 更新 JWT 服务配置
+    this.jwtService = new JwtService({
+      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+      signOptions: { expiresIn: this.getTokenTimeout() },
+    });
+
     const token = uuid.v4();
     const expiresIn = this.getTokenTimeout();
     const key = this.redisPrefix + token;
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      Number(this.apolloConfig.redisTimeout || configuration.redisTimeout),
+      Number(get(this.apolloConfig, 'redisTimeout', configuration.redisTimeout)),
     );
     return this.jwtService.sign(payload, { expiresIn, jwtid: token });
   }
 
-  async updatePayload (
-    key: string,
-    jwtid: string,
-    payload: any,
-  ): Promise<string> {
+  async updatePayload (key: string, jwtid: string, payload: any): Promise<string> {
     this.apolloConfig = await this.configService.getApolloConfig();
-    const expiresIn = this.getTokenTimeout();
+    
+    // 更新 JWT 服务配置
+    this.jwtService = new JwtService({
+      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+      signOptions: { expiresIn: this.getTokenTimeout() },
+    });
+
     await this.redisService.setKeyWithExpiration(
       key,
       '1',
-      Number(this.apolloConfig.redisTimeout || configuration.redisTimeout),
+      Number(get(this.apolloConfig, 'redisTimeout', configuration.redisTimeout)),
     );
-    return await this.jwtService.sign(payload, { expiresIn, jwtid });
+    return this.jwtService.sign(payload, { expiresIn: this.getTokenTimeout(), jwtid });
   }
 
   async invalidateToken (token: string): Promise<number> {
     if (!token) {
       return 0;
     }
+    this.apolloConfig = await this.configService.getApolloConfig();
+    this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+    
+    // 更新 JWT 服务配置
+    this.jwtService = new JwtService({
+      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+      signOptions: { expiresIn: this.getTokenTimeout() },
+    });
+
     const jti = get(this.jwtService.decode(token, { complete: true }), 'payload.jti');
     const key = this.redisPrefix + jti;
     let result = 0;

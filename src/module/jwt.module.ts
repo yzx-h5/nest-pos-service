@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { JwtService, JwtModule } from '@nestjs/jwt';
 
-import { ApolloConfigService } from '@/service/apollo.service';
 import { JwtAuthService } from '@/service/jwt.auth.service';
-import { RedisService } from '@/service/redis.service';
+import { RedisModule } from './redis.module';
+import { ApolloModule } from './apollo.module';
 
 @Module({
-  imports: [JwtModule ],
-  providers: [ApolloConfigService, JwtAuthService, JwtService, RedisService],
+  imports: [JwtModule, RedisModule, ApolloModule],
+  providers: [JwtAuthService, JwtService],
 })
 export class JwtAuthModule { }

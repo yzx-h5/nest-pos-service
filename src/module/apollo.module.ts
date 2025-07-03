@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 
 import { ApolloConfigService } from '@/service/apollo.service';
-import { RedisService } from '@/service/redis.service';
+import { RedisModule } from './redis.module';
+
 @Module({
-  providers: [ApolloConfigService, RedisService],
+  imports: [RedisModule],
+  providers: [ApolloConfigService],
   exports: [ApolloConfigService],
 })
 export class ApolloModule {}

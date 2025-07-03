@@ -18,19 +18,45 @@ import { RedisModule } from './module/redis.module';
 import { UserModule } from './module/user.module';
 import { UploadModule } from './module/upload.module';
 import { ApiModule } from './module/api.module';
+import { HealthModule } from './module/health.module';
 
 @Module({
   imports: [
     AuthModule,
     CaslModule,
     JwtAuthModule,
-    MongooseModule.forRoot(`mongodb://${configuration.mongodbUsername}:${configuration.mongodbPassword}@${configuration.mongodbHost}:${configuration.mongodbPort}/${configuration.mongodbDatabase}?authSource=admin`),
+    MongooseModule.forRoot(`mongodb://${configuration.mongodbUsername}:${configuration.mongodbPassword}@${configuration.mongodbHost}:${configuration.mongodbPort}/${configuration.mongodbDatabase}?authSource=admin`, {
+      maxPoolSize: configuration.mongodbMaxPoolSize,
+      minPoolSize: configuration.mongodbMinPoolSize,
+      maxIdleTimeMS: configuration.mongodbMaxIdleTimeMS,
+      serverSelectionTimeoutMS: configuration.mongodbServerSelectionTimeoutMS,
+      socketTimeoutMS: configuration.mongodbSocketTimeoutMS,
+      connectTimeoutMS: configuration.mongodbConnectTimeoutMS,
+      bufferCommands: configuration.mongodbBufferCommands,
+      retryWrites: configuration.mongodbRetryWrites,
+      retryReads: configuration.mongodbRetryReads,
+      // 连接监控
+      monitorCommands: configuration.mongodbMonitorCommands,
+      heartbeatFrequencyMS: configuration.mongodbHeartbeatFrequencyMS,
+      // 写入关注
+      writeConcern: {
+        w: configuration.mongodbWriteConcernW,
+        j: configuration.mongodbWriteConcernJ,
+        wtimeout: configuration.mongodbWriteConcernWtimeout,
+      },
+      readConcern: {
+        level: configuration.mongodbReadConcernLevel
+      },
+      compressors: configuration.mongodbCompressors,
+      zlibCompressionLevel: configuration.mongodbZlibCompressionLevel,
+    }),
     OpenaiModule,
     ProductModule,
     RedisModule,
     UserModule,
     UploadModule,
     ApiModule,
+    HealthModule,
   ],
   providers: [
     {

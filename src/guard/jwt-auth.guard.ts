@@ -24,14 +24,14 @@ export class JwtAuthGuard implements CanActivate {
     new RedisService(),
     new ApolloConfigService(new RedisService())
   );
-  private jwtService = new JwtService();
+  private jwtService: JwtService;
 
   constructor(
     private readonly configService: ApolloConfigService
   ) {
     this.jwtService = new JwtService({
-      secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
-      signOptions: { expiresIn: get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout)},
+      secret: configuration.jwtKey,
+      signOptions: { expiresIn: configuration.tokenTimeout },
     });
   }
 
@@ -41,17 +41,26 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       this.apolloConfig = await this.configService.getApolloConfig();
+      
+      this.jwtService = new JwtService({
+        secret: get(this.apolloConfig, 'jwtKey', configuration.jwtKey),
+        signOptions: { expiresIn: get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout) },
+      });
+
       const token = await getJWT(request);
       const payload = get(this.jwtService.decode(token, { complete: true }), 'payload');
       const { jti: jwtid } = payload;
       const userInfo = await getJwtUserInfo(payload);
-      const key = this.apolloConfig.redisPrefix + jwtid;
-      const isBlacklisted = await this.redisService.get(key);
-      if (!isBlacklisted) {
+      const redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
+      const key = redisPrefix + jwtid;
+      const tokenExists = await this.redisService.get(key);
+      
+      if (!tokenExists) {
         throw new UnauthorizedException('Token has been invalidated.');
       }
 
-      request['user'] = jwt.verify(token, this.apolloConfig.jwtKey);
+      const jwtKey = get(this.apolloConfig, 'jwtKey', configuration.jwtKey);
+      request['user'] = jwt.verify(token, jwtKey);
       const jwtToken = await this.jwtAuthService.updatePayload(key, jwtid, userInfo);
 
       response.setHeader('Access-Control-Allow-Origin', '*');

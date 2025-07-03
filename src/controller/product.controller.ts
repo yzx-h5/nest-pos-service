@@ -17,6 +17,7 @@ import { Action } from '@/domain';
 import { ProductService } from '@/service/product.service';
 import { CollectModel, DeleteByPidModel, GetByPidModel, QueryTableModel, ProductModel, } from '@/joi-validation/model';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
+import { CacheInterceptor } from '@/interceptors/cache.interceptor';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { throwControllerExceptions } from '@/utils/common';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
@@ -97,7 +98,7 @@ export class PorductController {
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
   @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_FINDALL))
-  @UseInterceptors(LoggingInterceptor)
+  @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
   query(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
@@ -111,7 +112,7 @@ export class PorductController {
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
   @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_FINDALL))
-  @UseInterceptors(LoggingInterceptor)
+  @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
   queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
@@ -125,7 +126,7 @@ export class PorductController {
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
   @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_GETBYID))
-  @UseInterceptors(LoggingInterceptor)
+  @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetByPidModel.schema))
   get(@Body() body: GetByPidModel, @Req() request: Request): Promise<Observable<any>> {

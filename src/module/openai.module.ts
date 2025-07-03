@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
 
 import { OpenaiController } from '@/controller/openai.controller';
-import { ApolloConfigService } from '@/service/apollo.service';
 import { OpenaiService } from '@/service/openai.service';
-import { RedisService } from '@/service/redis.service';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
+import { RedisModule } from './redis.module';
+import { ApolloModule } from './apollo.module';
 
 @Module({
-  imports: [
-  ],
+  imports: [RedisModule, ApolloModule],
   controllers: [OpenaiController],
-  providers: [ApolloConfigService, OpenaiService, RedisService, CaslAbilityFactory],
+  providers: [OpenaiService, CaslAbilityFactory],
 })
 export class OpenaiModule {}

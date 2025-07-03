@@ -28,6 +28,11 @@ export class ApolloConfigService implements OnModuleInit {
     failureCount: 0,
   };
 
+  // 错误日志控制
+  private readonly errorLogInterval = 300000; // 5分钟内相同错误只记录一次
+  private lastLoggedErrors = new Map<string, number>();
+  private isConfigServiceAvailable = true; // 配置服务可用性状态
+
   constructor(
     private readonly redisService: RedisService,
   ) {
@@ -44,13 +49,71 @@ export class ApolloConfigService implements OnModuleInit {
         'Content-Type': 'application/json',
       },
     });
+
+    // 启动错误日志清理定时器
+    setInterval(() => {
+      this.cleanupErrorLogs();
+    }, 300000); // 每5分钟清理错误日志计数
   }
 
   async onModuleInit() {
     // 异步初始化，不阻塞应用启动
     this.initializeConfigAsync().catch(error => {
-      this.logger.warn('Apollo config initialization failed, using defaults:', error.message);
+      this.logControlledError('Apollo初始化', `Apollo config initialization failed, using defaults: ${error.message}`);
     });
+  }
+
+  /**
+   * 控制错误日志输出，避免重复日志
+   */
+  private logControlledError(type: string, message: string, level: 'error' | 'warn' = 'error') {
+    const now = Date.now();
+    const errorKey = `${type}:${message}`;
+    const lastLogTime = this.lastLoggedErrors.get(errorKey) || 0;
+    
+    // 如果同样的错误在短时间内重复出现，则不记录
+    if (now - lastLogTime < this.errorLogInterval) {
+      return;
+    }
+    
+    this.lastLoggedErrors.set(errorKey, now);
+    
+    if (level === 'error') {
+      this.logger.error(`${type}: ${message}`);
+    } else {
+      this.logger.warn(`${type}: ${message}`);
+    }
+  }
+
+  /**
+   * 控制警告日志输出
+   */
+  private logControlledWarning(type: string, message: string) {
+    this.logControlledError(type, message, 'warn');
+  }
+
+  /**
+   * 清理错误日志计数
+   */
+  private cleanupErrorLogs() {
+    const now = Date.now();
+    for (const [key, time] of this.lastLoggedErrors.entries()) {
+      if (now - time > this.errorLogInterval * 2) {
+        this.lastLoggedErrors.delete(key);
+      }
+    }
+  }
+
+  /**
+   * 检查是否应该记录警告
+   */
+  private shouldLogWarning(): boolean {
+    const now = Date.now();
+    if (now - this.lastWarningTime > this.warningInterval) {
+      this.lastWarningTime = now;
+      return true;
+    }
+    return false;
   }
 
   private async initializeConfigAsync() {
@@ -59,7 +122,7 @@ export class ApolloConfigService implements OnModuleInit {
       // 启动定时任务，定期更新配置
       this.startConfigRefreshTask();
     } catch (error) {
-      this.logger.error('Failed to initialize Apollo config:', error);
+      this.logControlledError('Apollo配置初始化', `Failed to initialize Apollo config: ${error.message}`);
       // 使用默认配置确保应用可以启动
       this.config = configuration;
     }
@@ -74,15 +137,6 @@ export class ApolloConfigService implements OnModuleInit {
     }, this.cacheTimeout);
   }
 
-  private shouldLogWarning(): boolean {
-    const now = Date.now();
-    if (now - this.lastWarningTime > this.warningInterval) {
-      this.lastWarningTime = now;
-      return true;
-    }
-    return false;
-  }
-
   private async initializeConfig() {
     // 首先尝试加载熔断器状态
     await this.loadCircuitBreakerState();
@@ -93,12 +147,12 @@ export class ApolloConfigService implements OnModuleInit {
       if (cachedConfig) {
         this.config = cachedConfig;
         if (this.shouldLogWarning()) {
-          this.logger.warn('Circuit breaker is open, using cached config');
+          this.logControlledWarning('Apollo熔断器', 'Circuit breaker is open, using cached config');
         }
         return;
       }
       if (this.shouldLogWarning()) {
-        this.logger.warn('Circuit breaker is open, using default config');
+        this.logControlledWarning('Apollo熔断器', 'Circuit breaker is open, using default config');
       }
       return;
     }
@@ -129,16 +183,22 @@ export class ApolloConfigService implements OnModuleInit {
             failureCount: 0,
           };
           await this.saveCircuitBreakerState();
-          this.logger.log('Circuit breaker reset after timeout');
+          this.logger.log('Apollo熔断器已重置');
         } else {
           this.circuitBreakerState = parsedState;
           if (parsedState.isOpen && this.shouldLogWarning()) {
-            this.logger.warn('Circuit breaker is open, will use cached/default config');
+            this.logControlledWarning('Apollo熔断器', 'Circuit breaker is open, will use cached/default config');
           }
         }
       }
     } catch (error) {
-      this.logger.warn('Failed to load circuit breaker state:', error);
+      this.logControlledWarning('Apollo熔断器状态加载', `Failed to load circuit breaker state: ${error.message}`);
+      // 使用默认状态，确保系统能够继续运行
+      this.circuitBreakerState = {
+        isOpen: false,
+        lastFailureTime: 0,
+        failureCount: 0,
+      };
     }
   }
 
@@ -146,10 +206,11 @@ export class ApolloConfigService implements OnModuleInit {
     try {
       await this.redisService.set(
         this.circuitBreakerKey,
-        JSON.stringify(this.circuitBreakerState)
+        JSON.stringify(this.circuitBreakerState),
+        3600 // 1小时过期时间
       );
     } catch (error) {
-      this.logger.warn('Failed to save circuit breaker state:', error);
+      // 静默处理保存失败，不记录错误，确保不影响主逻辑
     }
   }
 
@@ -163,7 +224,7 @@ export class ApolloConfigService implements OnModuleInit {
         }
       }
     } catch (error) {
-      this.logger.warn('Failed to load config from cache:', error);
+      // 静默处理缓存加载失败
     }
     return null;
   }
@@ -174,9 +235,9 @@ export class ApolloConfigService implements OnModuleInit {
         data: config,
         timestamp: Date.now(),
       };
-      await this.redisService.set(this.cacheKey, JSON.stringify(cacheData));
+      await this.redisService.set(this.cacheKey, JSON.stringify(cacheData), 7200); // 2小时过期时间
     } catch (error) {
-      this.logger.warn('Failed to save config to cache:', error);
+      // 静默处理缓存保存失败，不影响主逻辑
     }
   }
 
@@ -205,12 +266,15 @@ export class ApolloConfigService implements OnModuleInit {
             await this.saveToCache(this.config);
             this.lastFetchTime = Date.now();
             success = true;
+            this.isConfigServiceAvailable = true;
             
             // 重置熔断器状态
-            this.circuitBreakerState.isOpen = false;
-            this.circuitBreakerState.failureCount = 0;
-            await this.saveCircuitBreakerState();
-            this.logger.log('Successfully fetched Apollo configuration');
+            if (this.circuitBreakerState.isOpen || this.circuitBreakerState.failureCount > 0) {
+              this.circuitBreakerState.isOpen = false;
+              this.circuitBreakerState.failureCount = 0;
+              await this.saveCircuitBreakerState();
+              this.logger.log('Apollo配置服务已恢复');
+            }
           }
         } catch (error) {
           retryCount++;
@@ -222,16 +286,16 @@ export class ApolloConfigService implements OnModuleInit {
         }
       }
     } catch (error) {
-      this.logger.error('Failed to fetch Apollo configuration:', error);
-      
       // 更新熔断器状态
       this.circuitBreakerState.failureCount++;
       this.circuitBreakerState.lastFailureTime = Date.now();
       
       // 如果连续失败次数达到阈值，打开熔断器
       if (this.circuitBreakerState.failureCount >= this.failureThreshold) {
-        this.circuitBreakerState.isOpen = true;
-        this.logger.warn('Circuit breaker opened due to multiple failures');
+        if (!this.circuitBreakerState.isOpen) {
+          this.circuitBreakerState.isOpen = true;
+          this.logControlledWarning('Apollo熔断器', 'Circuit breaker opened due to multiple failures');
+        }
       }
       await this.saveCircuitBreakerState();
 
@@ -242,7 +306,12 @@ export class ApolloConfigService implements OnModuleInit {
       } else {
         // 如果缓存也没有，使用默认配置
         this.config = configuration;
-        this.logger.warn('Using default configuration as fallback');
+      }
+      
+      // 只在配置服务从可用变为不可用时记录警告
+      if (this.isConfigServiceAvailable) {
+        this.logControlledWarning('Apollo配置降级', `Failed to fetch Apollo configuration: ${error.message}, using default`);
+        this.isConfigServiceAvailable = false;
       }
     } finally {
       this.isFetching = false;
@@ -252,5 +321,18 @@ export class ApolloConfigService implements OnModuleInit {
   getApolloConfig() {
     // 直接返回当前配置，不进行任何获取操作
     return this.config;
+  }
+
+  /**
+   * 获取配置服务状态
+   */
+  getConfigServiceStatus() {
+    return {
+      available: this.isConfigServiceAvailable,
+      circuitBreakerOpen: this.circuitBreakerState.isOpen,
+      failureCount: this.circuitBreakerState.failureCount,
+      lastFetchTime: this.lastFetchTime,
+      usingCache: this.config !== configuration,
+    };
   }
 }
