@@ -1,12 +1,14 @@
 import { get } from 'lodash';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 
 import { DocumentModel } from '@/db/schema/file.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
-import { generatePhotoFileName, processImage } from '@/utils/common';
+import { generatePhotoFileName, processImage, buildRegexFilters } from '@/utils/common';
+import { QueryTableModel } from '@/joi-validation/model';
+
 export class FileDAO {
   constructor(
     @InjectModel('Document') private readonly fileModel: Model<DocumentModel>,
@@ -108,6 +110,126 @@ export class FileDAO {
     }
     if (dbUid !== uid) {
       throw new RegistrationError('No authority to manipulate other data');
+    }
+  }
+
+  // 分页查询文件列表（不返回data字段）
+  async query(params: QueryTableModel & { uid?: string }): Promise<{
+    total: number;
+    current: number;
+    pageSize: number;
+    records: any[];
+    totalPage: number;
+  }> {
+    const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
+    
+    // 创建过滤条件副本进行处理
+    const processedFilters: any = { ...filters };
+    
+    // 处理 ObjectId 字段
+    if (get(processedFilters, '_id')) {
+      processedFilters['_id'] = new Types.ObjectId(processedFilters['_id']);
+    }
+    if (get(processedFilters, 'uid')) {
+      processedFilters['uid'] = new Types.ObjectId(processedFilters['uid']);
+    }
+    
+    // 确保 page 和 pageSize 是有效的正整数
+    const validPage = Math.max(1, Math.floor(page));
+    const validPageSize = Math.max(1, Math.floor(pageSize));
+    const skip = (validPage - 1) * validPageSize;
+    
+    // 构建过滤条件
+    const filterConditions: any = buildRegexFilters(processedFilters);
+    
+    // 如果指定了 uid（用于用户权限控制），添加到过滤条件中
+    if (uid) {
+      filterConditions.uid = uid;
+    }
+
+    const session = await this.fileModel.startSession();
+    
+    let total, records;
+    await execDAOCommand(
+      async () => {
+        [total, records] = await Promise.all([
+          this.fileModel.countDocuments(filterConditions).session(session),
+          this.fileModel
+            .find(filterConditions)
+            .select('-data') // 排除data字段
+            .sort({ [sortBy]: sortOrder === 'asc' ? 1 : -1 })
+            .skip(skip)
+            .limit(validPageSize)
+            .populate('uid', 'username email realName')
+            .session(session)
+            .exec(),
+        ]);
+      },
+      '',
+      this.fileModel,
+    );
+
+    return {
+      records,
+      total,
+      current: validPage,
+      pageSize: validPageSize,
+      totalPage: Math.ceil(total / validPageSize),
+    };
+  }
+
+  // 批量删除文件
+  async batchDeleteByDocIds(docIds: string[]): Promise<any> {
+    const session = await this.fileModel.startSession();
+    
+    let result;
+    await execDAOCommand(
+      async () => {
+        result = await this.fileModel
+          .deleteMany({ docId: { $in: docIds } })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+    
+    return result;
+  }
+
+  // 批量验证用户权限
+  async verifyBatchIdentity(docIds: string[], uid: string, role: string) {
+    if (role === 'admin') return;
+
+    const session = await this.fileModel.startSession();
+    let dbDataList;
+    await execDAOCommand(
+      async () => {
+        dbDataList = await this.fileModel
+          .find({ docId: { $in: docIds } })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+
+    // 检查每个文件的权限
+    for (const dbData of dbDataList) {
+      const dbUid = get(dbData, 'uid', '').toString();
+      if (!dbUid) {
+        throw new RegistrationError(`File ${dbData.docId}: There is no such user`);
+      }
+      if (dbUid !== uid) {
+        throw new RegistrationError(`File ${dbData.docId}: No authority to manipulate other data`);
+      }
+    }
+
+    // 检查是否有文件不存在
+    if (dbDataList.length !== docIds.length) {
+      const foundDocIds = dbDataList.map(doc => doc.docId);
+      const notFoundDocIds = docIds.filter(docId => !foundDocIds.includes(docId));
+      throw new RegistrationError(`Files not found: ${notFoundDocIds.join(', ')}`);
     }
   }
 }

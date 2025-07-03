@@ -2,7 +2,7 @@
 import { CompetenceModel } from './competence';
 import { CollectModel } from './collect';
 import { DeleteByPidModel } from './delete-by-pid';
-import { DocIdModel } from './docId';
+import { DocIdModel, BatchDeleteFileModel } from './docId';
 import { EmailModel } from './send-email';
 import { EmailLoginModel } from './email-login';
 import { GetByPidModel } from './get-by-pid';
@@ -27,6 +27,7 @@ export {
   CompetenceModel,
   CollectModel,
   DocIdModel,
+  BatchDeleteFileModel,
   DeleteByPidModel,
   EmailModel,
   EmailLoginModel,

@@ -24,7 +24,7 @@ import { Action } from '@/domain';
 import { UploadService } from '@/service/upload.service';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { throwControllerExceptions } from '@/utils/common';
-import { UploadModel, DocIdModel } from '@/joi-validation/model';
+import { UploadModel, DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
@@ -133,6 +133,34 @@ export class UploadController {
   })
  ossUpload(@UploadedFile() file: File): Promise<Observable<any>> {
     const observable = from(this.uploadService.ossUpload(file));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('query')
+  @ApiOperation({ summary: '分页查询文件列表' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.FILE_GET))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  queryFiles(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.uploadService.queryFiles(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Delete('batchDelete')
+  @ApiOperation({ summary: '批量删除文件' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.FILE_DELETE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(BatchDeleteFileModel.schema))
+  batchDeleteFiles(@Body() body: BatchDeleteFileModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.uploadService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
 }

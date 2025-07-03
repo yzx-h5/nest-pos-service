@@ -5,7 +5,7 @@ import { Injectable } from '@nestjs/common';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
-import { DocIdModel } from '@/joi-validation/model';
+import { DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validation/model';
 import { OssManager } from '@/manager/oss-manager';
 
 @Injectable()
@@ -58,6 +58,41 @@ export class UploadService extends OssManager {
       formData.append('file', file);
       const result =  await this.uploadFileHttp('/upload', formData);
       return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  // 分页查询文件列表
+  async queryFiles(body: QueryTableModel, request: Request): Promise<any> {
+    try {
+      const { _id: uid, role } = get(request, 'user');
+      
+      // 管理员可以查看所有文件，普通用户只能查看自己的
+      const queryParams = role === 'admin' ? body : { ...body, uid };
+      
+      const result = await this.fileDAO.query(queryParams);
+      return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  // 批量删除文件
+  async batchDelete(body: BatchDeleteFileModel, request: Request): Promise<any> {
+    try {
+      const { _id: uid, role } = get(request, 'user');
+      const { docIds } = body;
+
+      // 验证每个文件的权限
+      await this.fileDAO.verifyBatchIdentity(docIds, uid, role);
+
+      const result = await this.fileDAO.batchDeleteByDocIds(docIds);
+      return { 
+        success: true, 
+        deletedCount: result.deletedCount,
+        message: `成功删除 ${result.deletedCount} 个文件`
+      };
     } catch (error) {
       return error;
     }

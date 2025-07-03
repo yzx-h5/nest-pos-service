@@ -19,3 +19,23 @@ export class DocIdModel {
     return value;
   }
 }
+
+export class BatchDeleteFileModel {
+  @ApiProperty({
+    description: '文档ID列表',
+    example: ['12345', '67890'],
+  })
+  docIds: string[];
+
+  static schema = Joi.object({
+    docIds: Joi.array().items(Joi.string()).required(),
+  });
+
+  static validate(data: string): string {
+    const { error, value } = this.schema.validate(data);
+    if (error) {
+      throw new Error(`Validation failed: ${error.message}`);
+    }
+    return value;
+  }
+}
