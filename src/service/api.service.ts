@@ -157,15 +157,9 @@ export class ApiService {
     }
   }
 
-  // 获取所有 API（管理员功能）
+  // 获取所有 API
   async findAll(request: Request): Promise<any> {
     try {
-      const { role } = get(request, 'user');
-      
-      if (role !== 'admin') {
-        throw new RegistrationError('Permission denied. Admin access required.');
-      }
-
       const queryParams = { page: 1, pageSize: 1000, filters: {}, sortBy: 'createdTime', sortOrder: 'desc' };
       const result = await this.apiDAO.query(queryParams);
       return result;

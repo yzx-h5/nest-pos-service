@@ -64,7 +64,8 @@ export const UserSchema = new Schema<UserModel>(
         'FILE_DELETE',
         'FILE_GET',
         'FILE_UPLOADDOCUMENT',
-        'OPENAI_COMPLETIONS'
+        'OPENAI_COMPLETIONS',
+        'API_FINDALL'
       ],
     },
     createdTime: {
