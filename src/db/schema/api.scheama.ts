@@ -6,6 +6,8 @@ export interface ApiModel extends Document {
   uid?: Schema.Types.ObjectId;
   key: string;
   value: string;
+  method: string;
+  status: string;
   createdTime: Date;
   updateTime: Date;
 }
@@ -29,6 +31,17 @@ export const ApiSchema = new Schema<ApiModel>(
     value: {
       type: String,
       unique: true,
+      required: true,
+    },
+    method: {
+      type: String,
+      enum: ['GET', 'POST', 'PUT', 'DELETE'],
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ['active', 'inactive'],
+      default: 'active',
       required: true,
     },
     createdTime: {

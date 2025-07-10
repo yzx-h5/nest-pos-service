@@ -22,6 +22,20 @@ import {
   DeleteApiModel, 
   BatchDeleteApiModel 
 } from './api';
+import { 
+  RoleModel, 
+  RoleUpdateModel, 
+  GetRoleByIdModel, 
+  DeleteRoleModel, 
+  BatchDeleteRoleModel 
+} from './role';
+import { 
+  AssignUserRoleModel,
+  RemoveUserRoleModel,
+  GetUserRolesModel,
+  AssignRolePermissionsModel,
+  GetRoleUsersModel
+} from './user-role';
 
 export {
   CompetenceModel,
@@ -46,4 +60,16 @@ export {
   GetApiByIdModel,
   DeleteApiModel,
   BatchDeleteApiModel,
+  RoleModel,
+  RoleUpdateModel,
+  GetRoleByIdModel,
+  DeleteRoleModel,
+  BatchDeleteRoleModel,
+  AssignUserRoleModel,
+  RemoveUserRoleModel,
+  GetUserRolesModel,
+  AssignRolePermissionsModel,
+  GetRoleUsersModel,
 }
+
+export * from './menu-item';

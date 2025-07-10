@@ -68,6 +68,20 @@ export class ProductModel {
   })
   describe?: string;
 
+  @ApiProperty({
+    description: '是否公开',
+    example: true,
+    required: false,
+  })
+  isPublic?: boolean;
+
+  @ApiProperty({
+    description: '产品状态',
+    example: 'DRAFT',
+    required: false,
+  })
+  status?: string;
+
   static schema = Joi.object({
     pid: Joi.string().required(),
     aid: Joi.string().optional(),
@@ -78,6 +92,8 @@ export class ProductModel {
     plans: Joi.array().items(Joi.object()).optional(),
     productName: Joi.string().optional(),
     describe: Joi.string().optional(),
+    isPublic: Joi.boolean().optional(),
+    status: Joi.string().valid('DRAFT', 'UNDER_REVIEW', 'REJECTED', 'APPROVED').optional(),
   });
 
   static validate(data: string): string {

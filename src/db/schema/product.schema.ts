@@ -1,22 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { ProductModel, ProductStatus } from '../../domain';
 
 const PRODUCT_NAME = 'Product';
-export interface ProductModel extends Document {
-  pid: string;
-  aid?: string;
-  uid?: Schema.Types.ObjectId;
-  thumbnail?: string;
-  applicantID: string;
-  insureds: [];
-  proposers: [];
-  plans: [];
-  productName: string;
-  describe: string;
-  createdTime: Date;
-  updateTime: Date;
-  onlineTime?: Date;
-  endTime?: Date;
-}
 
 export const ProductSchema = new Schema<ProductModel>(
   {
@@ -63,6 +48,17 @@ export const ProductSchema = new Schema<ProductModel>(
     },
     describe: {
       type: String,
+    },
+    status: {
+      type: String,
+      enum: Object.values(ProductStatus),
+      default: ProductStatus.DRAFT,
+      required: true,
+    },
+    isPublic: {
+      type: Boolean,
+      default: false,
+      required: true,
     },
     createdTime: {
       type: Date,

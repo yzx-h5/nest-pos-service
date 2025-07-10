@@ -120,6 +120,20 @@ export class PorductController {
     return throwControllerExceptions(observable);
   }
 
+  @Post('queryMyProducts')
+  @ApiOperation({ summary: '分页查询我的产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_FINDALL))
+  @UseInterceptors(LoggingInterceptor, CacheInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  queryMyProducts(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.productService.queryMyProducts(body, request));
+    return throwControllerExceptions(observable);
+  }
+
   @Post('getById')
   @ApiOperation({ summary: '根据pid查询产品' })
   @ApiCreatedResponse({ type: BaseApiResponse })

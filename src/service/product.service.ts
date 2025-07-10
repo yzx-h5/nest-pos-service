@@ -71,8 +71,8 @@ export class ProductService {
 
   async findOne (body: GetByPidModel, request: Request): Promise<any> {
     try {
-      const { _id: uid } = get(request, 'user');
-      const result = await this.productDAO.getByPid({ ...body, uid });
+      const { _id: uid, role } = get(request, 'user');
+      const result = await this.productDAO.getByPid({ ...body, uid, role });
       return result;
     } catch (error) {
       return error;
@@ -106,6 +106,16 @@ export class ProductService {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.productDAO.getCollectedByUid({ ...body, uid });
+      return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  async queryMyProducts(body: QueryTableModel, request: Request): Promise<any> {
+    try {
+      const { _id: uid } = get(request, 'user');
+      const result = await this.productDAO.getMyProducts({ ...body, uid });
       return result;
     } catch (error) {
       return error;

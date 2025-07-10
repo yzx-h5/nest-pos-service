@@ -1,0 +1,84 @@
+import { Module } from '@nestjs/common';
+import { Model } from 'mongoose';
+import { MongooseModule, InjectModel } from '@nestjs/mongoose';
+import { Logger } from '@nestjs/common';
+import { OnModuleInit } from '@nestjs/common/interfaces';
+
+import { RoleController } from '@/controller/role.controller';
+import { RoleService } from '@/service/role.service';
+import { RoleSeedService } from '@/service/role-seed.service';
+import { RoleSchema } from '@/db/schema/role.schema';
+import { ApolloModule } from './apollo.module';
+import { RedisModule } from './redis.module';
+import { CaslAbilityFactory } from '@/casl/ability.factory';
+import { RoleDAO } from '@/db/service/role-dao';
+import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: 'Role', schema: RoleSchema }
+    ]),
+    RedisModule,
+    ApolloModule
+  ],
+  controllers: [RoleController],
+  providers: [
+    RoleService,
+    RoleSeedService,
+    CaslAbilityFactory, 
+    RoleDAO,
+    CacheInterceptor
+  ],
+  exports: [RoleService],
+})
+export class RoleModule implements OnModuleInit {
+  private readonly logger = new Logger(RoleModule.name);
+
+  constructor(
+    @InjectModel('Role') private readonly roleModel: Model<any>,
+    private readonly roleSeedService: RoleSeedService,
+  ) {}
+  
+  async onModuleInit() {
+    // 确保基本索引
+    await this.roleModel.ensureIndexes();
+    
+    // 添加性能优化索引
+    try {
+      // 角色集合索引优化
+      await this.roleModel.collection.createIndex({ 
+        id: 1 
+      }, { unique: true });
+      
+      await this.roleModel.collection.createIndex({ 
+        roleCode: 1 
+      }, { unique: true });
+      
+      await this.roleModel.collection.createIndex({ 
+        uid: 1, 
+        createdTime: -1 
+      });
+      
+      await this.roleModel.collection.createIndex({ 
+        status: 1 
+      });
+      
+      await this.roleModel.collection.createIndex({ 
+        createdTime: -1 
+      });
+      
+      await this.roleModel.collection.createIndex({ 
+        roleName: 'text',
+        description: 'text'
+      });
+      
+      this.logger.log('✅ 角色模块索引优化完成');
+    } catch (error) {
+      this.logger.error('❌ 角色模块索引创建失败:', error);
+    }
+    
+    // 初始化种子数据
+    await this.roleSeedService.seedDefaultRoles();
+  }
+} 

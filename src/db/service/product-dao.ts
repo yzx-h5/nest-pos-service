@@ -80,7 +80,11 @@ export class ProductDAO {
         },
       },
       {
-        $match: buildRegexFilters(filters),
+        $match: {
+          ...buildRegexFilters(filters),
+          isPublic: true,
+          status: 'APPROVED'
+        },
       },
       {
         $lookup: {
@@ -151,7 +155,11 @@ export class ProductDAO {
     let total;
     await execDAOCommand(
       async () => {
-        total = await this.productModel.countDocuments().session(session);
+        total = await this.productModel.countDocuments({
+          ...buildRegexFilters(filters),
+          isPublic: true,
+          status: 'APPROVED'
+        }).session(session);
       },
       '',
       this.productModel,
@@ -303,7 +311,7 @@ export class ProductDAO {
   }
 
   async getByPid (body: any): Promise<ProductModel> {
-    const { pid, uid } = body;
+    const { pid, uid, role } = body;
     let record;
     const session = await this.productModel.startSession();
 
@@ -350,6 +358,8 @@ export class ProductDAO {
               plans: 1,
               productName: 1,
               describe: 1,
+              status: 1,
+              isPublic: 1,
               updateTime: 1,
               createdTime: 1,
               collects: {
@@ -383,6 +393,20 @@ export class ProductDAO {
       this.productModel,
     );
 
+    // 权限检查：确保只有以下情况可以查看产品
+    // 1. 产品是公开且已审核通过的
+    // 2. 当前用户是产品所有者
+    // 3. 当前用户是管理员
+    if (record) {
+      const isAdmin = role === 'admin';
+      const isOwner = record.uid && record.uid.toString() === uid.toString();
+      const isPublicAndApproved = record.isPublic && record.status === 'APPROVED';
+      
+      if (!isAdmin && !isOwner && !isPublicAndApproved) {
+        // 如果不是管理员、不是所有者且产品不是公开已审核的，则抛出权限错误
+        throw new RegistrationError('No permission to access this product');
+      }
+    }
 
     return record;
   }
@@ -431,5 +455,122 @@ export class ProductDAO {
     if (dbUid !== uid) {
       throw new RegistrationError('No authority to manipulate other data');
     }
+  }
+
+  async getMyProducts(body: any): Promise<{
+    total: number;
+    page: number;
+    pageSize: number;
+    records: ProductModel[];
+    filters: object;
+  }> {
+    const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
+    if (get(filters, '_id')) {
+      filters['_id'] = new Types.ObjectId(filters['_id']);
+    }
+    if (get(filters, 'uid')) {
+      filters['uid'] = new Types.ObjectId(filters['uid']);
+    }
+    
+    const session = await this.productModel.startSession();
+    console.log(uid);
+    
+    const pipeline = [
+      {
+        $match: { uid: new Types.ObjectId(uid) } // 只查询属于当前用户的产品
+      },
+      {
+        $lookup: {
+          from: 'User',
+          localField: 'uid',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      {
+        $unwind: {
+          path: '$user',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $match: buildRegexFilters(filters),
+      },
+      {
+        $lookup: {
+          from: 'Collect',
+          localField: 'pid',
+          foreignField: 'pid',
+          as: 'collects',
+        },
+      },
+      {
+        $unwind: {
+          path: '$collects',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $group: {
+          _id: '$_id',
+          pid: { $first: '$pid' },
+          aid: { $first: '$aid' },
+          uid: { $first: '$uid' },
+          applicantID: { $first: '$applicantID' },
+          insureds: { $first: '$insureds' },
+          proposers: { $first: '$proposers' },
+          plans: { $first: '$plans' },
+          productName: { $first: '$productName' },
+          createdTime: { $first: '$createdTime' },
+          updateTime: { $first: '$updateTime' },
+          onlineTime: { $first: '$onlineTime' },
+          endTime: { $first: '$endTime' },
+          thumbnail: { $first: '$thumbnail' },
+          user: {
+            $first: {
+              avatar: '$user.avatar',
+              realName: '$user.realName',
+            },
+          },
+          collects: { $first: '$collects.uid' },
+        },
+      },
+      {
+        $sort: { [sortBy]: sortOrder === 'asc' ? 1 : -1 },
+      },
+      {
+        $skip: (page - 1) * pageSize,
+      },
+      {
+        $limit: pageSize,
+      },
+    ];
+
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.productModel
+          .aggregate(pipeline as any)
+          .session(session)
+          .exec();
+      },
+      '',
+      this.productModel,
+    );
+    records = records.map(record => {
+      const collectsArray = get(record, 'collects', []);
+      record.collects = Array.isArray(collectsArray) && collectsArray.some((collectUid: string) => String(collectUid) === String(uid));
+      return record;
+    });
+    
+    let total;
+    await execDAOCommand(
+      async () => {
+        total = await this.productModel.countDocuments({ uid: new Types.ObjectId(uid) }).session(session);
+      },
+      '',
+      this.productModel,
+    );
+    return { total, page, pageSize, records, filters };
   }
 }

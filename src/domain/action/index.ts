@@ -25,6 +25,19 @@ export enum Action {
   API_GETBYID = 'API_GETBYID',
   API_UPDATE = 'API_UPDATE',
 
+  ROLE_CREATE = 'ROLE_CREATE',
+  ROLE_DELETE = 'ROLE_DELETE',
+  ROLE_BATCH_DELETE = 'ROLE_BATCH_DELETE',
+  ROLE_FINDALL = 'ROLE_FINDALL',
+  ROLE_GETBYID = 'ROLE_GETBYID',
+  ROLE_UPDATE = 'ROLE_UPDATE',
+
+  MENU_CREATE = 'MENU_CREATE',
+  MENU_DELETE = 'MENU_DELETE',
+  MENU_FINDALL = 'MENU_FINDALL',
+  MENU_GETBYID = 'MENU_GETBYID',
+  MENU_UPDATE = 'MENU_UPDATE',
+
   OPENAI_COMPLETIONS = 'OPENAI_COMPLETIONS'
 }
 
@@ -35,6 +48,8 @@ export const ActionTranslations = {
     'USER': '用户',
     'FILE': '文件', 
     'API': 'API配置',
+    'ROLE': '角色管理',
+    'MENU': '菜单',
     'OPENAI': 'AI服务'
   },
   

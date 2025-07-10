@@ -18,7 +18,10 @@ import { RedisModule } from './module/redis.module';
 import { UserModule } from './module/user.module';
 import { UploadModule } from './module/upload.module';
 import { ApiModule } from './module/api.module';
+import { RoleModule } from './module/role.module';
+import { UserRoleModule } from './module/user-role.module';
 import { HealthModule } from './module/health.module';
+import { MenuItemModule } from './module/menu-item.module';
 
 @Module({
   imports: [
@@ -56,7 +59,10 @@ import { HealthModule } from './module/health.module';
     UserModule,
     UploadModule,
     ApiModule,
+    RoleModule,
+    UserRoleModule,
     HealthModule,
+    MenuItemModule,
   ],
   providers: [
     {
