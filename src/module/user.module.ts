@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { Logger } from '@nestjs/common';
 
 import { JwtAuthModule } from './jwt.module';
+import { UserRoleModule } from './user-role.module';
 import { UserController } from '@/controller/user.controller';
 import { UserService } from '@/service/user.service';
 import { UserSchema } from '@/db/schema/user.schema';
@@ -17,6 +18,7 @@ import { OnModuleInit } from '@nestjs/common/interfaces';
 @Module({
   imports: [
     JwtAuthModule,
+    UserRoleModule,
     MongooseModule.forFeature([{ name: 'User', schema: UserSchema }]),
     RedisModule,
     ApolloModule
@@ -70,9 +72,9 @@ export class UserModule implements OnModuleInit {
         username: 'text'
       });
       
-      this.logger.log('✅ 用户模块索引优化完成');
+      this.logger.log('用户模块索引优化完成');
     } catch (error) {
-      this.logger.error('❌ 用户模块索引创建失败:', error);
+      this.logger.error('用户模块索引创建失败:', error);
     }
   }
 }

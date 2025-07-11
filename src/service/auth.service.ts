@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { get, isEmpty, pick, set } from 'lodash';
 import * as uuid from 'uuid';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { JwtAuthService } from './jwt.auth.service';
 import { RedisService } from './redis.service';
@@ -30,6 +30,8 @@ import { RetrievePasswordModel } from '@/joi-validation/model/retrieve-password'
 
 @Injectable()
 export class AuthService extends EmailManager {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly jwtAuthService: JwtAuthService,
     private readonly redisService: RedisService,
@@ -46,7 +48,7 @@ export class AuthService extends EmailManager {
       const { email } = body;
       const key = uuid.v4();
       const code = Math.floor(100000 + Math.random() * 900000).toString();
-      console.log(code);
+      this.logger.debug(`发送验证码: ${code} 到 ${email}`);
       await this.sendEmailHttp('/sendEmail', { title: 'Verification Code', message: `Your verification code is: ${code}`, email });
       const config = await this.configService.getApolloConfig();
       await this.redisService.setKeyWithExpiration(email + key, code, Number(config.codeTimeout));
@@ -72,7 +74,6 @@ export class AuthService extends EmailManager {
         password: await hashPassword(password),
       });
       
-      // 自动为新用户分配默认角色
       if (result && result._id) {
         await this.assignDefaultRole(result._id.toString());
       }
@@ -85,7 +86,6 @@ export class AuthService extends EmailManager {
       const { email } = body;
       const userData = await this.createUser(body);
       
-      // 获取用户权限和路由树
       const userId = typeof userData._id === 'string' ? userData._id : userData._id.toString();
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
@@ -145,7 +145,6 @@ export class AuthService extends EmailManager {
         'status'
       ]);
 
-      // 获取用户权限和路由树
       const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
@@ -178,7 +177,6 @@ export class AuthService extends EmailManager {
       const redisCode = await this.redisService.get(email + sessionID);
       await checkCaptcha(redisCode, code);
       const password = await decryptPassword(bodyPassword);
-      //检查是否注册
       const dbUser = await this.userDAO.getByEmail(body);
       if (!dbUser) {
         handleResponse({
@@ -196,7 +194,6 @@ export class AuthService extends EmailManager {
         });
         return;
       }
-      //修改密码
       const result = await this.userDAO.updatePassByEmail({
         email,
         password: await hashPassword(password),
@@ -252,7 +249,6 @@ export class AuthService extends EmailManager {
         'status'
       ]);
 
-      // 获取用户权限和路由树
       const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
@@ -316,101 +312,115 @@ export class AuthService extends EmailManager {
     return token;
   }
 
-  // 为新注册用户分配默认角色
   private async assignDefaultRole(userId: string): Promise<void> {
     try {
-      // 分配默认的普通用户角色（role_003 - USER）
       const defaultRoleId = 'role_003';
       await this.userRoleDAO.assignRolesToUser(
         userId, 
         [defaultRoleId],
-        undefined, // 系统自动分配，无分配者
-        undefined  // 无过期时间
+        undefined,
+        undefined
       );
-      console.log(`✅ 成功为用户 ${userId} 分配默认角色: ${defaultRoleId}`);
+      this.logger.log(`成功为用户 ${userId} 分配默认角色: ${defaultRoleId}`);
     } catch (error) {
-      // 角色分配失败不应该影响用户注册，记录错误即可
-      console.error(`❌ 为用户 ${userId} 分配默认角色失败:`, error.message);
+      this.logger.error(`为用户 ${userId} 分配默认角色失败:`, error.message);
     }
   }
 
-  // 获取用户权限（从角色中获取）
   private async getUserPermissions(userId: string): Promise<string[]> {
     try {
-      // 获取用户的所有角色权限
       const userPermissions = await this.userRoleDAO.getUserPermissions(userId);
-      // 合并API权限和路由权限
       const rolePermissions = [
         ...(userPermissions.apiPermissions || []),
         ...(userPermissions.routePermissions || [])
       ];
 
-      // 去重处理
       const finalPermissions = [...new Set(rolePermissions)];
       
       return finalPermissions;
     } catch (error) {
-      console.error(`❌ 获取用户 ${userId} 权限失败:`, error.message, error.stack);
-      // 出错时返回空权限列表
+      this.logger.error(`获取用户 ${userId} 权限失败:`, error.message, error.stack);
       return [];
     }
   }
 
-  // 获取用户路由树（根据角色权限过滤）
   private async getUserRouteTree(userId: string): Promise<any[]> {
     try {
-      console.log(`🌲 开始为用户 ${userId} 获取路由树`);
+      this.logger.debug(`开始为用户 ${userId} 获取路由树`);
       
-      // 获取用户的路由权限
       const userPermissions = await this.userRoleDAO.getUserPermissions(userId);
       const routePermissions = userPermissions.routePermissions || [];
       
-      console.log(`🚪 用户路由权限:`, routePermissions);
+      this.logger.debug(`用户路由权限:`, routePermissions);
       
       if (routePermissions.length === 0) {
-        console.log(`⚠️ 用户 ${userId} 没有路由权限，返回空路由树`);
+        this.logger.warn(`用户 ${userId} 没有路由权限，返回空路由树`);
         return [];
       }
       
-      // 获取所有激活的菜单项
       const allMenus = await this.menuItemDAO.findAll();
-      console.log(`📋 系统所有菜单数量: ${allMenus.length}`);
+      this.logger.debug(`系统所有菜单数量: ${allMenus.length}`);
       
-      // 根据路由权限过滤菜单项（支持父级权限包含子级）
-      const allowedMenus = allMenus.filter(menu => {
-        // 检查精确匹配
+      const directlyAllowedMenus = allMenus.filter(menu => {
         const exactMatch = routePermissions.includes(menu.path);
         
-        // 检查父级权限匹配（如果有 /dashboard 权限，则 /dashboard/xxx 也有权限）
         const parentMatch = routePermissions.some(permission => {
-          return menu.path.startsWith(permission + '/') || menu.path === permission;
+          return menu.path.startsWith(permission + '/') && permission !== menu.path;
         });
         
         const hasPermission = exactMatch || parentMatch;
-        console.log(`🔍 检查菜单 ${menu.title} (${menu.path}): ${hasPermission ? '✅' : '❌'} ${exactMatch ? '[精确]' : parentMatch ? '[父级]' : ''}`);
+        
+        if (exactMatch) {
+          this.logger.debug(`检查菜单 ${menu.title} (${menu.path}): 精确匹配`);
+        } else if (parentMatch) {
+          const matchedParent = routePermissions.find(permission => 
+            menu.path.startsWith(permission + '/') && permission !== menu.path
+          );
+          this.logger.debug(`检查菜单 ${menu.title} (${menu.path}): 父级匹配: ${matchedParent}`);
+        }
+        
         return hasPermission && menu.isActive;
       });
       
-      console.log(`✅ 用户有权限的菜单数量: ${allowedMenus.length}`);
+      this.logger.debug(`直接有权限的菜单数量: ${directlyAllowedMenus.length}`);
       
-      // 构建路由树
-      const routeTree = this.buildRouteTree(allowedMenus);
+      const allowedMenuIds = new Set(directlyAllowedMenus.map(menu => menu.id));
+      const menuMap = new Map(allMenus.map(menu => [menu.id, menu]));
       
-      console.log(`🌲 用户 ${userId} 路由树构建完成，根节点数量: ${routeTree.length}`);
+      directlyAllowedMenus.forEach(menu => {
+        let currentParentId = menu.parentId;
+        while (currentParentId) {
+          if (!allowedMenuIds.has(currentParentId)) {
+            const parentMenu = menuMap.get(currentParentId);
+            if (parentMenu && parentMenu.isActive) {
+              allowedMenuIds.add(currentParentId);
+              this.logger.debug(`自动包含父菜单: ${parentMenu.title} (${parentMenu.path}) - 因为子菜单 ${menu.title} 有权限`);
+            }
+          }
+          const parentMenu = menuMap.get(currentParentId);
+          currentParentId = parentMenu?.parentId;
+        }
+      });
+      
+      const finalAllowedMenus = Array.from(allowedMenuIds).map(id => menuMap.get(id)).filter(Boolean);
+      
+      this.logger.debug(`最终菜单数量（包含自动添加的父菜单）: ${finalAllowedMenus.length}`);
+      
+      const routeTree = this.buildRouteTree(finalAllowedMenus);
+      
+      this.logger.debug(`用户 ${userId} 路由树构建完成，根节点数量: ${routeTree.length}`);
       
       return routeTree;
     } catch (error) {
-      console.error(`❌ 获取用户 ${userId} 路由树失败:`, error.message, error.stack);
+      this.logger.error(`获取用户 ${userId} 路由树失败:`, error.message, error.stack);
       return [];
     }
   }
 
-  // 构建路由树结构
   private buildRouteTree(menuItems: any[]): any[] {
     const menuMap = new Map();
     const rootMenus = [];
 
-    // 先创建所有菜单项的映射
     menuItems.forEach(item => {
       menuMap.set(item.id, {
         id: item.id,
@@ -424,7 +434,6 @@ export class AuthService extends EmailManager {
       });
     });
 
-    // 构建树结构
     menuItems.forEach(item => {
       const menuItem = menuMap.get(item.id);
       if (!item.parentId) {
@@ -433,11 +442,12 @@ export class AuthService extends EmailManager {
         const parent = menuMap.get(item.parentId);
         if (parent) {
           parent.children.push(menuItem);
+        } else {
+          this.logger.warn(`警告: 菜单 ${item.title} (${item.path}) 的父级 ${item.parentId} 不存在`);
         }
       }
     });
 
-    // 递归排序所有层级的菜单
     const sortMenus = (menus: any[]) => {
       menus.sort((a, b) => a.order - b.order);
       menus.forEach(menu => {
@@ -448,6 +458,9 @@ export class AuthService extends EmailManager {
     };
 
     sortMenus(rootMenus);
+    
+    this.logger.debug(`路由树构建完成，根节点数量: ${rootMenus.length}`);
+    
     return rootMenus;
   }
 }

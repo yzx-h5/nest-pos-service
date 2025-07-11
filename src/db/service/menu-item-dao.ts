@@ -44,13 +44,14 @@ export class MenuItemDAO {
   }
 
   async query(data: any, userId?: string): Promise<{
-    items: MenuItemModel[];
     total: number;
     page: number;
-    limit: number;
+    pageSize: number;
+    records: MenuItemModel[];
+    filters: object;
   }> {
-    const { page = 1, limit = 10, title, parentId, isActive } = data;
-    const skip = (page - 1) * limit;
+    const { page = 1, pageSize = 10, title, parentId, isActive, filters = {} } = data;
+    const skip = (page - 1) * pageSize;
 
     const query: any = {};
     if (userId) query.uid = userId;
@@ -58,22 +59,17 @@ export class MenuItemDAO {
     if (parentId !== undefined) query.parentId = parentId;
     if (isActive !== undefined) query.isActive = isActive;
 
-    const [items, total] = await Promise.all([
+    const [records, total] = await Promise.all([
       this.menuItemModel
         .find(query)
         .sort({ level: 1, order: 1 })
         .skip(skip)
-        .limit(limit)
+        .limit(pageSize)
         .exec(),
       this.menuItemModel.countDocuments(query).exec(),
     ]);
 
-    return {
-      items,
-      total,
-      page,
-      limit,
-    };
+    return { total, page, pageSize, records, filters };
   }
 
   async update(id: string, data: any, userId?: string): Promise<MenuItemModel | null> {

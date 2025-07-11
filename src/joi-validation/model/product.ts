@@ -1,5 +1,6 @@
 import * as Joi from 'joi';
 import { ApiProperty } from '@nestjs/swagger';
+import { ProductStatus } from '@/domain/product/product.types';
 
 
 export class ProductModel {
@@ -77,7 +78,7 @@ export class ProductModel {
 
   @ApiProperty({
     description: '产品状态',
-    example: 'DRAFT',
+    example: ProductStatus.DRAFT,
     required: false,
   })
   status?: string;
@@ -93,7 +94,7 @@ export class ProductModel {
     productName: Joi.string().optional(),
     describe: Joi.string().optional(),
     isPublic: Joi.boolean().optional(),
-    status: Joi.string().valid('DRAFT', 'UNDER_REVIEW', 'REJECTED', 'APPROVED').optional(),
+    status: Joi.string().valid(...Object.values(ProductStatus)).optional(),
   });
 
   static validate(data: string): string {

@@ -109,10 +109,10 @@ export class ApiDAO {
   // 分页查询
   async query(params: QueryTableModel & { uid?: string }): Promise<{
     total: number;
-    current: number;
+    page: number;
     pageSize: number;
     records: ApiModel[];
-    totalPage: number;
+    filters: object;
   }> {
     try {
       const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
@@ -152,13 +152,7 @@ export class ApiDAO {
           .exec(),
       ]);
 
-      return {
-        records,
-        total,
-        current: validPage,
-        pageSize: validPageSize,
-        totalPage: Math.ceil(total / validPageSize),
-      };
+      return { total, page: validPage, pageSize: validPageSize, records, filters };
     } catch (error) {
       throw error;
     }

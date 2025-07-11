@@ -96,9 +96,9 @@ export class ProductModule implements OnModuleInit {
         fileName: 1 
       });
       
-      this.logger.log('✅ 产品模块索引优化完成');
+      this.logger.log('产品模块索引优化完成');
     } catch (error) {
-      this.logger.error('❌ 产品模块索引创建失败:', error);
+      this.logger.error('产品模块索引创建失败:', error);
     }
   }
 }

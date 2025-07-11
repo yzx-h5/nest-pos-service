@@ -52,11 +52,7 @@ export class MenuItemService {
       
       this.logger.log(`菜单项查询成功: ${id}`);
       
-      return {
-        success: true,
-        message: '菜单项查询成功',
-        data: menuItem,
-      };
+      return menuItem;
     } catch (error) {
       this.logger.error(`查询菜单项失败: ${error.message}`);
       throw error;
@@ -73,11 +69,7 @@ export class MenuItemService {
       
       this.logger.log(`查询到 ${menuItems.length} 个菜单项`);
       
-      return {
-        success: true,
-        message: '菜单项查询成功',
-        data: menuItems,
-      };
+      return menuItems;
     } catch (error) {
       this.logger.error(`查询所有菜单项失败: ${error.message}`);
       throw error;
@@ -92,13 +84,9 @@ export class MenuItemService {
       
       const result = await this.menuItemDAO.query(data, userId);
       
-      this.logger.log(`查询到 ${result.items.length} 个菜单项，总数: ${result.total}`);
+      this.logger.log(`查询到 ${result.records.length} 个菜单项，总数: ${result.total}`);
       
-      return {
-        success: true,
-        message: '菜单项查询成功',
-        data: result,
-      };
+      return result;
     } catch (error) {
       this.logger.error(`分页查询菜单项失败: ${error.message}`);
       throw error;
@@ -124,11 +112,7 @@ export class MenuItemService {
       
       this.logger.log(`菜单项更新成功: ${id}`);
       
-      return {
-        success: true,
-        message: '菜单项更新成功',
-        data: menuItem,
-      };
+      return menuItem;
     } catch (error) {
       this.logger.error(`更新菜单项失败: ${error.message}`);
       throw error;
@@ -139,8 +123,6 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { id } = data;
-      
-      this.logger.log(`删除菜单项: ${id}`);
       
       const result = await this.menuItemDAO.delete(id, userId);
       
@@ -169,7 +151,6 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { ids } = data;
-      
       this.logger.log(`批量删除菜单项: ${ids.join(', ')}`);
       
       const deletedCount = await this.menuItemDAO.batchDelete(ids, userId);
@@ -190,13 +171,7 @@ export class MenuItemService {
   async getMenuTree(request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      
-      this.logger.log('获取菜单树结构');
-      
       const menuTree = await this.menuItemDAO.findMenuTree(userId);
-      
-      this.logger.log(`获取到 ${menuTree.length} 个根菜单`);
-      
       return {
         success: true,
         message: '菜单树获取成功',

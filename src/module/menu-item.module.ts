@@ -76,9 +76,9 @@ export class MenuItemModule implements OnModuleInit {
         path: 'text'
       });
       
-      this.logger.log('✅ 菜单项模块索引优化完成');
+      this.logger.log('菜单项模块索引优化完成');
     } catch (error) {
-      this.logger.error('❌ 菜单项模块索引创建失败:', error);
+      this.logger.error('菜单项模块索引创建失败:', error);
     }
   }
 } 

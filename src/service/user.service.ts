@@ -3,12 +3,14 @@ import { Injectable } from '@nestjs/common';
 
 import { RegistrationError } from '@/error/common.error';
 import { UserDAO } from '@/db/service/user-dao';
+import { UserRoleDAO } from '@/db/service/user-role-dao';
 import { CompetenceModel, QueryTableModel, UserModel, UserIdModel } from '@/joi-validation/model';
 
 @Injectable()
 export class UserService {
   constructor(
-    private readonly userDAO: UserDAO
+    private readonly userDAO: UserDAO,
+    private readonly userRoleDAO: UserRoleDAO
   ) {}
 
   async addCompetence(body: any): Promise<any> {
@@ -78,7 +80,42 @@ export class UserService {
 
   async query(body: QueryTableModel): Promise<any> {
     try {
+      // 首先查询用户基本信息
       const result = await this.userDAO.query(body);
+      
+      // 如果有用户数据，为每个用户添加角色信息
+      if (result && result.records && Array.isArray(result.records)) {
+        const usersWithRoles = await Promise.all(
+          result.records.map(async (user) => {
+            try {
+              // 获取用户的角色信息
+              const userRoles = await this.userRoleDAO.getUserRoles(user._id || user.id);
+              // 只提取roleName和id字段
+              const simplifiedRoles = userRoles?.map(role => ({
+                roleName: role.roleId?.roleName || role.roleName,
+                id: role.roleId?.id || role.id
+              })) || [];
+              return {
+                ...user,
+                roles: simplifiedRoles
+              };
+            } catch (roleError) {
+              // 如果获取角色失败，返回用户信息但角色为空数组
+              console.error(`获取用户 ${user._id || user.id} 的角色信息失败:`, roleError);
+              return {
+                ...user,
+                roles: []
+              };
+            }
+          })
+        );
+        
+        return {
+          ...result,
+          records: usersWithRoles
+        };
+      }
+      
       return result;
     } catch (error) {
       return error;

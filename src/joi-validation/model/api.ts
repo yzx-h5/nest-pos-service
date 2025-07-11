@@ -21,10 +21,27 @@ export class ApiModel {
   })
   value: string;
 
+  @ApiProperty({
+    description: 'HTTP Method',
+    example: 'POST',
+    enum: ['GET', 'POST', 'PUT', 'DELETE'],
+  })
+  method: string;
+
+  @ApiProperty({
+    description: 'API Status',
+    example: 'active',
+    enum: ['active', 'inactive'],
+    required: false,
+  })
+  status?: string;
+
   static schema = Joi.object({
     id: Joi.string().optional(),
     key: Joi.string().required(),
     value: Joi.string().required(),
+    method: Joi.string().valid('GET', 'POST', 'PUT', 'DELETE').required(),
+    status: Joi.string().valid('active', 'inactive').default('active'),
   });
 
   static validate(data: string): string {
@@ -57,10 +74,28 @@ export class ApiUpdateModel {
   })
   value?: string;
 
+  @ApiProperty({
+    description: 'HTTP Method',
+    example: 'POST',
+    enum: ['GET', 'POST', 'PUT', 'DELETE'],
+    required: false,
+  })
+  method?: string;
+
+  @ApiProperty({
+    description: 'API Status',
+    example: 'active',
+    enum: ['active', 'inactive'],
+    required: false,
+  })
+  status?: string;
+
   static schema = Joi.object({
     id: Joi.string().required(),
     key: Joi.string().optional(),
     value: Joi.string().optional(),
+    method: Joi.string().valid('GET', 'POST', 'PUT', 'DELETE').optional(),
+    status: Joi.string().valid('active', 'inactive').optional(),
   });
 
   static validate(data: string): string {

@@ -67,9 +67,9 @@ export class ApiModule implements OnModuleInit {
         value: 'text'
       });
       
-      this.logger.log('✅ API模块索引优化完成');
+      this.logger.log('API模块索引优化完成');
     } catch (error) {
-      this.logger.error('❌ API模块索引创建失败:', error);
+      this.logger.error('API模块索引创建失败:', error);
     }
   }
 } 

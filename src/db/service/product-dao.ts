@@ -1,11 +1,12 @@
 import { get } from 'lodash';
-import { ClientSession, Model, Types } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { ProductModel } from '@/joi-validation/model';
+import { ProductStatus } from '@/domain/product/product.types';
 export class ProductDAO {
   constructor(
     @InjectModel('Product') private readonly productModel: Model<ProductModel>,
@@ -83,7 +84,7 @@ export class ProductDAO {
         $match: {
           ...buildRegexFilters(filters),
           isPublic: true,
-          status: 'APPROVED'
+          status: ProductStatus.APPROVED
         },
       },
       {
@@ -158,7 +159,7 @@ export class ProductDAO {
         total = await this.productModel.countDocuments({
           ...buildRegexFilters(filters),
           isPublic: true,
-          status: 'APPROVED'
+          status: ProductStatus.APPROVED
         }).session(session);
       },
       '',
@@ -198,7 +199,19 @@ export class ProductDAO {
         },
       },
       {
-        $match: buildRegexFilters(filters),
+        $match: {
+          ...buildRegexFilters(filters),
+          // 添加权限检查：只能查看公开且审核通过的产品，或者是自己的产品
+          $or: [
+            {
+              isPublic: true,
+              status: ProductStatus.APPROVED
+            },
+            {
+              uid: new Types.ObjectId(uid)
+            }
+          ]
+        },
       },
       {
         $lookup: {
@@ -275,6 +288,20 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         const pipeline = [
+          {
+            $match: {
+              // 添加相同的权限检查条件
+              $or: [
+                {
+                  isPublic: true,
+                  status: ProductStatus.APPROVED
+                },
+                {
+                  uid: new Types.ObjectId(uid)
+                }
+              ]
+            }
+          },
           {
             $lookup: {
               from: 'Collect',
@@ -400,7 +427,7 @@ export class ProductDAO {
     if (record) {
       const isAdmin = role === 'admin';
       const isOwner = record.uid && record.uid.toString() === uid.toString();
-      const isPublicAndApproved = record.isPublic && record.status === 'APPROVED';
+      const isPublicAndApproved = record.isPublic && record.status === ProductStatus.APPROVED;
       
       if (!isAdmin && !isOwner && !isPublicAndApproved) {
         // 如果不是管理员、不是所有者且产品不是公开已审核的，则抛出权限错误
@@ -473,7 +500,6 @@ export class ProductDAO {
     }
     
     const session = await this.productModel.startSession();
-    console.log(uid);
     
     const pipeline = [
       {

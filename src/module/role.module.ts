@@ -73,9 +73,9 @@ export class RoleModule implements OnModuleInit {
         description: 'text'
       });
       
-      this.logger.log('✅ 角色模块索引优化完成');
+      this.logger.log('角色模块索引优化完成');
     } catch (error) {
-      this.logger.error('❌ 角色模块索引创建失败:', error);
+      this.logger.error('角色模块索引创建失败:', error);
     }
     
     // 初始化种子数据

@@ -47,7 +47,6 @@ export class RoleDAO {
       const nextIdNumber = lastIdNumber + 1;
       return `role_${nextIdNumber.toString().padStart(3, '0')}`;
     } catch (error) {
-      // 如果出错，从 001 开始
       return 'role_001';
     }
   }
@@ -121,10 +120,10 @@ export class RoleDAO {
   // 分页查询
   async query(params: QueryTableModel & { uid?: string }): Promise<{
     total: number;
-    current: number;
+    page: number;
     pageSize: number;
     records: RoleModel[];
-    totalPage: number;
+    filters: object;
   }> {
     try {
       const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
@@ -164,13 +163,7 @@ export class RoleDAO {
           .exec(),
       ]);
 
-      return {
-        records,
-        total,
-        current: validPage,
-        pageSize: validPageSize,
-        totalPage: Math.ceil(total / validPageSize),
-      };
+      return { total, page: validPage, pageSize: validPageSize, records, filters };
     } catch (error) {
       throw error;
     }

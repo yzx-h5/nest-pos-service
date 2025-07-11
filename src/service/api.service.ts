@@ -24,7 +24,7 @@ export class ApiService {
   async create(body: ApiModel, request: Request): Promise<any> {
     try {
       const { _id: uid } = get(request, 'user');
-      const { key, value } = body;
+      const { key, value, method, status = 'active' } = body;
 
       // 检查 key 是否已存在
       const existingKey = await this.apiDAO.checkKeyExists(key);
@@ -36,6 +36,8 @@ export class ApiService {
         // id 将由 DAO 自动生成
         key,
         value,
+        method,
+        status,
         uid,
         createdTime: new Date(),
         updateTime: new Date(),
@@ -44,7 +46,7 @@ export class ApiService {
       const result = await this.apiDAO.create(apiData);
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -55,7 +57,7 @@ export class ApiService {
       const result = await this.apiDAO.findById(id);
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -70,7 +72,7 @@ export class ApiService {
       const result = await this.apiDAO.query(queryParams);
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -78,7 +80,7 @@ export class ApiService {
   async update(body: ApiUpdateModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      const { id, key, value } = body;
+      const { id, key, value, method, status } = body;
 
       // 验证用户权限
       await this.apiDAO.verifyIdentity({ id, uid, role });
@@ -94,6 +96,8 @@ export class ApiService {
       const updateData: any = {};
       if (key !== undefined) updateData.key = key;
       if (value !== undefined) updateData.value = value;
+      if (method !== undefined) updateData.method = method;
+      if (status !== undefined) updateData.status = status;
 
       if (Object.keys(updateData).length === 0) {
         throw new RegistrationError('No valid fields to update');
@@ -102,7 +106,7 @@ export class ApiService {
       const result = await this.apiDAO.updateById(id, updateData);
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -118,7 +122,7 @@ export class ApiService {
       const result = await this.apiDAO.deleteById(id);
       return { success: true, deletedApi: result };
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -140,7 +144,7 @@ export class ApiService {
         message: `Successfully deleted ${result.deletedCount} APIs`
       };
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -153,7 +157,7 @@ export class ApiService {
       }
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
@@ -164,7 +168,7 @@ export class ApiService {
       const result = await this.apiDAO.query(queryParams);
       return result;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 } 

@@ -165,9 +165,9 @@ export class MenuItemSeedService {
         this.logger.log(`创建菜单项: ${menuItem.title}`);
       }
 
-      this.logger.log('✅ 默认菜单项创建完成');
+      this.logger.log('默认菜单项创建完成');
     } catch (error) {
-      this.logger.error('❌ 创建默认菜单项失败:', error);
+      this.logger.error('创建默认菜单项失败:', error);
       throw error;
     }
   }
@@ -218,9 +218,9 @@ export class MenuItemSeedService {
         this.logger.log(`创建菜单项: ${menuItem.title}`);
       }
 
-      this.logger.log('✅ 从数据创建菜单项完成');
+      this.logger.log('从数据创建菜单项完成');
     } catch (error) {
-      this.logger.error('❌ 从数据创建菜单项失败:', error);
+      this.logger.error('从数据创建菜单项失败:', error);
       throw error;
     }
   }
@@ -237,9 +237,9 @@ export class MenuItemSeedService {
         this.logger.log(`清除了 ${allIds.length} 个菜单项`);
       }
 
-      this.logger.log('✅ 清除所有菜单项完成');
+      this.logger.log('清除所有菜单项完成');
     } catch (error) {
-      this.logger.error('❌ 清除所有菜单项失败:', error);
+      this.logger.error('清除所有菜单项失败:', error);
       throw error;
     }
   }

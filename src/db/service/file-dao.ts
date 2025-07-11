@@ -116,10 +116,10 @@ export class FileDAO {
   // 分页查询文件列表（不返回data字段）
   async query(params: QueryTableModel & { uid?: string }): Promise<{
     total: number;
-    current: number;
+    page: number;
     pageSize: number;
     records: any[];
-    totalPage: number;
+    filters: object;
   }> {
     const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
     
@@ -169,13 +169,7 @@ export class FileDAO {
       this.fileModel,
     );
 
-    return {
-      records,
-      total,
-      current: validPage,
-      pageSize: validPageSize,
-      totalPage: Math.ceil(total / validPageSize),
-    };
+    return { total, page: validPage, pageSize: validPageSize, records, filters };
   }
 
   // 批量删除文件
