@@ -34,33 +34,6 @@ import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
-  @Post('addCompetence')
-  @ApiOperation({ summary: '添加API权限' })
-  @ApiCreatedResponse({ type: BaseApiResponse })
-  @UseGuards(JwtAuthGuard)
-  @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.USER_ADD_COMPETENCE))
-  @UseInterceptors(LoggingInterceptor)
-  @HttpCode(200)
-  @UsePipes(new JoiValidationPipe(CompetenceModel.schema))
-  addCompetence(@Body() body: CompetenceModel): Promise<Observable<any>> {
-    const observable = from(this.userService.addCompetence(body));
-    return throwControllerExceptions(observable);
-  }
-
-  @Post('deleteCompetence')
-  @ApiOperation({ summary: '删除API权限' })
-  @UseGuards(JwtAuthGuard)
-  @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.USER_DELETE_COMPETENCE))
-  @UseInterceptors(LoggingInterceptor)
-  @HttpCode(200)
-  @UsePipes(new JoiValidationPipe(CompetenceModel.schema))
-  deleteCompetence(@Body() body: CompetenceModel): Promise<Observable<any>> {
-    const observable = from(this.userService.deleteCompetence(body));
-    return throwControllerExceptions(observable);
-  }
-
   @Delete('delete')
   @ApiOperation({ summary: '删除用户' })
   @UseGuards(JwtAuthGuard)

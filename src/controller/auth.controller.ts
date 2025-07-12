@@ -9,25 +9,34 @@ import {
   Req,
   UseInterceptors,
   UsePipes,
-  UseGuards
+  UseGuards,
+  Get
 } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
 
 import { EmailModel, EmailLoginModel, LoginModel, RegisterModel, RetrievePasswordModel } from '@/joi-validation/model';
 import { AuthService } from '@/service/auth.service';
 import { JwtAuthService } from '@/service/jwt.auth.service';
+import { StatsService } from '@/service/stats.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { throwControllerExceptions } from '@/utils/common';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { Policy } from '@/decorator/policy.decorator';
 import { TokenAuthGuard } from '@/guard/token-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { StatsResponseType } from '@/domain/service/StatsResponseType';
+import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
+import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
+import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
+import { Action } from '@/domain/action';
+
 @ApiTags('注册登录')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
-    private readonly jwtAuthService: JwtAuthService
+    private readonly jwtAuthService: JwtAuthService,
+    private readonly statsService: StatsService
   ) {}
 
   @Post('sendEmail')
@@ -132,6 +141,40 @@ export class AuthController {
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
   checkToken(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
     const observable = from(this.jwtAuthService.checkToken(req, res));
+    return throwControllerExceptions(observable);
+  }
+
+  @Get('stats')
+  @ApiHeader({
+    name: 'Authorization-Swagger',
+    description: 'Access token',
+    required: true,
+  })
+  @ApiOperation({ summary: '获取系统统计信息' })
+  @ApiCreatedResponse({ type: StatsResponseType })
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  async getStats(@Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.statsService.getStats());
+    return throwControllerExceptions(observable);
+  }
+
+  @Get('fix-roles')
+  @ApiHeader({
+    name: 'Authorization-Swagger',
+    description: 'Access token',
+    required: true,
+  })
+  @ApiOperation({ summary: '修复角色配置' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_UPDATE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  async fixRoleConfiguration(@Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.authService.fixRoleConfiguration().then(() => ({ message: '角色配置修复完成' })));
     return throwControllerExceptions(observable);
   }
 }

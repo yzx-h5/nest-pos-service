@@ -134,7 +134,6 @@ export class UserRoleService {
       const result = await this.roleDAO.updateById(roleId, updateData);
 
       return {
-        message: '角色权限分配成功',
         role: result,
         permissions: {
           apiPermissions: result?.apiPermissions || [],
@@ -186,7 +185,6 @@ export class UserRoleService {
       const updatedCount = await this.userRoleDAO.updateExpiredRoles();
 
       return {
-        message: `成功更新 ${updatedCount} 个过期角色`,
         updatedCount
       };
     } catch (error) {
@@ -200,7 +198,6 @@ export class UserRoleService {
       const removedCount = await this.userRoleDAO.removeAllUserRoles(userId);
 
       return {
-        message: `成功移除用户的所有角色`,
         removedCount
       };
     } catch (error) {
@@ -214,7 +211,6 @@ export class UserRoleService {
       const removedCount = await this.userRoleDAO.removeAllRoleUsers(roleId);
 
       return {
-        message: `成功移除角色的所有用户`,
         removedCount
       };
     } catch (error) {

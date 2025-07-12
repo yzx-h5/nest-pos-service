@@ -129,7 +129,7 @@ export class RoleService {
         throw new RegistrationError('删除角色失败');
       }
 
-      return { message: '角色删除成功', id };
+      return { id };
     } catch (error) {
       return error;
     }
@@ -143,7 +143,6 @@ export class RoleService {
       const deletedCount = await this.roleDAO.batchDelete(ids);
       
       return { 
-        message: `成功删除 ${deletedCount} 个角色`,
         deletedCount,
         requestedCount: ids.length 
       };

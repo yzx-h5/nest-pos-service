@@ -1,6 +1,5 @@
 import { from, Observable } from 'rxjs';
 import { Request } from 'express';
-import { get } from 'lodash';
 import {
   Body,
   Controller,

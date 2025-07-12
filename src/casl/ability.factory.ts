@@ -18,9 +18,9 @@ export interface IPolicyHandler {
 export class CaslAbilityFactory {
   createForUser(userRole: UserRole) {
     const { can, build } = new AbilityBuilder<AppAbility>(Ability);
-    const uiSecItemList = get(userRole, 'uiSecItemList', []);
+    const permissions = get(userRole, 'permissions', []);
     Object.values(Action).forEach((action) => {
-      if (includes(uiSecItemList, action) || get(userRole, 'role') === 'admin') {
+      if (includes(permissions, action) || get(userRole, 'role') === 'admin') {
         can(action, 'all');
       }
     });

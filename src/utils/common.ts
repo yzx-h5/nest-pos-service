@@ -82,7 +82,7 @@ export async function getJwtUserInfo(param: UserModel): Promise<UserInfoType> {
     'role',
     'username',
     'realName',
-    'uiSecItemList',
+    'permissions',
   ]);
 }
 

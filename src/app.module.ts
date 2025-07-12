@@ -9,6 +9,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { AuthModule } from './module/auth.module';
 import { CaslModule } from './module/casl.module';
 import { JwtAuthModule } from './module/jwt.module';
+import { StatsModule } from './module/stats.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Middleware } from './utils/middleware';
 import { configuration } from '@/configuration';
@@ -28,6 +29,7 @@ import { MenuItemModule } from './module/menu-item.module';
     AuthModule,
     CaslModule,
     JwtAuthModule,
+    StatsModule,
     MongooseModule.forRoot(`mongodb://${configuration.mongodbUsername}:${configuration.mongodbPassword}@${configuration.mongodbHost}:${configuration.mongodbPort}/${configuration.mongodbDatabase}?authSource=admin`, {
       maxPoolSize: configuration.mongodbMaxPoolSize,
       minPoolSize: configuration.mongodbMinPoolSize,

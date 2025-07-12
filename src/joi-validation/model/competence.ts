@@ -14,7 +14,7 @@ export class CompetenceModel {
     description: '接口kye数组,还未在DB中添加（待定）',
     example: ["USER>COMPETENCE","USER>FINDALL","FILE>UPLOADDOCUMENT","FILE>GET"],
   })
-  uiSecItemList: [];
+  permissions: [];
   static schema = Joi.object({
     id: Joi.string()
       .custom((value, helpers) => {
@@ -24,7 +24,7 @@ export class CompetenceModel {
         return value;
       })
       .required(),
-    uiSecItemList: Joi.array().required(),
+      permissions: Joi.array().required(),
   });
 
   static validate(data: string): string {

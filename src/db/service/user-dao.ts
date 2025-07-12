@@ -77,7 +77,6 @@ export class UserDAO {
           role: '$role',
           username: '$username',
           password: '$password',
-          uiSecItemList: '$uiSecItemList',
           realName: '$realName',
           avatar: '$avatar',
           mobile: '$mobile',
@@ -137,52 +136,8 @@ export class UserDAO {
     return records;
   }
 
-  async addUiSecItemListById (body: any): Promise<UserModel> {
-    const { id, uiSecItemList } = body;
-    const session = await this.userModel.startSession();
-
-    let records;
-    await execDAOCommand(
-      async () => {
-        records = await this.userModel
-          .findOneAndUpdate(
-            { _id: id },
-            { $addToSet: { uiSecItemList: { $each: uiSecItemList } } },
-            { new: true, session },
-          )
-          .session(session)
-          .exec();
-      },
-      '',
-      this.userModel,
-    );
-    return records;
-  }
-
-  async deleteUiSecItemListById (body: any): Promise<UserModel> {
-    const { id, uiSecItemList } = body;
-    const session = await this.userModel.startSession();
-
-    let records;
-    await execDAOCommand(
-      async () => {
-        records = await this.userModel
-          .findOneAndUpdate(
-            { _id: id },
-            { $pull: { uiSecItemList: { $in: uiSecItemList } } },
-            { new: true, session },
-          )
-          .session(session)
-          .exec();
-      },
-      '',
-      this.userModel,
-    );
-    return records;
-  }
-
   async upsertByEmail (body: any): Promise<UserModel> {
-    const { username, email, avatar, password, role, uiSecItemList, realName } = body;
+    const { username, email, avatar, password, role, realName } = body;
 
     const session = await this.userModel.startSession();
 
@@ -192,7 +147,7 @@ export class UserDAO {
         records = await this.userModel
           .findOneAndUpdate(
             { email },
-            { $set: { username, avatar, password, role, uiSecItemList, realName } },
+            { $set: { username, avatar, password, role, realName } },
             { new: true, upsert: true },
           )
           .session(session)
@@ -251,7 +206,6 @@ export class UserDAO {
           realName: { $first: '$realName' },
           role: { $first: '$role' },
           status: { $first: '$status' },
-          uiSecItemList: { $first: '$uiSecItemList' },
           createdTime: { $first: '$createdTime' },
           updateTime: { $first: '$updateTime' },
         },

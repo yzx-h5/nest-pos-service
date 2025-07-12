@@ -3,6 +3,8 @@ import { JwtService } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { JwtAuthModule } from './jwt.module';
+import { CaslModule } from './casl.module';
+import { StatsModule } from './stats.module';
 import { AuthController } from '@/controller/auth.controller';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { AuthService } from '@/service/auth.service';
@@ -14,10 +16,14 @@ import { RoleSchema } from '@/db/schema/role.schema';
 import { MenuItemSchema } from '@/db/schema/menu-item.schema';
 import { UserDAO } from '@/db/service/user-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
+import { RoleDAO } from '@/db/service/role-dao';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
+
 @Module({
   imports: [
     JwtAuthModule,
+    CaslModule,
+    StatsModule,
     MongooseModule.forFeature([
       { name: 'User', schema: UserSchema },
       { name: 'UserRole', schema: UserRoleSchema },
@@ -34,6 +40,7 @@ import { MenuItemDAO } from '@/db/service/menu-item-dao';
     RedisService,
     UserDAO,
     UserRoleDAO,
+    RoleDAO,
     MenuItemDAO,
   ],
   exports: [AuthService],

@@ -132,14 +132,6 @@ export class UserRoleDAO {
 
   async getUserRoles(userId: string): Promise<any[]> {
     try {
-      let queryConditions = [];
-      
-      if (Types.ObjectId.isValid(userId)) {
-        queryConditions.push({ userId: new Types.ObjectId(userId) });
-      }
-      queryConditions.push({ userId: userId });
-      queryConditions.push({ userId: userId.toString() });
-
       const baseQuery = {
         status: 'active',
         $or: [
@@ -149,45 +141,48 @@ export class UserRoleDAO {
         ]
       };
 
-      let userRoles = [];
+      // 构建查询条件，支持多种userId格式，但使用$or来避免重复
+      const userIdConditions = [];
       
       if (Types.ObjectId.isValid(userId)) {
-        const objectIdQuery = { 
-          userId: new Types.ObjectId(userId), 
-          ...baseQuery 
-        };
-        userRoles = await this.userRoleModel
-          .find(objectIdQuery)
-          .populate('assignedBy', 'username email')
-          .exec();
+        userIdConditions.push({ userId: new Types.ObjectId(userId) });
       }
-      
-      if (userRoles.length === 0) {
-        for (const condition of queryConditions) {
-          const query = { ...condition, ...baseQuery };
-          const result = await this.userRoleModel
-            .find(query)
-            .populate('assignedBy', 'username email')
-            .exec();
-          if (result.length > 0) {
-            userRoles = result;
-            break;
-          }
-        }
-      }
+      userIdConditions.push({ userId: userId });
+      userIdConditions.push({ userId: userId.toString() });
+
+      const query = {
+        ...baseQuery,
+        $and: [
+          { $or: userIdConditions }
+        ]
+      };
+
+      const userRoles = await this.userRoleModel
+        .find(query)
+        .populate('assignedBy', 'username email')
+        .exec();
 
       if (userRoles.length === 0) {
         this.logger.warn(`User ${userId} has no active roles`);
         return [];
       }
 
-      const roleIds = userRoles.map(ur => ur.roleId);
+      // 去重处理 - 根据roleId去重
+      const uniqueUserRoles = userRoles.reduce((acc, current) => {
+        const existing = acc.find(item => item.roleId === current.roleId);
+        if (!existing) {
+          acc.push(current);
+        }
+        return acc;
+      }, []);
+
+      const roleIds = uniqueUserRoles.map(ur => ur.roleId);
       const roles = await this.roleModel.find({ 
         id: { $in: roleIds },
         status: 'active' 
       }).exec();
 
-      const result = userRoles.map(userRole => {
+      const result = uniqueUserRoles.map(userRole => {
         const role = roles.find(r => r.id === userRole.roleId);
         return {
           ...userRole.toObject(),

@@ -72,8 +72,22 @@ export class MenuItemDAO {
     return { total, page, pageSize, records, filters };
   }
 
-  async update(id: string, data: any, userId?: string): Promise<MenuItemModel | null> {
-    const query: any = { id };
+  async update(_id: string, data: any, userId?: string): Promise<MenuItemModel | null> {
+    const query: any = { _id };
+    if (userId) query.uid = userId;
+
+    const updateData = {
+      ...data,
+      updateTime: new Date(),
+    };
+
+    return await this.menuItemModel
+      .findOneAndUpdate(query, updateData, { new: true })
+      .exec();
+  }
+
+  async updateById(_id: string, data: any, userId?: string): Promise<MenuItemModel | null> {
+    const query: any = { _id };
     if (userId) query.uid = userId;
 
     const updateData = {
@@ -87,7 +101,7 @@ export class MenuItemDAO {
   }
 
   async delete(id: string, userId?: string): Promise<boolean> {
-    const query: any = { id };
+    const query: any = { _id: id };
     if (userId) query.uid = userId;
 
     const result = await this.menuItemModel.deleteOne(query).exec();
@@ -95,7 +109,7 @@ export class MenuItemDAO {
   }
 
   async batchDelete(ids: string[], userId?: string): Promise<number> {
-    const query: any = { id: { $in: ids } };
+    const query: any = { _id: { $in: ids } };
     if (userId) query.uid = userId;
 
     const result = await this.menuItemModel.deleteMany(query).exec();

@@ -4,5 +4,5 @@ export type UserInfoType = {
   role:string
   username:string
   realName:string
-  uiSecItemList:[]
+  permissions:[]
 };

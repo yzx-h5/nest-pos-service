@@ -120,7 +120,7 @@ export class ApiService {
       await this.apiDAO.verifyIdentity({ id, uid, role });
 
       const result = await this.apiDAO.deleteById(id);
-      return { success: true, deletedApi: result };
+      return result;
     } catch (error) {
       throw error;
     }
@@ -139,9 +139,7 @@ export class ApiService {
 
       const result = await this.apiDAO.deleteMany(ids);
       return { 
-        success: true, 
-        deletedCount: result.deletedCount,
-        message: `Successfully deleted ${result.deletedCount} APIs`
+        deletedCount: result.deletedCount
       };
     } catch (error) {
       throw error;

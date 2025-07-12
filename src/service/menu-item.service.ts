@@ -22,11 +22,7 @@ export class MenuItemService {
       
       this.logger.log(`菜单项创建成功: ${menuItem.id}`);
       
-      return {
-        success: true,
-        message: '菜单项创建成功',
-        data: menuItem,
-      };
+      return menuItem;
     } catch (error) {
       this.logger.error(`创建菜单项失败: ${error.message}`);
       throw error;
@@ -43,11 +39,7 @@ export class MenuItemService {
       const menuItem = await this.menuItemDAO.findById(id);
       
       if (!menuItem) {
-        return {
-          success: false,
-          message: '菜单项不存在',
-          data: null,
-        };
+        throw new Error('菜单项不存在');
       }
       
       this.logger.log(`菜单项查询成功: ${id}`);
@@ -96,21 +88,17 @@ export class MenuItemService {
   async update(data: any, request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      const { id, ...updateData } = data;
+      const { _id, ...updateData } = data;
       
-      this.logger.log(`更新菜单项: ${id}`);
+      this.logger.log(`更新菜单项: ${_id}`);
       
-      const menuItem = await this.menuItemDAO.update(id, updateData, userId);
+      const menuItem = await this.menuItemDAO.update(_id, updateData, userId);
       
       if (!menuItem) {
-        return {
-          success: false,
-          message: '菜单项不存在或无权限修改',
-          data: null,
-        };
+        throw new Error('菜单项不存在或无权限修改');
       }
       
-      this.logger.log(`菜单项更新成功: ${id}`);
+      this.logger.log(`菜单项更新成功: ${_id}`);
       
       return menuItem;
     } catch (error) {
@@ -127,20 +115,12 @@ export class MenuItemService {
       const result = await this.menuItemDAO.delete(id, userId);
       
       if (!result) {
-        return {
-          success: false,
-          message: '菜单项不存在或无权限删除',
-          data: null,
-        };
+        throw new Error('菜单项不存在或无权限删除');
       }
       
       this.logger.log(`菜单项删除成功: ${id}`);
       
-      return {
-        success: true,
-        message: '菜单项删除成功',
-        data: { id },
-      };
+      return { id };
     } catch (error) {
       this.logger.error(`删除菜单项失败: ${error.message}`);
       throw error;
@@ -151,17 +131,11 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { ids } = data;
-      this.logger.log(`批量删除菜单项: ${ids.join(', ')}`);
-      
       const deletedCount = await this.menuItemDAO.batchDelete(ids, userId);
       
       this.logger.log(`批量删除成功，删除了 ${deletedCount} 个菜单项`);
       
-      return {
-        success: true,
-        message: `批量删除成功，删除了 ${deletedCount} 个菜单项`,
-        data: { deletedCount, ids },
-      };
+      return { deletedCount, ids };
     } catch (error) {
       this.logger.error(`批量删除菜单项失败: ${error.message}`);
       throw error;
@@ -172,11 +146,7 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const menuTree = await this.menuItemDAO.findMenuTree(userId);
-      return {
-        success: true,
-        message: '菜单树获取成功',
-        data: menuTree,
-      };
+      return menuTree;
     } catch (error) {
       this.logger.error(`获取菜单树失败: ${error.message}`);
       throw error;
@@ -186,29 +156,21 @@ export class MenuItemService {
   async updateOrder(data: any, request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      const { id, order } = data;
+      const { _id, ...updateData } = data;
       
-      this.logger.log(`更新菜单项排序: ${id}, order: ${order}`);
+      this.logger.log(`更新菜单项: ${_id}, 数据: ${JSON.stringify(updateData)}`);
       
-      const menuItem = await this.menuItemDAO.updateOrder(id, order, userId);
+      const menuItem = await this.menuItemDAO.updateById(_id, updateData, userId);
       
       if (!menuItem) {
-        return {
-          success: false,
-          message: '菜单项不存在或无权限修改',
-          data: null,
-        };
+        throw new Error('菜单项不存在或无权限修改');
       }
       
-      this.logger.log(`菜单项排序更新成功: ${id}`);
+      this.logger.log(`菜单项更新成功: ${_id}`);
       
-      return {
-        success: true,
-        message: '菜单项排序更新成功',
-        data: menuItem,
-      };
+      return menuItem;
     } catch (error) {
-      this.logger.error(`更新菜单项排序失败: ${error.message}`);
+      this.logger.error(`更新菜单项失败: ${error.message}`);
       throw error;
     }
   }
@@ -223,20 +185,12 @@ export class MenuItemService {
       const menuItem = await this.menuItemDAO.toggleActive(id, userId);
       
       if (!menuItem) {
-        return {
-          success: false,
-          message: '菜单项不存在或无权限修改',
-          data: null,
-        };
+        throw new Error('菜单项不存在或无权限修改');
       }
       
       this.logger.log(`菜单项状态切换成功: ${id}, isActive: ${menuItem.isActive}`);
       
-      return {
-        success: true,
-        message: '菜单项状态切换成功',
-        data: menuItem,
-      };
+      return menuItem;
     } catch (error) {
       this.logger.error(`切换菜单项状态失败: ${error.message}`);
       throw error;
@@ -265,11 +219,7 @@ export class MenuItemService {
       
       this.logger.log(`菜单项统计信息: ${JSON.stringify(stats)}`);
       
-      return {
-        success: true,
-        message: '菜单项统计信息获取成功',
-        data: stats,
-      };
+      return stats;
     } catch (error) {
       this.logger.error(`获取菜单项统计信息失败: ${error.message}`);
       throw error;

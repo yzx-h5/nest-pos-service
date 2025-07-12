@@ -81,5 +81,5 @@ export class Article {
 
 export class UserRole {
   role: string;
-  uiSecItemList: [string];
+  permissions: [string];
 }

@@ -78,6 +78,12 @@ export class MenuItemModel {
 export class MenuItemUpdateModel {
   @ApiProperty({
     description: '菜单项 ID',
+    example: 'xxxxxxxxx',
+  })
+  _id: string;
+
+  @ApiProperty({
+    description: '菜单项 key',
     example: 'menu_001',
   })
   id: string;
@@ -132,7 +138,8 @@ export class MenuItemUpdateModel {
   isActive?: boolean;
 
   static schema = Joi.object({
-    id: Joi.string().required(),
+    _id: Joi.string().required(),
+    id: Joi.string().optional(),
     title: Joi.string().optional(),
     path: Joi.string().optional(),
     icon: Joi.string().optional(),

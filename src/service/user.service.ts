@@ -13,19 +13,6 @@ export class UserService {
     private readonly userRoleDAO: UserRoleDAO
   ) {}
 
-  async addCompetence(body: any): Promise<any> {
-    try {
-      const dbData = await this.userDAO.findOneById(body);
-      if (!dbData) {
-        throw new RegistrationError('User not found');
-      }
-      const result = await this.userDAO.addUiSecItemListById(body);
-      return result;
-    } catch (error) {
-      return error;
-    }
-  }
-
   async create(body: any): Promise<any> {
     try {
       const result = await this.userDAO.upsertByEmail(body);
@@ -47,19 +34,6 @@ export class UserService {
       }
 
       throw new RegistrationError('User not found');
-    } catch (error) {
-      return error;
-    }
-  }
-
-  async deleteCompetence(body: CompetenceModel): Promise<any> {
-    try {
-      const dbData = await this.userDAO.findOneById(body);
-      if (!dbData) {
-        throw new RegistrationError('User not found');
-      }
-      const result = await this.userDAO.deleteUiSecItemListById(body);
-      return result;
     } catch (error) {
       return error;
     }

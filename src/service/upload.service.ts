@@ -89,9 +89,7 @@ export class UploadService extends OssManager {
 
       const result = await this.fileDAO.batchDeleteByDocIds(docIds);
       return { 
-        success: true, 
-        deletedCount: result.deletedCount,
-        message: `成功删除 ${result.deletedCount} 个文件`
+        deletedCount: result.deletedCount
       };
     } catch (error) {
       return error;
