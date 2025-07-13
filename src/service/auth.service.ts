@@ -533,12 +533,19 @@ export class AuthService extends EmailManager {
     const menuMap = new Map();
     const rootMenus = [];
 
+    // 过滤掉层级和排序为空、null 或 0 的菜单项
+    const filteredMenuItems = menuItems.filter(item => {
+      const hasValidLevel = item.level !== null && item.level !== undefined && item.level !== 0;
+      const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
+      return hasValidLevel && hasValidOrder;
+    });
+
     // 添加调试信息
-    this.logger.debug(`开始构建路由树，总菜单数量: ${menuItems.length}`);
-    this.logger.debug(`菜单列表: ${JSON.stringify(menuItems.map(m => ({ id: m.id, title: m.title, path: m.path, parentId: m.parentId })))}`);
+    this.logger.debug(`开始构建路由树，总菜单数量: ${menuItems.length}, 过滤后数量: ${filteredMenuItems.length}`);
+    this.logger.debug(`菜单列表: ${JSON.stringify(filteredMenuItems.map(m => ({ id: m.id, title: m.title, path: m.path, parentId: m.parentId, level: m.level, order: m.order })))}`);
 
     // 第一步：创建菜单映射
-    menuItems.forEach(item => {
+    filteredMenuItems.forEach(item => {
       menuMap.set(item.id, {
         id: item.id,
         title: item.title,
@@ -554,7 +561,7 @@ export class AuthService extends EmailManager {
     this.logger.debug(`菜单映射创建完成，映射大小: ${menuMap.size}`);
 
     // 第二步：构建父子关系
-    menuItems.forEach(item => {
+    filteredMenuItems.forEach(item => {
       const menuItem = menuMap.get(item.id);
       if (!item.parentId) {
         rootMenus.push(menuItem);

@@ -7,10 +7,10 @@ export interface MenuItemModel extends Document {
   uid?: Schema.Types.ObjectId;
   title: string;
   path: string;
-  icon: string;
+  icon?: string;
   parentId?: string;
-  level: number;
-  order: number;
+  level?: number;
+  order?: number;
   isActive: boolean;
   status: string;
   createdTime: Date;
@@ -38,7 +38,7 @@ export const MenuItemSchema = new Schema<MenuItemModel>(
     },
     icon: {
       type: String,
-      required: true,
+      required: false,
     },
     parentId: {
       type: String,
@@ -46,11 +46,11 @@ export const MenuItemSchema = new Schema<MenuItemModel>(
     },
     level: {
       type: Number,
-      default: 1,
+      default: null,
     },
     order: {
       type: Number,
-      default: 0,
+      default: null,
     },
     isActive: {
       type: Boolean,

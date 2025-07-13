@@ -24,8 +24,9 @@ export class MenuItemModel {
   @ApiProperty({
     description: '菜单图标',
     example: 'appsOutline',
+    required: false,
   })
-  icon: string;
+  icon?: string;
 
   @ApiProperty({
     description: '父级菜单 ID',
@@ -59,10 +60,10 @@ export class MenuItemModel {
     id: Joi.string().optional(),
     title: Joi.string().required(),
     path: Joi.string().required(),
-    icon: Joi.string().required(),
+    icon: Joi.string().allow('', null).optional(),
     parentId: Joi.string().allow('', null).optional(),
-    level: Joi.number().min(1).default(1),
-    order: Joi.number().min(0).default(0),
+    level: Joi.number().allow(null).optional(),
+    order: Joi.number().allow(null).optional(),
     isActive: Joi.boolean().default(true),
   });
 
@@ -142,10 +143,10 @@ export class MenuItemUpdateModel {
     id: Joi.string().optional(),
     title: Joi.string().optional(),
     path: Joi.string().optional(),
-    icon: Joi.string().optional(),
+    icon: Joi.string().allow('', null).optional(),
     parentId: Joi.string().allow('', null).optional(),
-    level: Joi.number().min(1).optional(),
-    order: Joi.number().min(0).optional(),
+    level: Joi.number().allow(null).optional(),
+    order: Joi.number().allow(null).optional(),
     isActive: Joi.boolean().optional(),
   });
 
