@@ -102,7 +102,7 @@ export class ProductModel {
     describe: Joi.string().optional(),
     isPublic: Joi.boolean().optional(),
     status: Joi.string().valid(...Object.values(ProductStatus)).optional(),
-    reviewNote: Joi.string().allow(null).optional(),
+    reviewNote: Joi.any().optional(),
   });
 
   static validate(data: string): string {

@@ -69,7 +69,12 @@ export class ProductDAO {
     if (role !== 'admin') {
       throw new RegistrationError('Only administrators can update product status');
     }
-    updateData.status = ProductStatus.UNDER_REVIEW;
+    if(get(updateData, 'isPublic') === true ){
+      updateData.status = ProductStatus.UNDER_REVIEW;
+    } else {
+      updateData.status = ProductStatus.DRAFT;
+    }
+
     updateData.reviewNote = '';
     await execDAOCommand(
       async () => {
