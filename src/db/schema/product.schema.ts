@@ -60,6 +60,10 @@ export const ProductSchema = new Schema<ProductModel>(
       default: false,
       required: true,
     },
+    reviewNote: {
+      type: String,
+      required: false,
+    },
     createdTime: {
       type: Date,
       default: Date.now,

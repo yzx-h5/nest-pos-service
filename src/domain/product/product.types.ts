@@ -21,6 +21,7 @@ export interface ProductModel extends Document {
   describe: string;
   status: ProductStatus;
   isPublic: boolean;
+  reviewNote?: string;
   createdTime: Date;
   updateTime: Date;
   onlineTime?: Date;

@@ -195,4 +195,8 @@ export class RoleDAO {
       throw error;
     }
   }
+
+  async count(): Promise<number> {
+    return await this.roleModel.countDocuments().exec();
+  }
 } 

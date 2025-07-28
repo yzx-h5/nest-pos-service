@@ -241,4 +241,13 @@ export class ApiDAO {
       throw error;
     }
   }
+
+  // 获取 API 总数
+  async count(): Promise<number> {
+    try {
+      return await this.apiModel.countDocuments().exec();
+    } catch (error) {
+      throw error;
+    }
+  }
 } 

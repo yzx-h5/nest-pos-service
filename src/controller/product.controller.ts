@@ -15,7 +15,7 @@ import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/sw
 
 import { Action } from '@/domain';
 import { ProductService } from '@/service/product.service';
-import { CollectModel, DeleteByPidModel, GetByPidModel, QueryTableModel, ProductModel, } from '@/joi-validation/model';
+import { CollectModel, DeleteByPidModel, GetByPidModel, QueryTableModel, ProductModel, UpdateProductStatusModel } from '@/joi-validation/model';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
@@ -93,7 +93,7 @@ export class PorductController {
   }
 
   @Post('query')
-  @ApiOperation({ summary: '分页查询产品' })
+  @ApiOperation({ summary: '分页查询公开产品' })
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
@@ -159,6 +159,34 @@ export class PorductController {
   @UsePipes(new JoiValidationPipe(ProductModel.schema))
   update(@Body() body: ProductModel, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.productService.update(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('admin/updateStatus')
+  @ApiOperation({ summary: '管理员更新产品状态' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_UPDATE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(UpdateProductStatusModel.schema))
+  updateStatus(@Body() body: UpdateProductStatusModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.productService.updateProductStatus(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('admin/queryAll')
+  @ApiOperation({ summary: '管理员分页查询全部产品' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.PRODUCT_ADMIN_FINDALL))
+  @UseInterceptors(LoggingInterceptor, CacheInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  adminQueryAll(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.productService.adminQueryAll(body, request));
     return throwControllerExceptions(observable);
   }
 }

@@ -284,4 +284,8 @@ export class UserDAO {
       throw new RegistrationError('No authority to manipulate other data');
     }
   }
+
+  async count(): Promise<number> {
+    return await this.userModel.countDocuments().exec();
+  }
 }

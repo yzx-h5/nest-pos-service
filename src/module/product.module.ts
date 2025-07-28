@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { MongooseModule, InjectModel } from '@nestjs/mongoose';
 import { Logger } from '@nestjs/common';
@@ -16,6 +16,7 @@ import { ProductDAO } from '@/db/service/product-dao';
 import { CollectDAO } from '@/db/service/collect-dao';
 import { FileDAO } from '@/db/service/file-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { AutoReviewModule } from './auto-review.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { CacheInterceptor } from '@/interceptors/cache.interceptor';
       { name: 'Collect', schema: CollectSchema },
       { name: 'Document', schema: DocumentSchema }
     ]),
+    forwardRef(() => AutoReviewModule),
   ],
   controllers: [PorductController],
   providers: [
@@ -36,6 +38,7 @@ import { CacheInterceptor } from '@/interceptors/cache.interceptor';
     FileDAO,
     CacheInterceptor
   ],
+  exports: [ProductDAO],
 })
 export class ProductModule implements OnModuleInit {
   private readonly logger = new Logger(ProductModule.name);

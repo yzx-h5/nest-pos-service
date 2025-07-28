@@ -94,7 +94,7 @@ export class ProductService {
       const { _id: uid, role } = get(request, 'user');
       await this.productDAO.verifyIdentity({ ...body, uid, role });
 
-      const result = await this.productDAO.updateByPid(body);
+      const result = await this.productDAO.updateByPid({ ...body, role });
       return result;
     } catch (error) {
       return error;
@@ -116,6 +116,38 @@ export class ProductService {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.productDAO.getMyProducts({ ...body, uid });
+      return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  async updateProductStatus(body: any, request: Request): Promise<any> {
+    try {
+      const { role } = get(request, 'user');
+      
+      // 只有管理员可以更新产品状态
+      if (role !== 'admin') {
+        throw new RegistrationError('Only administrators can update product status');
+      }
+
+      const result = await this.productDAO.updateProductStatus({ ...body, role });
+      return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  async adminQueryAll(body: QueryTableModel, request: Request): Promise<any> {
+    try {
+      const { _id: uid, role } = get(request, 'user');
+      
+      // 只有管理员可以查询全部产品
+      if (role !== 'admin') {
+        throw new RegistrationError('Only administrators can query all products');
+      }
+
+      const result = await this.productDAO.adminQueryAll({ ...body, uid });
       return result;
     } catch (error) {
       return error;

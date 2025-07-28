@@ -36,6 +36,7 @@ import {
   AssignRolePermissionsModel,
   GetRoleUsersModel
 } from './user-role';
+import { UpdateProductStatusModel } from './product-status';
 
 export {
   CompetenceModel,
@@ -70,6 +71,7 @@ export {
   GetUserRolesModel,
   AssignRolePermissionsModel,
   GetRoleUsersModel,
+  UpdateProductStatusModel,
 }
 
 export * from './menu-item';

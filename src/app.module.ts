@@ -23,6 +23,7 @@ import { RoleModule } from './module/role.module';
 import { UserRoleModule } from './module/user-role.module';
 import { HealthModule } from './module/health.module';
 import { MenuItemModule } from './module/menu-item.module';
+import { AutoReviewModule } from './module/auto-review.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { MenuItemModule } from './module/menu-item.module';
     UserRoleModule,
     HealthModule,
     MenuItemModule,
+    AutoReviewModule,
   ],
   providers: [
     {

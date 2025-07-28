@@ -1,19 +1,32 @@
 import { get } from 'lodash';
 import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
+import { Inject, forwardRef, Logger } from '@nestjs/common';
 
 import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';
+import { AutoReviewProcessorService } from '@/service/auto-review-processor.service';
+import { ProductReviewData } from '@/utils/auto-review.utils';
 export class ProductDAO {
+  private readonly logger = new Logger(ProductDAO.name);
   constructor(
     @InjectModel('Product') private readonly productModel: Model<ProductModel>,
+    @Inject(forwardRef(() => AutoReviewProcessorService))
+    private readonly autoReviewProcessor?: AutoReviewProcessorService,
   ) { }
 
   async upsertByPid (body: any): Promise<ProductModel> {
     const { dbData } = body;
+    
+    // 如果产品是公开的，自动设置状态为UNDER_REVIEW
+    if (dbData.isPublic === true) {
+      dbData.status = ProductStatus.UNDER_REVIEW;
+      dbData.reviewNote = '';
+    }
+    
     const session = await this.productModel.startSession();
     let records;
     await execDAOCommand(
@@ -24,20 +37,46 @@ export class ProductDAO {
       '',
       this.productModel,
     );
+
+    // 如果产品是公开的，添加到自动审核队列
+    if (dbData.isPublic === true && records && this.autoReviewProcessor) {
+      try {
+        const reviewData: ProductReviewData = {
+          pid: records.pid,
+          productName: records.productName,
+          describe: records.describe || '',
+          isPublic: records.isPublic,
+          uid: records.uid?.toString() || '',
+        };
+        
+        await this.autoReviewProcessor.addProductReviewJob(reviewData, 1); // 新产品给予较高优先级
+        this.logger.log(`产品 ${records.pid} 已添加到自动审核队列`);
+      } catch (error) {
+        this.logger.error(`添加产品 ${records.pid} 到审核队列失败:`, error);
+        // 不抛出错误，避免影响产品创建流程
+      }
+    }
+
     return records;
   }
 
   async updateByPid (body: any): Promise<ProductModel> {
-    const { pid } = body;
+    const { pid, role, ...updateData } = body;
     let records;
     const session = await this.productModel.startSession();
 
+    // 如果不是管理员，则移除敏感字段，防止普通用户修改产品状态等关键信息
+    if (role !== 'admin') {
+      throw new RegistrationError('Only administrators can update product status');
+    }
+    updateData.status = ProductStatus.UNDER_REVIEW;
+    updateData.reviewNote = '';
     await execDAOCommand(
       async () => {
         records = await this.productModel
           .findOneAndUpdate(
             { pid },
-            { ...body, updateTime: new Date().toISOString() },
+            { ...updateData, updateTime: new Date().toISOString() },
             { upsert: true, new: true },
           )
           .session(session)
@@ -46,6 +85,26 @@ export class ProductDAO {
       '',
       this.productModel,
     );
+
+    // 如果产品是公开的，添加到自动审核队列
+    if (records && records.isPublic === true && this.autoReviewProcessor) {
+      try {
+        const reviewData: ProductReviewData = {
+          pid: records.pid,
+          productName: records.productName,
+          describe: records.describe || '',
+          isPublic: records.isPublic,
+          uid: records.uid?.toString() || '',
+        };
+        
+        await this.autoReviewProcessor.addProductReviewJob(reviewData, 0); // 更新产品使用普通优先级
+        this.logger.log(`产品 ${records.pid} 更新后已添加到自动审核队列`);
+      } catch (error) {
+        this.logger.error(`添加产品 ${records.pid} 到审核队列失败:`, error);
+        // 不抛出错误，避免影响产品更新流程
+      }
+    }
+
     return records;
   }
 
@@ -117,6 +176,9 @@ export class ProductDAO {
           onlineTime: { $first: '$onlineTime' },
           endTime: { $first: '$endTime' },
           thumbnail: { $first: '$thumbnail' },
+          status: { $first: '$status' },
+          isPublic: { $first: '$isPublic' },
+          reviewNote: { $first: '$reviewNote' },
           user: {
             $first: {
               avatar: '$user.avatar',
@@ -167,6 +229,130 @@ export class ProductDAO {
     );
     return { total, page, pageSize, records, filters };
   }
+
+  async adminQueryAll (body: any): Promise<{
+    total: number;
+    page: number;
+    pageSize: number;
+    records: ProductModel[];
+    filters: object;
+  }> {
+    const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
+    if (get(filters, '_id')) {
+      filters['_id'] = new Types.ObjectId(filters['_id']);
+    }
+    if (get(filters, 'uid')) {
+      filters['uid'] = new Types.ObjectId(filters['uid']);
+    }
+    const session = await this.productModel.startSession();
+
+    const pipeline = [
+      {
+        $lookup: {
+          from: 'User',
+          localField: 'uid',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      {
+        $unwind: {
+          path: '$user',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $match: {
+          ...buildRegexFilters(filters),
+          // 管理员可以查看所有产品，不限制 isPublic 和 status
+        },
+      },
+      {
+        $lookup: {
+          from: 'Collect',
+          localField: 'pid',
+          foreignField: 'pid',
+          as: 'collects',
+        },
+      },
+      {
+        $unwind: {
+          path: '$collects',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $group: {
+          _id: '$_id',
+          pid: { $first: '$pid' },
+          aid: { $first: '$aid' },
+          uid: { $first: '$uid' },
+          applicantID: { $first: '$applicantID' },
+          insureds: { $first: '$insureds' },
+          proposers: { $first: '$proposers' },
+          plans: { $first: '$plans' },
+          productName: { $first: '$productName' },
+          createdTime: { $first: '$createdTime' },
+          updateTime: { $first: '$updateTime' },
+          onlineTime: { $first: '$onlineTime' },
+          endTime: { $first: '$endTime' },
+          thumbnail: { $first: '$thumbnail' },
+          status: { $first: '$status' },
+          isPublic: { $first: '$isPublic' },
+          reviewNote: { $first: '$reviewNote' },
+          user: {
+            $first: {
+              avatar: '$user.avatar',
+              realName: '$user.realName',
+            },
+          },
+          collects: { $first: '$collects.uid' },
+        },
+      },
+      {
+        $sort: { [sortBy]: sortOrder === 'asc' ? 1 : -1 },
+      },
+      {
+        $skip: (page - 1) * pageSize,
+      },
+      {
+        $limit: pageSize,
+      },
+    ];
+
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.productModel
+          .aggregate(pipeline as any)
+          .session(session)
+          .exec();
+      },
+      '',
+      this.productModel,
+    );
+    
+    records = records.map(record => {
+      const collectsArray = get(record, 'collects', []);
+      record.collects = Array.isArray(collectsArray) && collectsArray.some((collectUid: string) => String(collectUid) === String(uid));
+      return record;
+    });
+    
+    let total;
+    await execDAOCommand(
+      async () => {
+        total = await this.productModel.countDocuments({
+          ...buildRegexFilters(filters),
+          // 管理员查询全部产品，不限制条件
+        }).session(session);
+      },
+      '',
+      this.productModel,
+    );
+    
+    return { total, page, pageSize, records, filters };
+  }
+
   async getCollectedByUid (body: any): Promise<{
     total: number;
     page: number;
@@ -248,6 +434,9 @@ export class ProductDAO {
           onlineTime: { $first: '$onlineTime' },
           endTime: { $first: '$endTime' },
           thumbnail: { $first: '$thumbnail' },
+          status: { $first: '$status' },
+          isPublic: { $first: '$isPublic' },
+          reviewNote: { $first: '$reviewNote' },
           user: {
             $first: {
               avatar: '$user.avatar',
@@ -387,6 +576,7 @@ export class ProductDAO {
               describe: 1,
               status: 1,
               isPublic: 1,
+              reviewNote: 1,
               updateTime: 1,
               createdTime: 1,
               collects: {
@@ -552,6 +742,9 @@ export class ProductDAO {
           onlineTime: { $first: '$onlineTime' },
           endTime: { $first: '$endTime' },
           thumbnail: { $first: '$thumbnail' },
+          status: { $first: '$status' },
+          isPublic: { $first: '$isPublic' },
+          reviewNote: { $first: '$reviewNote' },
           user: {
             $first: {
               avatar: '$user.avatar',
@@ -598,5 +791,49 @@ export class ProductDAO {
       this.productModel,
     );
     return { total, page, pageSize, records, filters };
+  }
+
+  async count(): Promise<number> {
+    return await this.productModel.countDocuments({
+      status: ProductStatus.APPROVED
+    }).exec();
+  }
+
+  async updateProductStatus(body: any): Promise<ProductModel> {
+    const { pid, status, role, reviewNote } = body;
+    
+    // 只有管理员才能使用此方法
+    if (role !== 'admin') {
+      throw new RegistrationError('Only administrators can update product status');
+    }
+
+    let records;
+    const session = await this.productModel.startSession();
+
+    // 构建更新数据，只包含状态相关字段
+    const updateData: any = { updateTime: new Date().toISOString() };
+    if (status !== undefined) updateData.status = status;
+    if (reviewNote !== undefined) updateData.reviewNote = reviewNote;
+
+    await execDAOCommand(
+      async () => {
+        records = await this.productModel
+          .findOneAndUpdate(
+            { pid },
+            updateData,
+            { new: true },
+          )
+          .session(session)
+          .exec();
+      },
+      '',
+      this.productModel,
+    );
+
+    if (!records) {
+      throw new RegistrationError(`Product with pid: ${pid} not found`);
+    }
+
+    return records;
   }
 }

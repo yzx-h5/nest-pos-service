@@ -83,6 +83,13 @@ export class ProductModel {
   })
   status?: string;
 
+  @ApiProperty({
+    description: '审核备注',
+    example: '产品描述包含敏感词汇：欺诈',
+    required: false,
+  })
+  reviewNote?: string;
+
   static schema = Joi.object({
     pid: Joi.string().required(),
     aid: Joi.string().optional(),
@@ -95,6 +102,7 @@ export class ProductModel {
     describe: Joi.string().optional(),
     isPublic: Joi.boolean().optional(),
     status: Joi.string().valid(...Object.values(ProductStatus)).optional(),
+    reviewNote: Joi.string().allow(null).optional(),
   });
 
   static validate(data: string): string {
