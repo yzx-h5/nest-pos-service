@@ -1,3 +1,4 @@
+import { get } from 'lodash';
 import { Injectable, Logger } from '@nestjs/common';
 import { ProductStatus } from '@/domain/product/product.types';
 import { AiManager } from '@/manager/ai-manager';
@@ -33,36 +34,26 @@ export class AutoReviewUtils extends AiManager {
   async reviewProduct(productData: ProductReviewData): Promise<ReviewResult> {
     this.logger.log(`开始自动审核产品: ${productData.pid}`);
 
-    try {
-      // 1. 基础规则检查
-      const basicCheck = this.performBasicChecks(productData);
-      if (!basicCheck.passed) {
-        return {
-          approved: false,
-          score: 20,
-          reason: basicCheck.reason,
-          riskLevel: 'HIGH'
-        };
-      }
-
-      // 2. AI内容审核
-      const aiReview = await this.performAIReview(productData);
-      
-      // 3. 综合评分
-      const finalResult = this.calculateFinalScore(basicCheck, aiReview);
-      
-      this.logger.log(`产品 ${productData.pid} 审核完成, 分数: ${finalResult.score}, 结果: ${finalResult.approved ? '通过' : '拒绝'}`);
-      
-      return finalResult;
-    } catch (error) {
-      this.logger.error(`产品审核失败: ${productData.pid}`, error);
+    // 1. 基础规则检查
+    const basicCheck = this.performBasicChecks(productData);
+    if (!basicCheck.passed) {
       return {
         approved: false,
-        score: 0,
-        reason: '审核系统错误，请手动审核',
+        score: 20,
+        reason: basicCheck.reason,
         riskLevel: 'HIGH'
       };
     }
+
+    // 2. AI内容审核 - 必须成功才能继续
+    const aiReview = await this.performAIReview(productData);
+    
+    // 3. 综合评分
+    const finalResult = this.calculateFinalScore(basicCheck, aiReview);
+    
+    this.logger.log(`产品 ${productData.pid} 审核完成, 分数: ${finalResult.score}, 结果: ${finalResult.approved ? '通过' : '拒绝'}`);
+    
+    return finalResult;
   }
 
   /**
@@ -102,33 +93,35 @@ export class AutoReviewUtils extends AiManager {
   private async performAIReview(productData: ProductReviewData): Promise<{ score: number; reason: string; suggestions: string[] }> {
     try {
       const prompt = this.buildReviewPrompt(productData);
+      this.logger.log(`构建的AI审核提示词: ${prompt}`);
       
+      this.logger.log(`开始调用AI服务...`);
       const response = await this.completions('/completions', {
-        model: 'gpt-3.5-turbo',
-        messages: [
-          {
-            role: 'system',
-            content: '你是一个专业的内容审核员，负责审核保险产品信息。请根据产品名称和描述，评估其合规性、准确性和质量。'
-          },
-          {
-            role: 'user',
-            content: prompt
+        messages:[
+           {
+              role:'user',
+              content:'我会提供一些内容，帮我审核有没有违规内容'
+           },
+           {
+            role:'user',
+            content:prompt
           }
-        ],
-        max_tokens: 500,
-        temperature: 0.1
+          ],
+          stream:false,
+          max_tokens:512,
+          temperature:0.7,
+          top_p:0.7,
+          top_k:50
       });
-
+      this.logger.log(`AI服务调用成功，开始解析响应`);
       const result = this.parseAIResponse(response);
+      this.logger.log(`AI审核解析完成: ${JSON.stringify(result)}`);
       return result;
     } catch (error) {
-      this.logger.warn(`AI审核失败，使用默认规则: ${error.message}`);
-      // AI审核失败时，返回中等分数
-      return {
-        score: 70,
-        reason: 'AI审核服务不可用，使用基础规则审核',
-        suggestions: ['建议手动审核']
-      };
+      this.logger.error(`AI审核服务调用失败: ${error.message}`);
+      this.logger.error(`完整错误信息: ${error.stack}`);
+      // AI接口挂了，抛出错误让上层处理
+      throw new Error(`AI审核服务不可用: ${error.message}`);
     }
   }
 
@@ -137,7 +130,7 @@ export class AutoReviewUtils extends AiManager {
    */
   private buildReviewPrompt(productData: ProductReviewData): string {
     return `
-      请审核以下保险产品信息：
+      请审核以下产品信息：
 
       产品名称：${productData.productName}
       产品描述：${productData.describe}
@@ -149,7 +142,7 @@ export class AutoReviewUtils extends AiManager {
       3. 描述完整性（信息是否充分）
       4. 语言规范性（是否使用规范用语）
 
-      请以JSON格式返回审核结果：
+      请直接返回JSON格式的审核结果，不要包含任何其他文本或说明：
       {
         "score": 分数(0-100),
         "approved": 是否通过(true/false),
@@ -164,13 +157,36 @@ export class AutoReviewUtils extends AiManager {
    */
   private parseAIResponse(response: any): { score: number; reason: string; suggestions: string[] } {
     try {
-      const content = response.choices?.[0]?.message?.content;
+      this.logger.log(`开始解析AI响应: ${JSON.stringify(response)}`);
+      
+      const content = get(response, 'choices.0.message.content')
+      this.logger.log(`提取的content: ${content}`);
+      
       if (!content) {
         throw new Error('AI响应格式错误');
       }
 
+      // 尝试提取JSON部分
+      let jsonContent = content;
+      
+      // 如果内容包含 ```json 和 ``` 标记，提取其中的JSON
+      const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/);
+      if (jsonMatch) {
+        jsonContent = jsonMatch[1].trim();
+        this.logger.log(`提取的JSON内容: ${jsonContent}`);
+      } else {
+        // 尝试直接查找JSON对象
+        const jsonObjectMatch = content.match(/\{[\s\S]*\}/);
+        if (jsonObjectMatch) {
+          jsonContent = jsonObjectMatch[0];
+          this.logger.log(`提取的JSON对象: ${jsonContent}`);
+        }
+      }
+
       // 尝试解析JSON
-      const parsed = JSON.parse(content);
+      this.logger.log(`尝试解析JSON: ${jsonContent}`);
+      const parsed = JSON.parse(jsonContent);
+      this.logger.log(`AI审核结果: ${JSON.stringify(parsed)}`);
       
       return {
         score: Math.max(0, Math.min(100, parsed.score || 70)),
@@ -179,6 +195,7 @@ export class AutoReviewUtils extends AiManager {
       };
     } catch (error) {
       this.logger.warn(`解析AI响应失败: ${error.message}`);
+      this.logger.warn(`完整错误信息: ${error.stack}`);
       return {
         score: 70,
         reason: '无法解析AI审核结果，使用默认评分',
@@ -194,8 +211,8 @@ export class AutoReviewUtils extends AiManager {
     basicCheck: { score: number; reason: string },
     aiReview: { score: number; reason: string; suggestions: string[] }
   ): ReviewResult {
-    // 基础检查占40%，AI审核占60%
-    const finalScore = Math.round(basicCheck.score * 0.4 + aiReview.score * 0.6);
+    // 基础检查占30%，AI审核占70% - AI审核权重更高
+    const finalScore = Math.round(basicCheck.score * 0.3 + aiReview.score * 0.7);
     
     // 确定风险等级
     let riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
@@ -207,14 +224,14 @@ export class AutoReviewUtils extends AiManager {
       riskLevel = 'HIGH';
     }
 
-    // 确定是否通过（分数>=60自动通过，低于60需要人工审核，<60拒绝）
-    const approved = finalScore >= 60;
+    // 确定是否通过 - 只有AI审核通过且总分>=70才自动通过
+    const approved = aiReview.score >= 70 && finalScore >= 70;
     
     let reason = '';
     if (approved) {
       reason = '自动审核通过';
-    } else if (finalScore < 60) {
-      reason = '需要人工审核';
+    } else if (finalScore >= 60) {
+      reason = `需要人工审核: ${aiReview.reason}`;
     } else {
       reason = `自动审核不通过: ${aiReview.reason}`;
     }
@@ -286,7 +303,7 @@ export class AutoReviewUtils extends AiManager {
     } else if (reviewResult.score >= 60) {
       return ProductStatus.UNDER_REVIEW; // 需要人工审核
     } else {
-      return ProductStatus.REJECTED;
+      return ProductStatus.REJECTED; // AI审核不通过，直接拒绝
     }
   }
 } 

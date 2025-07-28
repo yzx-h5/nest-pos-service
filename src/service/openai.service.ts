@@ -13,7 +13,7 @@ export class OpenaiService  extends AiManager  {
   }
   async completions(body: any, request: Request): Promise<any> {
     try {
-      const result =  await this.completions('/completions', body);
+      const result =  await super.completions('/completions', body);
       return result;
     } catch (error) {
       return error;

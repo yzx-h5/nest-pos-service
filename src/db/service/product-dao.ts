@@ -64,11 +64,6 @@ export class ProductDAO {
     const { pid, role, ...updateData } = body;
     let records;
     const session = await this.productModel.startSession();
-
-    // 如果不是管理员，则移除敏感字段，防止普通用户修改产品状态等关键信息
-    if (role !== 'admin') {
-      throw new RegistrationError('Only administrators can update product status');
-    }
     if(get(updateData, 'isPublic') === true ){
       updateData.status = ProductStatus.UNDER_REVIEW;
     } else {

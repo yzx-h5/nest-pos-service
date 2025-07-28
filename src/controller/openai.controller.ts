@@ -10,12 +10,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
-import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse } from '@nestjs/swagger';
+import { ApiOperation, ApiTags, ApiHeader, ApiCreatedResponse, ApiBody } from '@nestjs/swagger';
 
 import { Action } from '@/domain';
 import { OpenaiService } from '@/service/openai.service';
 import { throwControllerExceptions } from '@/utils/common';
-import { MessageStructure } from '@/joi-validation/model';
+import { MessageStructure, OpenAIChatRequest } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
@@ -33,7 +33,31 @@ export class OpenaiController {
   constructor(private readonly openaiService: OpenaiService) {}
 
   @Post('completions')
-  @ApiOperation({ summary: '请求对话' })
+  @ApiOperation({ 
+    summary: '请求对话',
+    description: '向AI模型发送对话请求，返回JSON格式响应'
+  })
+  @ApiBody({
+    type: MessageStructure,
+    description: '对话请求参数',
+    examples: {
+      example1: {
+        summary: '基础对话请求',
+        value: {
+          messages: [
+            {
+              role: 'user',
+              content: '你是什么模型？'
+            }
+          ],
+          max_tokens: 512,
+          temperature: 0.7,
+          top_p: 0.7,
+          top_k: 50
+        }
+      }
+    }
+  })
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseGuards(JwtAuthGuard)
   @UseGuards(PoliciesGuard)
@@ -41,7 +65,7 @@ export class OpenaiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(MessageStructure.schema))
-  completions(@Body() body: any, @Req() request: Request) {
+  completions(@Body() body: OpenAIChatRequest, @Req() request: Request) {
     const observable = from(this.openaiService.completions(body, request));
     return throwControllerExceptions(observable);
   }

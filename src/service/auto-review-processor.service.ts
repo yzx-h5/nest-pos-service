@@ -107,13 +107,13 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     
     this.logger.log(`开始审核产品: ${productData.pid}`);
 
-    // 执行自动审核
-    const reviewResult: ReviewResult = await this.autoReviewUtils.reviewProduct(productData);
-
-    // 根据审核结果更新产品状态
-    const newStatus = this.autoReviewUtils.getProductStatusFromReview(reviewResult);
-    
     try {
+      // 执行自动审核
+      const reviewResult: ReviewResult = await this.autoReviewUtils.reviewProduct(productData);
+
+      // 根据审核结果更新产品状态
+      const newStatus = this.autoReviewUtils.getProductStatusFromReview(reviewResult);
+      
       // 更新产品状态
       const updateData: any = {
         pid: productData.pid,
@@ -121,9 +121,12 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         role: 'admin' // 系统自动审核使用管理员权限
       };
 
-      // 如果审核不通过，添加审核备注
-      if (!reviewResult.approved) {
+      // 如果审核不通过或需要人工审核，添加审核备注
+      if (!reviewResult.approved || newStatus === ProductStatus.UNDER_REVIEW) {
         updateData.reviewNote = reviewResult.reason;
+        if (reviewResult.suggestions && reviewResult.suggestions.length > 0) {
+          updateData.reviewNote += `\n改进建议: ${reviewResult.suggestions.join('; ')}`;
+        }
       } else {
         // 如果审核通过，清空之前的审核备注
         updateData.reviewNote = null;
@@ -141,13 +144,30 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         riskLevel: reviewResult.riskLevel
       });
 
-      // 如果需要人工审核，可以发送通知
-      if (newStatus === ProductStatus.UNDER_REVIEW && reviewResult.score < 80) {
+      // 如果需要人工审核，发送通知
+      if (newStatus === ProductStatus.UNDER_REVIEW) {
         await this.notifyManualReview(productData, reviewResult);
       }
 
     } catch (error) {
-      this.logger.error(`更新产品状态失败: ${productData.pid}`, error);
+      this.logger.error(`产品审核失败: ${productData.pid}`, error);
+      
+      // AI接口挂了，设置产品状态为需要人工审核
+      const updateData: any = {
+        pid: productData.pid,
+        status: ProductStatus.UNDER_REVIEW,
+        reviewNote: `AI审核服务暂时不可用，需要人工审核。错误信息: ${error.message}`,
+        role: 'admin'
+      };
+      
+      try {
+        await this.productDAO.updateProductStatus(updateData);
+        this.logger.log(`产品 ${productData.pid} 已设置为需要人工审核（AI服务不可用）`);
+      } catch (updateError) {
+        this.logger.error(`更新产品状态失败: ${productData.pid}`, updateError);
+        throw updateError;
+      }
+      
       throw error;
     }
   }
