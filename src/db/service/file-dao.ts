@@ -81,19 +81,10 @@ export class FileDAO {
       return null;
     }
 
-    if (records.state === DocumentState.APPROVED) {
-      return records;
-    }
-
-    return {
-      name: 'default.png',
-      type: 'image/png',
-      size: '502',
-      data: Buffer.alloc(0),
-      state: DocumentState.PENDING,
-      docId: records.docId,
-      createdTime: records.createdTime,
-    } as any;
+    // if (records.state === DocumentState.APPROVED) {
+    //   return records;
+    // }
+    return records;
   }
 
   async deleteByDocId (docId: string): Promise<any> {
@@ -207,6 +198,10 @@ export class FileDAO {
 
   // 批量删除文件
   async batchDeleteByDocIds(docIds: string[]): Promise<any> {
+    if (!docIds || docIds.length === 0) {
+      throw new RegistrationError('No docIds provided for deletion');
+    }
+
     const session = await this.fileModel.startSession();
     
     let result;
@@ -220,6 +215,10 @@ export class FileDAO {
       '',
       this.fileModel,
     );
+
+    if (result.deletedCount === 0) {
+      throw new RegistrationError('No documents were deleted');
+    }
     
     return result;
   }
