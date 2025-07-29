@@ -126,14 +126,46 @@ export class AutoReviewUtils extends AiManager {
   }
 
   /**
+   * 移除文本中的base64数据
+   */
+  private removeBase64Data(text: string): string {
+    if (!text) return text;
+    
+    // 移除 data URL 格式的 base64 (如: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...)
+    let cleanedText = text.replace(/data:[^;]+;base64,[A-Za-z0-9+/=]+/g, '[图片]');
+    
+    // 移除独立的长串 base64 字符串 (长度超过100且主要由base64字符组成)
+    cleanedText = cleanedText.replace(/\b[A-Za-z0-9+/]{100,}={0,2}\b/g, '[数据]');
+    
+    // 移除包含大量base64字符的行 (超过80%是base64字符且长度>50)
+    const lines = cleanedText.split('\n');
+    const filteredLines = lines.filter(line => {
+      if (line.length <= 50) return true;
+      const base64Chars = (line.match(/[A-Za-z0-9+/=]/g) || []).length;
+      const ratio = base64Chars / line.length;
+      return ratio < 0.8; // 如果base64字符占比小于80%，保留这一行
+    });
+    
+    cleanedText = filteredLines.join('\n');
+    
+    // 清理多余的空行
+    cleanedText = cleanedText.replace(/\n\s*\n\s*\n/g, '\n\n');
+    
+    return cleanedText.trim();
+  }
+
+  /**
    * 构建AI审核提示词
    */
   private buildReviewPrompt(productData: ProductReviewData): string {
+    // 清理产品描述中的base64数据
+    const cleanedDescribe = this.removeBase64Data(productData.describe);
+    
     return `
       请审核以下产品信息：
 
       产品名称：${productData.productName}
-      产品描述：${productData.describe}
+      产品描述：${cleanedDescribe}
       是否公开：${productData.isPublic ? '是' : '否'}
 
       请从以下几个方面进行评估：
