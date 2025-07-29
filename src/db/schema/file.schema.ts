@@ -1,20 +1,28 @@
 import { Schema, model, Document } from 'mongoose';
 
 const DOCUMENT_NAME = 'Document';
+
+export enum DocumentState {
+  PENDING = 'PENDING',  // 审核中
+  REJECTED = 'REJECTED', // 已拒绝
+  APPROVED = 'APPROVED'  // 已通过
+}
+
 export interface DocumentModel extends Document {
-  docId: string;
+  docId?: string;
   uid?: Schema.Types.ObjectId;
   name: string;
   type: string;
   size: string;
   data: Buffer;
   lastModified: string;
-  arrayBuffer: string;
+  arrayBuffer?: string;
   webkitRelativePath: string;
   slice: string;
   stream: string;
   text: string;
   file: Buffer;
+  state: DocumentState;
   createdUser: string;
   createdTime: Date;
   updateTime: Date;
@@ -66,6 +74,12 @@ export const DocumentSchema = new Schema<DocumentModel>(
     },
     file: {
       type: Buffer,
+    },
+    state: {
+      type: String,
+      enum: Object.values(DocumentState),
+      default: DocumentState.PENDING,  // 默认为审核中
+      required: true,
     },
     createdUser: {
       type: String,

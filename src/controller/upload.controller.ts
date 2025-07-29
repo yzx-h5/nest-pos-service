@@ -1,4 +1,4 @@
-import { from, Observable} from 'rxjs';
+import { from, Observable } from 'rxjs';
 import { Response } from 'express';
 import { File } from 'multer';
 import {
@@ -26,9 +26,11 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { throwControllerExceptions } from '@/utils/common';
 import { UploadModel, DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
+import { TokenAuthGuard } from '@/guard/token-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { Policy } from '@/decorator/policy.decorator';
 
 @ApiTags('操作文件集合')
 @ApiHeader({
@@ -38,7 +40,7 @@ import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
 })
 @Controller('file')
 export class UploadController {
-  constructor(private readonly uploadService: UploadService) {}
+  constructor(private readonly uploadService: UploadService) { }
 
   @Post('uploadDocument')
   @ApiOperation({ summary: '上传文件' })
@@ -62,7 +64,7 @@ export class UploadController {
       },
     },
   })
- upload(@UploadedFile() file: File, @Req() request: Request): Promise<Observable<any>> {
+  upload(@UploadedFile() file: File, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.uploadService.create(file, request));
     return throwControllerExceptions(observable);
   }
@@ -93,6 +95,19 @@ export class UploadController {
   download(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.uploadService.get(body, request));
     return throwControllerExceptions(observable, res, 'attachment');
+  }
+
+  @Get('getByToken')
+  @ApiOperation({ summary: '通过Token获取文件' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @Policy('1q2w3e4r5t6y7u8i9o0p1')
+  @UseGuards(TokenAuthGuard)
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(DocIdModel.schema))
+  getByToken(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.uploadService.getByToken(body, request));
+    return throwControllerExceptions(observable, res, 'inline');
   }
 
   @Delete('delete')
@@ -131,7 +146,7 @@ export class UploadController {
       },
     },
   })
- ossUpload(@UploadedFile() file: File): Promise<Observable<any>> {
+  ossUpload(@UploadedFile() file: File): Promise<Observable<any>> {
     const observable = from(this.uploadService.ossUpload(file));
     return throwControllerExceptions(observable);
   }

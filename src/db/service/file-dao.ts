@@ -2,7 +2,7 @@ import { get } from 'lodash';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 
-import { DocumentModel } from '@/db/schema/file.schema';
+import { DocumentModel, DocumentState } from '@/db/schema/file.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
@@ -46,7 +46,7 @@ export class FileDAO {
     return records;
   }
 
-  async getByDocId (docId: string): Promise<DocumentModel> {
+  async getByToken (docId: string): Promise<DocumentModel> {
     const session = await this.fileModel.startSession();
 
     let records;
@@ -61,6 +61,39 @@ export class FileDAO {
       this.fileModel,
     );
     return records;
+  }
+
+  async getByDocId (docId: string): Promise<DocumentModel | null> {
+    const session = await this.fileModel.startSession();
+
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.fileModel
+          .findOne({ docId })
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+    if (!records) {
+      return null;
+    }
+
+    if (records.state === DocumentState.APPROVED) {
+      return records;
+    }
+
+    return {
+      name: 'default.png',
+      type: 'image/png',
+      size: '502',
+      data: Buffer.alloc(0),
+      state: DocumentState.PENDING,
+      docId: records.docId,
+      createdTime: records.createdTime,
+    } as any;
   }
 
   async deleteByDocId (docId: string): Promise<any> {

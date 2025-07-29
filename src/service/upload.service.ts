@@ -42,6 +42,16 @@ export class UploadService extends OssManager {
     }
   }
 
+  async getByToken(body: DocIdModel, request: Request): Promise<any> {
+    try {
+      const { docId } = body;
+      const result = await this.fileDAO.getByToken(docId);
+      return result;
+    } catch (error) {
+      return error;
+    }
+  }
+
   async get(body: DocIdModel, request: Request): Promise<any> {
     try {
       const { docId } = body;
