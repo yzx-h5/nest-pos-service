@@ -7,7 +7,7 @@ export class UpdateProductStatusModel {
     status: Joi.string().valid(...Object.values(ProductStatus)).optional().description('产品状态'),
     onlineTime: Joi.string().optional().description('上线时间'),
     endTime: Joi.string().optional().description('结束时间'),
-    reviewNote: Joi.string().optional().description('审核备注'),
+    reviewNote: Joi.string().allow('').optional().description('审核备注'),
   }).min(2); // 至少需要pid和一个要更新的字段
 
   constructor(
