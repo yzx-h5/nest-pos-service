@@ -18,9 +18,19 @@ const createInstance = (baseURL: string): AxiosInstance => {
     },
     (error) => {
       if (error.response) {
-        logger.warn('Error Response:', error.response);
+        logger.warn('Error Response:', {
+          status: error.response.status,
+          statusText: error.response.statusText,
+          data: error.response.data,
+          url: error.response.config?.url,
+          method: error.response.config?.method
+        });
       } else if (error.request) {
-        logger.warn('Error Request:', error.request);
+        logger.warn('Error Request:', {
+          method: error.request.method,
+          url: error.request.url || error.request.path,
+          timeout: error.code === 'ECONNABORTED'
+        });
       } else {
         logger.warn('Error Message:', error.message);
       }

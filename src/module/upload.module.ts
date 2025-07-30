@@ -8,10 +8,12 @@ import { DocumentSchema } from '@/db/schema/file.schema';
 import { RedisService } from '@/service/redis.service';
 import { FileDAO } from '@/db/service/file-dao';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
+import { AutoReviewModule } from './auto-review.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: 'Document', schema: DocumentSchema }]),
+    AutoReviewModule,
   ],
   controllers: [UploadController],
   providers: [ApolloConfigService, UploadService, RedisService, CaslAbilityFactory, FileDAO],

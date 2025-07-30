@@ -7,12 +7,15 @@ import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
 import { DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validation/model';
 import { OssManager } from '@/manager/oss-manager';
+import { AutoReviewProcessorService } from '@/service/auto-review-processor.service';
+import { FileReviewData } from '@/utils/file-review.utils';
 
 @Injectable()
 export class UploadService extends OssManager {
   constructor(
     private readonly configService: ApolloConfigService,
-    private readonly fileDAO: FileDAO
+    private readonly fileDAO: FileDAO,
+    private readonly autoReviewProcessor: AutoReviewProcessorService
   ) {
     super(configService);
   }
@@ -21,6 +24,24 @@ export class UploadService extends OssManager {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.fileDAO.create({...file, uid});
+      
+      // 文件创建成功后，添加到AI审核队列
+      if (result && result.docId) {
+        const fileReviewData: FileReviewData = {
+          docId: result.docId,
+          uid: uid.toString(),
+          fileName: result.name
+        };
+        
+        try {
+          await this.autoReviewProcessor.addFileReviewJob(fileReviewData);
+          console.log(`文件 ${result.docId} 已添加到审核队列`);
+        } catch (queueError) {
+          console.error(`添加文件到审核队列失败: ${result.docId}`, queueError);
+          // 队列添加失败不影响文件创建成功的返回
+        }
+      }
+      
       return result;
     } catch (error) {
       return error;

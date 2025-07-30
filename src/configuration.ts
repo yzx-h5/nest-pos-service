@@ -33,6 +33,8 @@ const schema = Joi.object({
   apiTimeout: Joi.number(),
   aiServicePath: Joi.string(),
   aiToken: Joi.string(),
+  aiImageReviewerPath: Joi.string(),
+  aiImageReviewerToken: Joi.string(),
   corsUrl: Joi.string(),
   codeTimeout: Joi.number(),
   cacheKey: Joi.string(),

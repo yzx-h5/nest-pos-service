@@ -60,6 +60,9 @@ export class FileDAO {
       '',
       this.fileModel,
     );
+    if (!records) {
+      throw new RegistrationError(`File not found: ${docId}`);
+    }
     return records;
   }
 
@@ -78,13 +81,16 @@ export class FileDAO {
       this.fileModel,
     );
     if (!records) {
-      return null;
+      throw new RegistrationError(`File not found: ${docId}`);
     }
 
-    // if (records.state === DocumentState.APPROVED) {
-    //   return records;
-    // }
-    return records;
+    if (records.state === DocumentState.APPROVED) {
+      return records;
+    }
+    if (records.state === DocumentState.REJECTED) {
+      throw new RegistrationError(`Image rejected due to policy violation: ${docId}`);
+    }
+    return null;
   }
 
   async deleteByDocId (docId: string): Promise<any> {
@@ -257,5 +263,42 @@ export class FileDAO {
       const notFoundDocIds = docIds.filter(docId => !foundDocIds.includes(docId));
       throw new RegistrationError(`Files not found: ${notFoundDocIds.join(', ')}`);
     }
+  }
+
+  // 更新文件状态
+  async updateFileState(docId: string, state: DocumentState, reviewNote?: string): Promise<DocumentModel> {
+    const session = await this.fileModel.startSession();
+    
+    let records;
+    await execDAOCommand(
+      async () => {
+        const updateData: any = { 
+          state,
+          updateTime: new Date()
+        };
+        
+        // 如果有审核备注，添加到更新数据中
+        if (reviewNote !== undefined) {
+          updateData.reviewNote = reviewNote;
+        }
+        
+        records = await this.fileModel
+          .findOneAndUpdate(
+            { docId },
+            { $set: updateData },
+            { new: true }
+          )
+          .session(session)
+          .exec();
+      },
+      '',
+      this.fileModel,
+    );
+
+    if (!records) {
+      throw new RegistrationError(`File not found: ${docId}`);
+    }
+
+    return records;
   }
 }

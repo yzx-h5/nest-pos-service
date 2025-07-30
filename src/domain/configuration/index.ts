@@ -30,6 +30,16 @@ export interface IConfiguration {
   aiToken: string;
 
   /**
+   * AI 图像审核请求地址
+   */
+  aiImageReviewerPath: string;
+
+  /**
+   * AI 图像审核请求令牌
+   */
+  aiImageReviewerToken: string;
+
+  /**
    * cors Url
    */
   corsUrl: string;

@@ -23,6 +23,7 @@ export interface DocumentModel extends Document {
   text: string;
   file: Buffer;
   state: DocumentState;
+  reviewNote?: string;
   createdUser: string;
   createdTime: Date;
   updateTime: Date;
@@ -80,6 +81,10 @@ export const DocumentSchema = new Schema<DocumentModel>(
       enum: Object.values(DocumentState),
       default: DocumentState.PENDING,  // 默认为审核中
       required: true,
+    },
+    reviewNote: {
+      type: String,
+      default: null,
     },
     createdUser: {
       type: String,

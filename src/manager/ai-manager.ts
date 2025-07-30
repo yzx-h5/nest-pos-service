@@ -14,4 +14,12 @@ export class AiManager {
     });
     return res;
   }
+
+  public async moderations<T> (url: string, data?: any): Promise<T> {
+    const config = await this.config.getApolloConfig();
+    const res = await post<T>(config.aiImageReviewerPath, url, data, {
+      'authorization': `Bearer ${config.aiImageReviewerToken}`,
+    });
+    return res;
+  }
 }

@@ -1,21 +1,28 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject, forwardRef } from '@nestjs/common';
 import { QueueManager, QueueJob } from '@/utils/queue-manager';
 import { AutoReviewUtils, ProductReviewData, ReviewResult } from '@/utils/auto-review.utils';
+import { FileReviewUtils, FileReviewData, FileReviewResult } from '@/utils/file-review.utils';
 import { ProductDAO } from '@/db/service/product-dao';
+import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
+import { DocumentState } from '@/db/schema/file.schema';
 
 @Injectable()
 export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AutoReviewProcessorService.name);
-  private readonly queueName = 'product-review';
+  private readonly productQueueName = 'product-review';
+  private readonly fileQueueName = 'file-review';
   private processingInterval?: NodeJS.Timeout;
   private isProcessing = false;
 
   constructor(
     private readonly queueManager: QueueManager,
     private readonly autoReviewUtils: AutoReviewUtils,
+    private readonly fileReviewUtils: FileReviewUtils,
     @Inject(forwardRef(() => ProductDAO))
     private readonly productDAO: ProductDAO,
+    @Inject(forwardRef(() => FileDAO))
+    private readonly fileDAO: FileDAO,
   ) {}
 
   async onModuleInit() {
@@ -59,13 +66,22 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     this.isProcessing = true;
 
     try {
+      // 处理产品审核队列
       while (true) {
-        const job = await this.queueManager.getNextJob(this.queueName);
+        const job = await this.queueManager.getNextJob(this.productQueueName);
         if (!job) {
           break; // 没有待处理的任务
         }
+        await this.processJob(job, this.productQueueName);
+      }
 
-        await this.processJob(job);
+      // 处理文件审核队列
+      while (true) {
+        const job = await this.queueManager.getNextJob(this.fileQueueName);
+        if (!job) {
+          break; // 没有待处理的任务
+        }
+        await this.processJob(job, this.fileQueueName);
       }
     } catch (error) {
       this.logger.error('处理队列时发生错误', error);
@@ -77,7 +93,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
   /**
    * 处理单个任务
    */
-  private async processJob(job: QueueJob): Promise<void> {
+  private async processJob(job: QueueJob, queueName: string): Promise<void> {
     this.logger.log(`开始处理任务: ${job.id}, 类型: ${job.type}`);
 
     try {
@@ -85,17 +101,26 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         case 'product-review':
           await this.processProductReview(job);
           break;
+        case 'file-review':
+          await this.processFileReview(job);
+          break;
         default:
           this.logger.warn(`未知的任务类型: ${job.type}`);
-          await this.queueManager.failJob(this.queueName, job.id, '未知的任务类型');
+          await this.queueManager.failJob(queueName, job.id, '未知的任务类型');
           return;
       }
 
-      await this.queueManager.completeJob(this.queueName, job.id);
+      await this.queueManager.completeJob(queueName, job.id);
       this.logger.log(`任务处理完成: ${job.id}`);
     } catch (error) {
-      this.logger.error(`任务处理失败: ${job.id}`, error);
-      await this.queueManager.failJob(this.queueName, job.id, error.message);
+      // 安全的错误日志记录，避免循环引用
+      const errorInfo = {
+        message: error.message,
+        name: error.name,
+        status: error.response?.status
+      };
+      this.logger.error(`任务处理失败: ${job.id}`, errorInfo);
+      await this.queueManager.failJob(queueName, job.id, error.message);
     }
   }
 
@@ -173,6 +198,76 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
   }
 
   /**
+   * 处理文件审核任务
+   */
+  private async processFileReview(job: QueueJob): Promise<void> {
+    const fileData: FileReviewData = job.data;
+    
+    this.logger.log(`开始审核文件: ${fileData.docId}`);
+
+    try {
+      // 执行AI文件审核
+      const reviewResult: FileReviewResult = await this.fileReviewUtils.reviewFile(fileData);
+
+      // 根据审核结果更新文件状态
+      const newState = this.fileReviewUtils.getFileStateFromReview(reviewResult);
+      
+      // 准备审核备注
+      let reviewNote = reviewResult.reason;
+      if (!reviewResult.approved) {
+        reviewNote += ` (风险等级: ${reviewResult.riskLevel})`;
+        // 添加详细的分类得分信息
+        const scores = Object.entries(reviewResult.categoryScores)
+          .filter(([key, score]) => score > 0.1 && key !== 'neutral')
+          .map(([key, score]) => `${key}: ${(score * 100).toFixed(1)}%`)
+          .join(', ');
+        if (scores) {
+          reviewNote += `\n分类得分: ${scores}`;
+        }
+      }
+
+      // 更新文件状态
+      await this.fileDAO.updateFileState(fileData.docId, newState, reviewNote);
+
+      // 记录审核结果
+      this.logger.log(`文件 ${fileData.docId} 审核完成`, {
+        docId: fileData.docId,
+        approved: reviewResult.approved,
+        flagged: reviewResult.flagged,
+        state: newState,
+        reason: reviewResult.reason,
+        riskLevel: reviewResult.riskLevel
+      });
+
+    } catch (error) {
+      // 安全的错误日志记录，避免循环引用
+      const errorInfo = {
+        message: error.message,
+        status: error.response?.status,
+        statusText: error.response?.statusText
+      };
+      this.logger.error(`文件审核失败: ${fileData.docId}`, errorInfo);
+      
+      // AI接口挂了，保持状态为PENDING，等待人工处理
+      const reviewNote = `AI审核服务暂时不可用，需要人工审核。错误信息: ${error.message}`;
+      
+      try {
+        await this.fileDAO.updateFileState(fileData.docId, DocumentState.PENDING, reviewNote);
+        this.logger.log(`文件 ${fileData.docId} 已标记为需要人工审核（AI服务不可用）`);
+      } catch (updateError) {
+        const updateErrorInfo = {
+          message: updateError.message,
+          name: updateError.name
+        };
+        this.logger.error(`更新文件状态失败: ${fileData.docId}`, updateErrorInfo);
+        throw updateError;
+      }
+      
+      throw error;
+    }
+  }
+
+  /**
    * 发送人工审核通知
    */
   private async notifyManualReview(productData: ProductReviewData, reviewResult: ReviewResult): Promise<void> {
@@ -194,7 +289,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    */
   async addProductReviewJob(productData: ProductReviewData, priority: number = 0): Promise<string> {
     return await this.queueManager.addJob(
-      this.queueName,
+      this.productQueueName,
       'product-review',
       productData,
       {
@@ -205,13 +300,55 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
   }
 
   /**
-   * 获取队列统计信息
+   * 添加文件审核任务到队列
    */
-  async getQueueStats() {
-    const stats = await this.queueManager.getQueueStats(this.queueName);
+  async addFileReviewJob(fileData: FileReviewData, priority: number = 0): Promise<string> {
+    return await this.queueManager.addJob(
+      this.fileQueueName,
+      'file-review',
+      fileData,
+      {
+        priority,
+        maxAttempts: 3,
+      }
+    );
+  }
+
+  /**
+   * 获取产品队列统计信息
+   */
+  async getProductQueueStats() {
+    const stats = await this.queueManager.getQueueStats(this.productQueueName);
     return {
       ...stats,
-      queueName: this.queueName,
+      queueName: this.productQueueName,
+      isProcessing: this.isProcessing,
+    };
+  }
+
+  /**
+   * 获取文件队列统计信息
+   */
+  async getFileQueueStats() {
+    const stats = await this.queueManager.getQueueStats(this.fileQueueName);
+    return {
+      ...stats,
+      queueName: this.fileQueueName,
+      isProcessing: this.isProcessing,
+    };
+  }
+
+  /**
+   * 获取所有队列统计信息
+   */
+  async getAllQueueStats() {
+    const [productStats, fileStats] = await Promise.all([
+      this.getProductQueueStats(),
+      this.getFileQueueStats()
+    ]);
+    return {
+      productQueue: productStats,
+      fileQueue: fileStats,
       isProcessing: this.isProcessing,
     };
   }
@@ -220,7 +357,10 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 清理旧任务
    */
   async cleanOldJobs(): Promise<void> {
-    await this.queueManager.cleanOldJobs(this.queueName, 500);
+    await Promise.all([
+      this.queueManager.cleanOldJobs(this.productQueueName, 500),
+      this.queueManager.cleanOldJobs(this.fileQueueName, 500)
+    ]);
   }
 
   /**
