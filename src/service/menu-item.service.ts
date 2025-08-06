@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { get } from 'lodash';
 import { Request } from 'express';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
-import { MenuItemModel } from '@/db/schema/menu-item.schema';
 
 @Injectable()
 export class MenuItemService {
@@ -31,7 +30,6 @@ export class MenuItemService {
 
   async findOne(data: any, request: Request): Promise<any> {
     try {
-      const { _id: userId } = get(request, 'user');
       const { id } = data;
       
       this.logger.log(`查询菜单项: ${id}`);

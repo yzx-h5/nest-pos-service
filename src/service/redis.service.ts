@@ -2,33 +2,7 @@ import Redis, { RedisOptions } from 'ioredis';
 import { Logger, Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 
 import { configuration } from '@/configuration';
-
-export interface RedisConnectionStats {
-  status: string;
-  usedConnections: number;
-  totalConnections: number;
-  idleConnections: number;
-  maxConnections: number;
-  minConnections: number;
-  connectionsCreated: number;
-  connectionsDestroyed: number;
-  commandsProcessed: number;
-  failedCommands: number;
-  averageResponseTime: number;
-}
-
-export interface RedisPoolOptions {
-  maxPoolSize: number;
-  minPoolSize: number;
-  acquireTimeoutMillis: number;
-  idleTimeoutMillis: number;
-  evictionRunIntervalMillis: number;
-  numTestsPerEvictionRun: number;
-  softIdleTimeoutMillis: number;
-  testOnBorrow: boolean;
-  testOnReturn: boolean;
-  testWhileIdle: boolean;
-}
+import { RedisConnectionStats, RedisPoolOptions, RedisCacheItem } from '@/domain/redis';
 
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
@@ -36,7 +10,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly clients: Redis[] = [];
   private readonly availableClients: Redis[] = [];
   private readonly busyClients: Set<Redis> = new Set();
-  private memoryCache: Map<string, { value: any; expiry: number }> = new Map();
+  private memoryCache: Map<string, RedisCacheItem> = new Map();
   private readonly maxMemoryCacheSize = 1000;
   
   // 单例检查

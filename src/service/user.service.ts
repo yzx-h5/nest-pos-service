@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { RegistrationError } from '@/error/common.error';
 import { UserDAO } from '@/db/service/user-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
-import { CompetenceModel, QueryTableModel, UserModel, UserIdModel } from '@/joi-validation/model';
+import { QueryTableModel, UserModel, UserIdModel } from '@/joi-validation/model';
 
 @Injectable()
 export class UserService {

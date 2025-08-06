@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { QueueManager } from '@/utils/queue-manager';
 import { AutoReviewUtils } from '@/utils/auto-review.utils';
 import { FileReviewUtils } from '@/utils/file-review.utils';
-import { AutoReviewProcessorService } from '@/service/auto-review-processor.service';
+import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { RedisModule } from './redis.module';
 import { ApolloModule } from './apollo.module';
 import { ProductModule } from './product.module';

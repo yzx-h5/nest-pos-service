@@ -28,8 +28,8 @@ async function bootstrap () {
         statusCode: 429,
         message: configuration.rateLimitMessage
       },
-      standardHeaders: true,         // 返回限流信息在 `RateLimit-*` 头中
-      legacyHeaders: false,          // 禁用 `X-RateLimit-*` 头
+      standardHeaders: true,
+      legacyHeaders: false,
       skip: (req) => {
         // 跳过健康检查和静态资源
         return req.path === '/health' || req.path.startsWith('/static/');
@@ -105,7 +105,7 @@ async function bootstrap () {
         scheme: 'bearer',
         bearerFormat: 'JWT',
         name: 'JWT',
-        description: '输入JWT token',
+        description: 'JWT token',
         in: 'header',
       },
       'JWT-auth',

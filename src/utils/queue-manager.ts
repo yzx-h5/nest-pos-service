@@ -1,16 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '@/service/redis.service';
-
-export interface QueueJob {
-  id: string;
-  type: string;
-  data: any;
-  priority: number;
-  attempts: number;
-  maxAttempts: number;
-  createdAt: number;
-  processAfter?: number;
-}
+import { QueueJob } from '@/domain/queue';
 
 @Injectable()
 export class QueueManager {

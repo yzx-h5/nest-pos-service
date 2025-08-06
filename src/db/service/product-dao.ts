@@ -8,7 +8,7 @@ import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';
-import { AutoReviewProcessorService } from '@/service/auto-review-processor.service';
+import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { ProductReviewData } from '@/utils/auto-review.utils';
 export class ProductDAO {
   private readonly logger = new Logger(ProductDAO.name);

@@ -2,33 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { DocumentState } from '@/db/schema/file.schema';
-
-export interface FileReviewData {
-  docId: string;
-  uid: string;
-  fileName: string;
-}
-
-export interface FileReviewResult {
-  approved: boolean;
-  flagged: boolean;
-  reason: string;
-  categories: {
-    neutral: boolean;
-    drawings: boolean;
-    sexy: boolean;
-    hentai: boolean;
-    porn: boolean;
-  };
-  categoryScores: {
-    neutral: number;
-    drawings: number;
-    sexy: number;
-    hentai: number;
-    porn: number;
-  };
-  riskLevel: 'low' | 'medium' | 'high';
-}
+import { FileReviewData, FileReviewResult } from '@/domain/file-review';
 
 @Injectable()
 export class FileReviewUtils {

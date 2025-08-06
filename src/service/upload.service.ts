@@ -3,12 +3,11 @@ import { File } from 'multer';
 import { Injectable } from '@nestjs/common';
 
 import { ApolloConfigService } from '@/service/apollo.service';
-import { RegistrationError } from '@/error/common.error';
 import { FileDAO } from '@/db/service/file-dao';
 import { DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validation/model';
 import { OssManager } from '@/manager/oss-manager';
-import { AutoReviewProcessorService } from '@/service/auto-review-processor.service';
-import { FileReviewData } from '@/utils/file-review.utils';
+import { AutoReviewProcessorService } from '@/service/auto-review.service';
+import { FileReviewData } from '@/domain/file-review';
 
 @Injectable()
 export class UploadService extends OssManager {

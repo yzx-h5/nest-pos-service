@@ -1,7 +1,9 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject, forwardRef } from '@nestjs/common';
-import { QueueManager, QueueJob } from '@/utils/queue-manager';
+import { QueueManager } from '@/utils/queue-manager';
+import { QueueJob } from '@/domain/queue';
 import { AutoReviewUtils, ProductReviewData, ReviewResult } from '@/utils/auto-review.utils';
-import { FileReviewUtils, FileReviewData, FileReviewResult } from '@/utils/file-review.utils';
+import { FileReviewUtils } from '@/utils/file-review.utils';
+import { FileReviewData, FileReviewResult } from '@/domain/file-review';
 import { ProductDAO } from '@/db/service/product-dao';
 import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
