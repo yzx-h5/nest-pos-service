@@ -47,7 +47,7 @@ export class AuthController {
     required: true,
   })
   @UseGuards(TokenAuthGuard)
-  @Policy('emailAuthToken')
+  @Policy('jqeehdacckaojlopnb~~')
   @ApiCreatedResponse({ type: BaseApiResponse })
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)

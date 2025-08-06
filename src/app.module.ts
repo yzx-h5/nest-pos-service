@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { APP_PIPE } from '@nestjs/core';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { AuthModule } from './module/auth.module';
 import { CaslModule } from './module/casl.module';
 import { JwtAuthModule } from './module/jwt.module';
@@ -28,6 +29,8 @@ import { AutoReviewModule } from './module/auto-review.module';
 @Module({
   imports: [
     AuthModule,
+    AutoReviewModule,
+    ApiModule,
     CaslModule,
     JwtAuthModule,
     StatsModule,
@@ -58,15 +61,22 @@ import { AutoReviewModule } from './module/auto-review.module';
     }),
     OpenaiModule,
     ProductModule,
+    PrometheusModule.register({
+      defaultMetrics: {
+        enabled: true,
+      },
+      path: '/metrics',
+      defaultLabels: {
+        app: 'nest-pos-service',
+      },
+    }),
     RedisModule,
     UserModule,
     UploadModule,
-    ApiModule,
     RoleModule,
     UserRoleModule,
     HealthModule,
     MenuItemModule,
-    AutoReviewModule,
   ],
   providers: [
     {
