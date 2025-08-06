@@ -5,7 +5,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 
-import { APP_PIPE } from '@nestjs/core';
+import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core';
 import { PrometheusModule } from '@willsoto/nestjs-prometheus';
 import { AuthModule } from './module/auth.module';
 import { CaslModule } from './module/casl.module';
@@ -25,6 +25,8 @@ import { UserRoleModule } from './module/user-role.module';
 import { HealthModule } from './module/health.module';
 import { MenuItemModule } from './module/menu-item.module';
 import { AutoReviewModule } from './module/auto-review.module';
+import { MetricsModule } from './module/metrics.module';
+import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 
 @Module({
   imports: [
@@ -77,11 +79,16 @@ import { AutoReviewModule } from './module/auto-review.module';
     UserRoleModule,
     HealthModule,
     MenuItemModule,
+    MetricsModule,
   ],
   providers: [
     {
       provide: APP_PIPE,
       useClass: ValidationPipe,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: MetricsInterceptor,
     },
   ],
 })

@@ -2,6 +2,7 @@ import { Controller, Get, HttpCode } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RedisService } from '@/service/redis.service';
 import { ApolloConfigService } from '@/service/apollo.service';
+import { MetricsService } from '@/service/metrics.service';
 
 @ApiTags('健康检查')
 @Controller('health')
@@ -9,6 +10,7 @@ export class HealthController {
   constructor(
     private readonly redisService: RedisService,
     private readonly apolloConfigService: ApolloConfigService,
+    private readonly metricsService: MetricsService,
   ) {}
 
   @Get()
@@ -255,6 +257,26 @@ export class HealthController {
         error: error.message,
         timestamp: new Date().toISOString(),
       };
+    }
+  }
+
+  @Get('prometheus')
+  @HttpCode(200)
+  @ApiOperation({ summary: '获取Prometheus格式指标' })
+  async getPrometheusMetrics() {
+    try {
+      // 更新一下系统指标
+      this.metricsService.updateSystemMemoryMetrics();
+      
+      // 设置当前活跃用户数（这里可以从实际业务逻辑中获取）
+      // this.metricsService.setActiveUsers(100);
+      
+      // 获取Prometheus格式的指标
+      const metrics = await this.metricsService.getMetrics();
+      
+      return metrics;
+    } catch (error) {
+      return `# 获取指标失败: ${error.message}`;
     }
   }
 
