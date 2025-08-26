@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { get } from 'lodash';
 import { v4 as uuidv4 } from 'uuid';
 import { MenuItemModel } from '@/db/schema/menu-item.schema';
 
@@ -135,6 +134,7 @@ export class MenuItemDAO {
     // 先创建所有菜单项的映射
     menuItems.forEach(item => {
       menuMap.set(item.id, {
+        _id: item._id,
         id: item.id,
         title: item.title,
         path: item.path,
