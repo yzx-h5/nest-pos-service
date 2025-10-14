@@ -1,16 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { ApiModel } from '../../domain/api';
 
 const API_NAME = 'Api';
-export interface ApiModel extends Document {
-  id: string;
-  uid?: Schema.Types.ObjectId;
-  key: string;
-  value: string;
-  method: string;
-  status: string;
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const ApiSchema = new Schema<ApiModel>(
   {

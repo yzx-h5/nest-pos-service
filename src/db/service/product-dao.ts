@@ -9,7 +9,7 @@ import { RegistrationError } from '@/error/common.error';
 import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
-import { ProductReviewData } from '@/utils/auto-review.utils';
+import { ProductReviewData } from '@/domain/review';
 export class ProductDAO {
   private readonly logger = new Logger(ProductDAO.name);
   constructor(

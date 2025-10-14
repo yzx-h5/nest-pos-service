@@ -1,6 +1,6 @@
 import { ClientSession, Model } from 'mongoose';
 
-import { CollectModel } from '@/db/schema/collect.schema';
+import { CollectModel } from '@/domain/collect';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
 export class CollectDAO {

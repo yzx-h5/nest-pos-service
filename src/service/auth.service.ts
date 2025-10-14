@@ -372,9 +372,6 @@ export class AuthService extends EmailManager {
       
       // 只返回API权限，不混合路由权限
       const apiPermissions = userPermissions.apiPermissions || [];
-      
-      this.logger.debug(`用户 ${userId} API权限: [${apiPermissions.join(', ')}]`);
-      
       return apiPermissions;
     } catch (error) {
       this.logger.error(`获取用户 ${userId} 权限失败:`, error.message, error.stack);
@@ -384,8 +381,6 @@ export class AuthService extends EmailManager {
 
   private async getUserRouteTree(userId: string): Promise<any[]> {
     try {
-      this.logger.debug(`开始为用户 ${userId} 获取路由树`);
-      
       // 1. 获取用户所拥有的所有角色
       const userRoles = await this.userRoleDAO.getUserRoles(userId);
       
@@ -405,18 +400,9 @@ export class AuthService extends EmailManager {
       // 3. 获取系统所有激活的菜单
       const allMenus = await this.menuItemDAO.findAll();
       const activeMenus = allMenus.filter(menu => menu.isActive);
-      
-      this.logger.debug(`系统激活菜单数量: ${activeMenus.length}`);
-      
       // 4. 管理员直接返回全部菜单树
       if (isAdmin) {
-        this.logger.debug(`用户 ${userId} 是管理员，返回全部菜单树`);
-        
         const routeTree = this.buildRouteTree(activeMenus);
-        
-        this.logger.debug(`管理员用户 ${userId} 路由树构建完成，根节点数量: ${routeTree.length}`);
-        this.logger.debug(`管理员菜单树包含所有 ${activeMenus.length} 个激活菜单`);
-        
         return routeTree;
       }
       
@@ -434,41 +420,15 @@ export class AuthService extends EmailManager {
       });
       
       const routePermissions = Array.from(allRoutePermissions);
-      
-      this.logger.debug(`用户 ${userId} 拥有角色: [${roleNames.join(', ')}]`);
-      this.logger.debug(`用户 ${userId} 路由权限列表: [${routePermissions.join(', ')}]`);
-      
       if (routePermissions.length === 0) {
         this.logger.warn(`用户 ${userId} 的角色没有任何路由权限，返回空路由树`);
         return [];
       }
-      
-      this.logger.debug(`系统菜单路径列表: [${activeMenus.map(m => m.path).join(', ')}]`);
-      
       // 6. 根据路由权限筛选菜单
       const allowedMenus = this.filterMenusByPermissions(activeMenus, routePermissions, userId);
-      
-      this.logger.debug(`用户 ${userId} 有权限的菜单数量: ${allowedMenus.length}`);
-      
       // 7. 构建路由树
       const routeTree = this.buildRouteTree(allowedMenus);
-      
       this.logger.debug(`用户 ${userId} 路由树构建完成，根节点数量: ${routeTree.length}`);
-      
-      // 详细显示路由树结构
-      this.logger.debug(`用户路由树详细结构:`);
-      routeTree.forEach((root, index) => {
-        this.logger.debug(`  根菜单 ${index + 1}: ${root.title} (${root.path})`);
-        this.logger.debug(`    - children 数量: ${root.children ? root.children.length : 'undefined'}`);
-        if (root.children && root.children.length > 0) {
-          root.children.forEach((child, childIndex) => {
-            this.logger.debug(`      子菜单 ${childIndex + 1}: ${child.title} (${child.path})`);
-          });
-        } else {
-          this.logger.debug(`      没有子菜单`);
-        }
-      });
-      
       return routeTree;
     } catch (error) {
       this.logger.error(`获取用户 ${userId} 路由树失败:`, error.message, error.stack);
@@ -487,13 +447,6 @@ export class AuthService extends EmailManager {
     // 1. 精确匹配有权限的菜单
     const directlyAllowedMenus = menus.filter(menu => {
       const exactMatch = routePermissions.includes(menu.path);
-      
-      if (exactMatch) {
-        this.logger.debug(`菜单 ${menu.title} (${menu.path}): 精确匹配权限`);
-      } else {
-        this.logger.debug(`菜单 ${menu.title} (${menu.path}): 无对应权限，跳过`);
-      }
-      
       return exactMatch;
     });
     
@@ -523,9 +476,6 @@ export class AuthService extends EmailManager {
     const finalAllowedMenus = Array.from(allowedMenuIds)
       .map(id => menuMap.get(id))
       .filter(Boolean);
-    
-    this.logger.debug(`用户 ${userId} 最终菜单数量（包含必要的父菜单）: ${finalAllowedMenus.length}`);
-    
     return finalAllowedMenus;
   }
 
@@ -539,17 +489,13 @@ export class AuthService extends EmailManager {
       const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
       return hasValidLevel && hasValidOrder;
     });
-
-    // 添加调试信息
-    this.logger.debug(`开始构建路由树，总菜单数量: ${menuItems.length}, 过滤后数量: ${filteredMenuItems.length}`);
-    this.logger.debug(`菜单列表: ${JSON.stringify(filteredMenuItems.map(m => ({ id: m.id, title: m.title, path: m.path, parentId: m.parentId, level: m.level, order: m.order })))}`);
-
     // 第一步：创建菜单映射
     filteredMenuItems.forEach(item => {
       menuMap.set(item.id, {
         id: item.id,
         title: item.title,
         path: item.path,
+        componentPath: item.componentPath,
         icon: item.icon,
         parentId: item.parentId,
         level: item.level,
@@ -557,28 +503,20 @@ export class AuthService extends EmailManager {
         children: [],
       });
     });
-
-    this.logger.debug(`菜单映射创建完成，映射大小: ${menuMap.size}`);
-
     // 第二步：构建父子关系
     filteredMenuItems.forEach(item => {
       const menuItem = menuMap.get(item.id);
       if (!item.parentId) {
         rootMenus.push(menuItem);
-        this.logger.debug(`添加根菜单: ${item.title} (${item.path})`);
       } else {
         const parent = menuMap.get(item.parentId);
         if (parent) {
           parent.children.push(menuItem);
-          this.logger.debug(`添加子菜单: ${item.title} (${item.path}) 到父菜单: ${parent.title} (${parent.path})`);
         } else {
           this.logger.warn(`警告: 菜单 ${item.title} (${item.path}) 的父级 ${item.parentId} 不存在`);
         }
       }
     });
-
-    this.logger.debug(`父子关系构建完成，根节点数量: ${rootMenus.length}`);
-
     // 第三步：排序
     const sortMenus = (menus: any[]) => {
       menus.sort((a, b) => a.order - b.order);
@@ -590,16 +528,6 @@ export class AuthService extends EmailManager {
     };
 
     sortMenus(rootMenus);
-
-    // 添加最终结果的调试信息
-    this.logger.debug(`路由树构建完成，根节点数量: ${rootMenus.length}`);
-    rootMenus.forEach(root => {
-      this.logger.debug(`根菜单: ${root.title} (${root.path}), 子菜单数量: ${root.children.length}`);
-      root.children.forEach(child => {
-        this.logger.debug(`  - 子菜单: ${child.title} (${child.path})`);
-      });
-    });
-    
     return rootMenus;
   }
 }

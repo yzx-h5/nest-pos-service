@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
-import { UserRoleModel } from '@/db/schema/user-role.schema';
-import { RoleModel } from '@/db/schema/role.schema';
+import { UserRoleModel } from '@/domain/user-role';
+import { RoleModel } from '@/domain/role';
 
 @Injectable()
 export class UserRoleDAO {
@@ -189,8 +189,6 @@ export class UserRoleDAO {
           roleId: role
         };
       }).filter(ur => ur.roleId);
-
-      this.logger.debug(`User ${userId} final role data count: ${result.length}`);
       return result;
     } catch (error) {
       this.logger.error(`Get user ${userId} roles failed:`, error);

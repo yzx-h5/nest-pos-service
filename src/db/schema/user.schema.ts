@@ -1,19 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { UserModel } from '../../domain/user';
+
 const USER_NAME = 'User';
-export interface UserModel extends Document {
-  _id: string;
-  username: string;
-  email: string;
-  realName: string;
-  mobile: string;
-  password: string;
-  avatar: string;
-  shippingAddress: object;
-  role: string;
-  status: string;
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const UserSchema = new Schema<UserModel>(
   {

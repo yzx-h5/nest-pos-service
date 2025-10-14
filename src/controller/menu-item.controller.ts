@@ -191,20 +191,6 @@ export class MenuItemController {
     return throwControllerExceptions(observable);
   }
 
-  @Post('seed/default')
-  @ApiOperation({ summary: '批量创建默认菜单项（管理员）' })
-  @ApiCreatedResponse({ type: BaseApiResponse })
-  @UseGuards(JwtAuthGuard)
-  @UseGuards(PoliciesGuard)
-  @CheckPolicies(new ArticlePolicyHandler(Action.MENU_CREATE))
-  @UseInterceptors(LoggingInterceptor)
-  @HttpCode(200)
-  seedDefaultMenuItems(@Req() request: Request): Promise<Observable<any>> {
-    const { _id: userId } = get(request, 'user');
-    const observable = from(this.menuItemSeedService.seedDefaultMenuItems(userId));
-    return throwControllerExceptions(observable);
-  }
-
   @Post('seed/custom')
   @ApiOperation({ summary: '从自定义数据创建菜单项（管理员）' })
   @ApiCreatedResponse({ type: BaseApiResponse })

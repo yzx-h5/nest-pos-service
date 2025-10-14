@@ -151,9 +151,6 @@ export class ApolloConfigService implements OnModuleInit {
         }
         return;
       }
-      if (this.shouldLogWarning()) {
-        this.logControlledWarning('Apollo熔断器', 'Circuit breaker is open, using default config');
-      }
       return;
     }
 
@@ -187,7 +184,7 @@ export class ApolloConfigService implements OnModuleInit {
         } else {
           this.circuitBreakerState = parsedState;
           if (parsedState.isOpen && this.shouldLogWarning()) {
-            this.logControlledWarning('Apollo熔断器', 'Circuit breaker is open, will use cached/default config');
+            this.logControlledWarning('Apollo熔断器打开', '将使用默认配置');
           }
         }
       }
@@ -294,7 +291,7 @@ export class ApolloConfigService implements OnModuleInit {
       if (this.circuitBreakerState.failureCount >= this.failureThreshold) {
         if (!this.circuitBreakerState.isOpen) {
           this.circuitBreakerState.isOpen = true;
-          this.logControlledWarning('Apollo熔断器', 'Circuit breaker opened due to multiple failures');
+          this.logControlledWarning('Apollo熔断器', '多重失败打开熔断器');
         }
       }
       await this.saveCircuitBreakerState();
@@ -310,7 +307,6 @@ export class ApolloConfigService implements OnModuleInit {
       
       // 只在配置服务从可用变为不可用时记录警告
       if (this.isConfigServiceAvailable) {
-        this.logControlledWarning('Apollo配置降级', `Failed to fetch Apollo configuration: ${error.message}, using default`);
         this.isConfigServiceAvailable = false;
       }
     } finally {

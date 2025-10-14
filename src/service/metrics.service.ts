@@ -149,8 +149,6 @@ export class MetricsService implements OnModuleInit {
     setInterval(() => {
       this.updateSystemMemoryMetrics();
     }, 30000);
-
-    console.log('✅ 自定义Prometheus指标收集已启动');
   }
 
   /**

@@ -14,6 +14,11 @@ export class JoiValidationPipe implements PipeTransform {
   constructor(private readonly schema: ObjectSchema) {}
 
   transform(value: any, metadata: ArgumentMetadata) {
+    // 只验证 body 类型的参数
+    if (metadata.type !== 'body') {
+      return value;
+    }
+
     let objToValidate = {};
     if (!isObject(value)) {
       objToValidate = { [metadata.data]: value };

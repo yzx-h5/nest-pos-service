@@ -44,7 +44,6 @@ export class StatsService {
       ]);
 
       // 计算活跃用户数（这里可以根据实际业务逻辑调整）
-      // 暂时假设所有用户都是活跃的，可以后续根据需要修改
       const activeUsers = totalUsers;
 
       // 路由数量等于菜单项数量
@@ -69,7 +68,6 @@ export class StatsService {
         lastUpdated: new Date().toISOString(),
       };
     } catch (error) {
-      // 记录错误指标
       const duration = timer.end();
       this.metricsService.recordApiResponseTime('/stats', duration);
       

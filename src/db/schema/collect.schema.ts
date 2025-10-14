@@ -1,12 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { CollectModel } from '../../domain/collect';
 
 const COLLECT_NAME = 'Collect';
-export interface CollectModel extends Document {
-  pid: string;
-  uid: [],
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const CollectSchema = new Schema<CollectModel>(
   {

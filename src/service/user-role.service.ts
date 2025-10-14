@@ -46,9 +46,7 @@ export class UserRoleService {
   async removeUserRoles(body: RemoveUserRoleModel, request: Request): Promise<any> {
     try {
       const { userId, roleIds } = body;
-
       const removedCount = await this.userRoleDAO.removeRolesFromUser(userId, roleIds);
-
       return {
         message: `成功移除用户的 ${removedCount} 个角色`,
         removedCount,
@@ -115,13 +113,8 @@ export class UserRoleService {
   async assignRolePermissions(body: AssignRolePermissionsModel, request: Request): Promise<any> {
     try {
       const { roleId, apiPermissions, routePermissions } = body;
-
-      // 检查角色是否存在
       const existingRole = await this.roleDAO.findById(roleId);
-      if (!existingRole) {
-        throw new RegistrationError('角色不存在');
-      }
-
+      if (!existingRole) throw new RegistrationError('角色不存在');
       // 构建更新数据
       const updateData: any = {};
       if (apiPermissions !== undefined) {
@@ -196,7 +189,6 @@ export class UserRoleService {
   async removeAllUserRoles(userId: string, request: Request): Promise<any> {
     try {
       const removedCount = await this.userRoleDAO.removeAllUserRoles(userId);
-
       return {
         removedCount
       };
@@ -209,7 +201,6 @@ export class UserRoleService {
   async removeAllRoleUsers(roleId: string, request: Request): Promise<any> {
     try {
       const removedCount = await this.userRoleDAO.removeAllRoleUsers(roleId);
-
       return {
         removedCount
       };
@@ -221,72 +212,44 @@ export class UserRoleService {
   // 获取所有权限列表（用于前端选择）
   async getAllPermissions(request: Request): Promise<any> {
     try {
-      // 这里可以从配置文件或数据库获取所有可用权限
-      const apiPermissions = [
-        'PRODUCT_CREATE',
-        'PRODUCT_COLLECT',
-        'PRODUCT_CANCEL_COLLECT',
-        'PRODUCT_DELETE',
-        'PRODUCT_FINDALL',
-        'PRODUCT_GETBYID',
-        'PRODUCT_UPDATE',
-        'USER_ADD_COMPETENCE',
-        'USER_CREATE',
-        'USER_DELETE',
-        'USER_DELETE_COMPETENCE',
-        'USER_FINDALL',
-        'USER_GETBYID',
-        'USER_UPDATE',
-        'FILE_DELETE',
-        'FILE_GET',
-        'FILE_UPLOADDOCUMENT',
-        'API_CREATE',
-        'API_DELETE',
-        'API_FINDALL',
-        'API_GETBYID',
-        'API_UPDATE',
-        'ROLE_CREATE',
-        'ROLE_DELETE',
-        'ROLE_BATCH_DELETE',
-        'ROLE_FINDALL',
-        'ROLE_GETBYID',
-        'ROLE_UPDATE',
-        'MENU_CREATE',
-        'MENU_DELETE',
-        'MENU_FINDALL',
-        'MENU_GETBYID',
-        'MENU_UPDATE',
-        'OPENAI_COMPLETIONS'
-      ];
-
-      const routePermissions = [
-        '/dashboard',
-        '/products',
-        '/products/create',
-        '/products/edit',
-        '/users',
-        '/users/create',
-        '/users/edit',
-        '/roles',
-        '/roles/create',
-        '/roles/edit',
-        '/files',
-        '/settings',
-        '/api-config',
-        '/menus',
-        '/ai-chat'
-      ];
+      // 从数据库获取所有活跃角色
+      const allRoles = await this.roleDAO.findAllActive();
+      
+      // 使用 Set 去重，收集所有权限
+      const apiPermissionsSet = new Set<string>();
+      const routePermissionsSet = new Set<string>();
+      
+      allRoles.forEach(role => {
+        // 收集 API 权限
+        if (role.apiPermissions && Array.isArray(role.apiPermissions)) {
+          role.apiPermissions.forEach(permission => {
+            apiPermissionsSet.add(permission);
+          });
+        }
+        
+        // 收集路由权限
+        if (role.routePermissions && Array.isArray(role.routePermissions)) {
+          role.routePermissions.forEach(route => {
+            routePermissionsSet.add(route);
+          });
+        }
+      });
+      
+      // 转换为数组并排序
+      const apiPermissions = Array.from(apiPermissionsSet).sort();
+      const routePermissions = Array.from(routePermissionsSet).sort();
 
       return {
         apiPermissions,
         routePermissions,
         summary: {
           totalApiPermissions: apiPermissions.length,
-          totalRoutePermissions: routePermissions.length
+          totalRoutePermissions: routePermissions.length,
+          totalRoles: allRoles.length
         }
       };
     } catch (error) {
-      return error;
+      throw new RegistrationError(`获取权限列表失败: ${error.message}`);
     }
   }
 } 

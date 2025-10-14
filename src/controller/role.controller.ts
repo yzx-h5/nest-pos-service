@@ -141,4 +141,31 @@ export class RoleController {
     const observable = from(this.roleService.getAllActive(request));
     return throwControllerExceptions(observable);
   }
+
+  @Post('getPermissionsAndRouteTree')
+  @ApiOperation({ summary: '根据角色ID获取API权限和路由树' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_GET_PERMISSIONS_AND_ROUTE_TREE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(GetRoleByIdModel.schema))
+  getPermissionsAndRouteTree(@Body() body: GetRoleByIdModel, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.roleService.getRolePermissionsAndRouteTree(body, request));
+    return throwControllerExceptions(observable);
+  }
+
+  @Get('allPermissionsAndRouteTree')
+  @ApiOperation({ summary: '获取所有API权限和完整路由树' })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_GET_ALL_PERMISSIONS_AND_ROUTE_TREE))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  getAllPermissionsAndRouteTree(@Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.roleService.getAllPermissionsAndRouteTree(request));
+    return throwControllerExceptions(observable);
+  }
 } 

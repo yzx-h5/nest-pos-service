@@ -8,16 +8,19 @@ import { RoleController } from '@/controller/role.controller';
 import { RoleService } from '@/service/role.service';
 import { RoleSeedService } from '@/service/role-seed.service';
 import { RoleSchema } from '@/db/schema/role.schema';
+import { MenuItemSchema } from '@/db/schema/menu-item.schema';
 import { ApolloModule } from './apollo.module';
 import { RedisModule } from './redis.module';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { RoleDAO } from '@/db/service/role-dao';
+import { MenuItemDAO } from '@/db/service/menu-item-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: 'Role', schema: RoleSchema }
+      { name: 'Role', schema: RoleSchema },
+      { name: 'MenuItem', schema: MenuItemSchema }
     ]),
     RedisModule,
     ApolloModule
@@ -28,6 +31,7 @@ import { CacheInterceptor } from '@/interceptors/cache.interceptor';
     RoleSeedService,
     CaslAbilityFactory, 
     RoleDAO,
+    MenuItemDAO,
     CacheInterceptor
   ],
   exports: [RoleService],

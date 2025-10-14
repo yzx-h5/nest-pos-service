@@ -5,7 +5,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
-import { UserModel } from '@/db/schema/user.schema';
+import { UserModel } from '@/domain/user';
 export class UserDAO {
   constructor(
     @InjectModel('User') private readonly userModel: Model<UserModel>,

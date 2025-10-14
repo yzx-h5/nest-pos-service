@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import { MenuItemModel } from '@/db/schema/menu-item.schema';
+import { MenuItemModel } from '@/domain/menu';
 
 @Injectable()
 export class MenuItemDAO {
@@ -138,6 +138,7 @@ export class MenuItemDAO {
         id: item.id,
         title: item.title,
         path: item.path,
+        componentPath: item.componentPath,
         icon: item.icon,
         parentId: item.parentId,
         level: item.level,

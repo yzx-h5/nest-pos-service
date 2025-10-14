@@ -22,6 +22,12 @@ export class MenuItemModel {
   path: string;
 
   @ApiProperty({
+    description: '组件路径',
+    example: '@/pages/Dashboard',
+  })
+  componentPath: string;
+
+  @ApiProperty({
     description: '菜单图标',
     example: 'appsOutline',
     required: false,
@@ -60,6 +66,7 @@ export class MenuItemModel {
     id: Joi.string().optional(),
     title: Joi.string().required(),
     path: Joi.string().required(),
+    componentPath: Joi.string().required(),
     icon: Joi.string().allow('', null).optional(),
     parentId: Joi.string().allow('', null).optional(),
     level: Joi.number().allow(null).optional(),
@@ -104,6 +111,13 @@ export class MenuItemUpdateModel {
   path?: string;
 
   @ApiProperty({
+    description: '组件路径',
+    example: '@/pages/Dashboard',
+    required: false,
+  })
+  componentPath?: string;
+
+  @ApiProperty({
     description: '菜单图标',
     example: 'appsOutline',
     required: false,
@@ -143,6 +157,7 @@ export class MenuItemUpdateModel {
     id: Joi.string().optional(),
     title: Joi.string().optional(),
     path: Joi.string().optional(),
+    componentPath: Joi.string().optional(),
     icon: Joi.string().allow('', null).optional(),
     parentId: Joi.string().allow('', null).optional(),
     level: Joi.number().allow(null).optional(),

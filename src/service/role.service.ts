@@ -1,6 +1,6 @@
 import { get } from 'lodash';
 import { Request } from 'express';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { RegistrationError } from '@/error/common.error';
 import { 
@@ -12,11 +12,15 @@ import {
 } from '@/joi-validation/model/role';
 import { QueryTableModel } from '@/joi-validation/model';
 import { RoleDAO } from '@/db/service/role-dao';
+import { MenuItemDAO } from '@/db/service/menu-item-dao';
 
 @Injectable()
 export class RoleService {
+  private readonly logger = new Logger(RoleService.name);
+
   constructor(
-    private readonly roleDAO: RoleDAO
+    private readonly roleDAO: RoleDAO,
+    private readonly menuItemDAO: MenuItemDAO
   ) {}
 
   // 创建角色
@@ -171,6 +175,210 @@ export class RoleService {
       
       return result;
     } catch (error) {
+      return error;
+    }
+  }
+
+  // 根据角色ID获取路由树和API权限
+  async getRolePermissionsAndRouteTree(body: GetRoleByIdModel, request: Request): Promise<any> {
+    try {
+      const { id } = body;
+      
+      // 1. 获取角色信息
+      const role = await this.roleDAO.findById(id);
+      if (!role) {
+        throw new RegistrationError('角色不存在');
+      }
+
+      this.logger.log(`获取角色 ${role.roleName} (${id}) 的权限和路由树`);
+
+      // 2. 获取 API 权限
+      const apiPermissions = role.apiPermissions || [];
+
+      // 3. 获取路由权限
+      const routePermissions = role.routePermissions || [];
+
+      // 4. 检查是否为管理员角色
+      const isAdmin = role.roleCode === 'SUPER_ADMIN' || role.roleCode === 'ADMIN';
+
+      // 5. 获取系统所有激活的菜单
+      const allMenus = await this.menuItemDAO.findAll();
+      const activeMenus = allMenus.filter(menu => menu.isActive);
+
+      let routeTree: any[] = [];
+
+      // 6. 根据角色类型构建路由树
+      if (isAdmin) {
+        // 管理员返回全部菜单树
+        routeTree = this.buildRouteTree(activeMenus);
+        this.logger.log(`管理员角色，返回全部菜单树，根节点数量: ${routeTree.length}`);
+      } else if (routePermissions.length > 0) {
+        // 普通角色：根据路由权限筛选菜单
+        const allowedMenus = this.filterMenusByPermissions(activeMenus, routePermissions);
+        routeTree = this.buildRouteTree(allowedMenus);
+        this.logger.log(`普通角色，筛选后的路由树根节点数量: ${routeTree.length}`);
+      } else {
+        this.logger.warn(`角色 ${role.roleName} 没有任何路由权限`);
+      }
+
+      return {
+        roleId: role.id,
+        roleName: role.roleName,
+        roleCode: role.roleCode,
+        apiPermissions,
+        routePermissions,
+        routeTree,
+        summary: {
+          totalApiPermissions: apiPermissions.length,
+          totalRoutePermissions: routePermissions.length,
+          totalRoutes: routeTree.length,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`获取角色权限和路由树失败: ${error.message}`);
+      return error;
+    }
+  }
+
+  /**
+   * 根据路由权限筛选菜单，并自动包含必要的父菜单
+   */
+  private filterMenusByPermissions(menus: any[], routePermissions: string[]): any[] {
+    // 1. 精确匹配有权限的菜单
+    const directlyAllowedMenus = menus.filter(menu => {
+      return routePermissions.includes(menu.path);
+    });
+    
+    this.logger.debug(`基于角色权限精确匹配的菜单数量: ${directlyAllowedMenus.length}`);
+    
+    // 2. 自动包含必要的父菜单
+    const allowedMenuIds = new Set(directlyAllowedMenus.map(menu => menu.id));
+    const menuMap = new Map(menus.map(menu => [menu.id, menu]));
+    
+    // 遍历所有有权限的菜单，确保其父级菜单也被包含
+    directlyAllowedMenus.forEach(menu => {
+      let currentParentId = menu.parentId;
+      while (currentParentId) {
+        if (!allowedMenuIds.has(currentParentId)) {
+          const parentMenu = menuMap.get(currentParentId);
+          if (parentMenu) {
+            allowedMenuIds.add(currentParentId);
+            this.logger.debug(`自动包含父菜单: ${parentMenu.title} (${parentMenu.path})`);
+          }
+        }
+        const parentMenu = menuMap.get(currentParentId);
+        currentParentId = parentMenu?.parentId;
+      }
+    });
+    
+    // 3. 构建最终的菜单列表
+    const finalAllowedMenus = Array.from(allowedMenuIds)
+      .map(id => menuMap.get(id))
+      .filter(Boolean);
+    
+    return finalAllowedMenus;
+  }
+
+  /**
+   * 构建路由树
+   */
+  private buildRouteTree(menuItems: any[]): any[] {
+    const menuMap = new Map();
+    const rootMenus = [];
+
+    // 过滤掉层级和排序为空、null 或 0 的菜单项
+    const filteredMenuItems = menuItems.filter(item => {
+      const hasValidLevel = item.level !== null && item.level !== undefined && item.level !== 0;
+      const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
+      return hasValidLevel && hasValidOrder;
+    });
+
+    // 第一步：创建菜单映射
+    filteredMenuItems.forEach(item => {
+      menuMap.set(item.id, {
+        id: item.id,
+        title: item.title,
+        path: item.path,
+        componentPath: item.componentPath,
+        icon: item.icon,
+        parentId: item.parentId,
+        level: item.level,
+        order: item.order,
+        children: [],
+      });
+    });
+
+    // 第二步：构建父子关系
+    filteredMenuItems.forEach(item => {
+      const menuItem = menuMap.get(item.id);
+      if (!item.parentId) {
+        rootMenus.push(menuItem);
+      } else {
+        const parent = menuMap.get(item.parentId);
+        if (parent) {
+          parent.children.push(menuItem);
+        } else {
+          this.logger.warn(`警告: 菜单 ${item.title} (${item.path}) 的父级 ${item.parentId} 不存在`);
+        }
+      }
+    });
+
+    // 第三步：排序
+    const sortMenus = (menus: any[]) => {
+      menus.sort((a, b) => a.order - b.order);
+      menus.forEach(menu => {
+        if (menu.children && menu.children.length > 0) {
+          sortMenus(menu.children);
+        }
+      });
+    };
+
+    sortMenus(rootMenus);
+    return rootMenus;
+  }
+
+  // 获取所有API权限和完整路由树
+  async getAllPermissionsAndRouteTree(request: Request): Promise<any> {
+    try {
+      this.logger.log('获取所有API权限和完整路由树');
+
+      // 1. 获取所有角色，收集所有API权限
+      const allRoles = await this.roleDAO.findAllActive();
+      const allApiPermissions = new Set<string>();
+      
+      allRoles.forEach(role => {
+        if (role.apiPermissions && role.apiPermissions.length > 0) {
+          role.apiPermissions.forEach((permission: string) => {
+            allApiPermissions.add(permission);
+          });
+        }
+      });
+
+      // 2. 获取所有激活的菜单
+      const allMenus = await this.menuItemDAO.findAll();
+      const activeMenus = allMenus.filter(menu => menu.isActive);
+
+      // 3. 构建完整路由树
+      const routeTree = this.buildRouteTree(activeMenus);
+
+      // 4. 收集所有路由权限（从菜单路径中提取）
+      const allRoutePermissions = activeMenus.map(menu => menu.path);
+
+      this.logger.log(`获取到 ${allApiPermissions.size} 个API权限，${routeTree.length} 个路由根节点`);
+
+      return {
+        apiPermissions: Array.from(allApiPermissions),
+        routePermissions: allRoutePermissions,
+        routeTree,
+        summary: {
+          totalApiPermissions: allApiPermissions.size,
+          totalRoutePermissions: allRoutePermissions.length,
+          totalRoutes: routeTree.length,
+          totalActiveMenus: activeMenus.length,
+        },
+      };
+    } catch (error) {
+      this.logger.error(`获取所有权限和路由树失败: ${error.message}`);
       return error;
     }
   }

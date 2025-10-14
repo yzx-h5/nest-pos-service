@@ -1,13 +1,14 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy, Inject, forwardRef } from '@nestjs/common';
 import { QueueManager } from '@/utils/queue-manager';
 import { QueueJob } from '@/domain/queue';
-import { AutoReviewUtils, ProductReviewData, ReviewResult } from '@/utils/auto-review.utils';
+import { AutoReviewUtils } from '@/utils/auto-review.utils';
+import { ProductReviewData, ReviewResult } from '@/domain/review';
 import { FileReviewUtils } from '@/utils/file-review.utils';
 import { FileReviewData, FileReviewResult } from '@/domain/file-review';
 import { ProductDAO } from '@/db/service/product-dao';
 import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
-import { DocumentState } from '@/db/schema/file.schema';
+import { DocumentState } from '@/domain/document';
 
 @Injectable()
 export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy {
@@ -155,13 +156,10 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           updateData.reviewNote += `\n改进建议: ${reviewResult.suggestions.join('; ')}`;
         }
       } else {
-        // 如果审核通过，清空之前的审核备注
         updateData.reviewNote = null;
       }
 
       await this.productDAO.updateProductStatus(updateData);
-
-      // 记录审核结果
       this.logger.log(`产品 ${productData.pid} 审核完成`, {
         pid: productData.pid,
         score: reviewResult.score,

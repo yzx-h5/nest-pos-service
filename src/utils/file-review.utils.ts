@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
-import { DocumentState } from '@/db/schema/file.schema';
+import { DocumentState } from '@/domain/document';
 import { FileReviewData, FileReviewResult } from '@/domain/file-review';
 
 @Injectable()
@@ -18,35 +18,30 @@ export class FileReviewUtils {
    */
   async reviewFile(fileData: FileReviewData): Promise<FileReviewResult> {
     this.logger.log(`开始审核文件: ${fileData.docId}`);
+    try {
+      // 构建图片访问URL
+      const imageUrl = `https://reactnest.asia/api/file/getByToken?docId=${fileData.docId}&auth-token=1q2w3e4r5t6y7u8i9o0p1`;
+      const reviewRequest = {
+        input: [
+          {
+            type: "image_url",
+            image_url: {
+              url: imageUrl
+            }
+          }
+        ],
+        model: "nsfw-classifier"
+      };
 
-              try {
-       // 构建图片访问URL
-        const imageUrl = `https://reactnest.asia/api/file/getByToken?docId=${fileData.docId}&auth-token=1q2w3e4r5t6y7u8i9o0p1`;
+      const aiResponse = await this.aiManager.moderations<any>('', reviewRequest);
 
-       // 调用AI审核接口
-       const reviewRequest = {
-         input: [
-           {
-             type: "image_url",
-             image_url: {
-               url: imageUrl
-             }
-           }
-         ],
-         model: "nsfw-classifier"
-       };
-
-       const aiResponse = await this.aiManager.moderations<any>('', reviewRequest);
-      
       if (!aiResponse || !aiResponse.results || !aiResponse.results[0]) {
         throw new Error('AI审核服务返回无效响应');
       }
 
       const result = aiResponse.results[0];
-      
-      // 分析审核结果
       const reviewResult = this.analyzeReviewResult(result);
-      
+
       this.logger.log(`文件 ${fileData.docId} 审核完成`, {
         docId: fileData.docId,
         approved: reviewResult.approved,
@@ -56,7 +51,6 @@ export class FileReviewUtils {
 
       return reviewResult;
     } catch (error) {
-      // 安全的错误日志记录，避免循环引用
       const errorInfo = {
         message: error.message,
         status: error.response?.status,
@@ -97,9 +91,6 @@ export class FileReviewUtils {
     };
   }
 
-  /**
-   * 根据审核结果获取文件状态
-   */
   getFileStateFromReview(reviewResult: FileReviewResult): DocumentState {
     if (reviewResult.approved) {
       return DocumentState.APPROVED;

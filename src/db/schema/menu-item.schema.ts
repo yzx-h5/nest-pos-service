@@ -1,21 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { MenuItemModel } from '../../domain/menu';
 
 const MENU_ITEM_NAME = 'MenuItem';
-
-export interface MenuItemModel extends Document {
-  id: string;
-  uid?: Schema.Types.ObjectId;
-  title: string;
-  path: string;
-  icon?: string;
-  parentId?: string;
-  level?: number;
-  order?: number;
-  isActive: boolean;
-  status: string;
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const MenuItemSchema = new Schema<MenuItemModel>(
   {
@@ -33,6 +19,10 @@ export const MenuItemSchema = new Schema<MenuItemModel>(
       required: true,
     },
     path: {
+      type: String,
+      required: true,
+    },
+    componentPath: {
       type: String,
       required: true,
     },

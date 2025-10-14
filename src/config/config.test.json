@@ -1,8 +1,8 @@
 {
   "port": 4000,
   "apiTimeout": 30000,
-  "aiServicePath": "https://ai.gitee.com/api/serverless/codegeex4-all-9b/chat",
-  "aiToken": "NGQQVSD8UYS5ZB53PLNKBVHTMUZTNFIQCSUAUKAA",
+  "aiServicePath": "https://ai.gitee.com/v1/chat",
+  "aiToken": "DYGTZIGBVTILHDII8Q0RUSSOTZCXHCHACFRTTA15",
   "aiImageReviewerPath": "https://ai.gitee.com/v1/moderations",
   "aiImageReviewerToken": "DYGTZIGBVTILHDII8Q0RUSSOTZCXHCHACFRTTA15",
   "apolloServicePath": "http://121.37.42.247:8080/configfiles/json",

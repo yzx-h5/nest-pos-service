@@ -37,7 +37,6 @@ export class UploadService extends OssManager {
           console.log(`文件 ${result.docId} 已添加到审核队列`);
         } catch (queueError) {
           console.error(`添加文件到审核队列失败: ${result.docId}`, queueError);
-          // 队列添加失败不影响文件创建成功的返回
         }
       }
       
@@ -97,8 +96,6 @@ export class UploadService extends OssManager {
   async queryFiles(body: QueryTableModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      
-      // 管理员可以查看所有文件，普通用户只能查看自己的
       const queryParams = role === 'admin' ? body : { ...body, uid };
       
       const result = await this.fileDAO.query(queryParams);

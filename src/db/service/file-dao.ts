@@ -2,7 +2,7 @@ import { get } from 'lodash';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 
-import { DocumentModel, DocumentState } from '@/db/schema/file.schema';
+import { DocumentModel, DocumentState } from '@/domain/document';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';

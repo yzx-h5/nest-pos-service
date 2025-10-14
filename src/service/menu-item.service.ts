@@ -16,11 +16,7 @@ export class MenuItemService {
       const { _id: userId } = get(request, 'user');
       
       this.logger.log(`创建菜单项: ${JSON.stringify(data)}`);
-      
       const menuItem = await this.menuItemDAO.create(data, userId);
-      
-      this.logger.log(`菜单项创建成功: ${menuItem.id}`);
-      
       return menuItem;
     } catch (error) {
       this.logger.error(`创建菜单项失败: ${error.message}`);
@@ -33,15 +29,11 @@ export class MenuItemService {
       const { id } = data;
       
       this.logger.log(`查询菜单项: ${id}`);
-      
       const menuItem = await this.menuItemDAO.findById(id);
       
       if (!menuItem) {
         throw new Error('菜单项不存在');
       }
-      
-      this.logger.log(`菜单项查询成功: ${id}`);
-      
       return menuItem;
     } catch (error) {
       this.logger.error(`查询菜单项失败: ${error.message}`);
@@ -75,7 +67,6 @@ export class MenuItemService {
       const result = await this.menuItemDAO.query(data, userId);
       
       this.logger.log(`查询到 ${result.records.length} 个菜单项，总数: ${result.total}`);
-      
       return result;
     } catch (error) {
       this.logger.error(`分页查询菜单项失败: ${error.message}`);
@@ -95,9 +86,6 @@ export class MenuItemService {
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
-      
-      this.logger.log(`菜单项更新成功: ${_id}`);
-      
       return menuItem;
     } catch (error) {
       this.logger.error(`更新菜单项失败: ${error.message}`);
@@ -115,9 +103,6 @@ export class MenuItemService {
       if (!result) {
         throw new Error('菜单项不存在或无权限删除');
       }
-      
-      this.logger.log(`菜单项删除成功: ${id}`);
-      
       return { id };
     } catch (error) {
       this.logger.error(`删除菜单项失败: ${error.message}`);
@@ -130,9 +115,7 @@ export class MenuItemService {
       const { _id: userId } = get(request, 'user');
       const { ids } = data;
       const deletedCount = await this.menuItemDAO.batchDelete(ids, userId);
-      
       this.logger.log(`批量删除成功，删除了 ${deletedCount} 个菜单项`);
-      
       return { deletedCount, ids };
     } catch (error) {
       this.logger.error(`批量删除菜单项失败: ${error.message}`);
@@ -163,9 +146,6 @@ export class MenuItemService {
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
-      
-      this.logger.log(`菜单项更新成功: ${_id}`);
-      
       return menuItem;
     } catch (error) {
       this.logger.error(`更新菜单项失败: ${error.message}`);
@@ -185,9 +165,6 @@ export class MenuItemService {
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
-      
-      this.logger.log(`菜单项状态切换成功: ${id}, isActive: ${menuItem.isActive}`);
-      
       return menuItem;
     } catch (error) {
       this.logger.error(`切换菜单项状态失败: ${error.message}`);
@@ -214,9 +191,6 @@ export class MenuItemService {
         level1Count: level1Count.length,
         level2Count: level2Count.length,
       };
-      
-      this.logger.log(`菜单项统计信息: ${JSON.stringify(stats)}`);
-      
       return stats;
     } catch (error) {
       this.logger.error(`获取菜单项统计信息失败: ${error.message}`);

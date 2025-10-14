@@ -3,22 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ProductStatus } from '@/domain/product/product.types';
 import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
-
-export interface ReviewResult {
-  approved: boolean;
-  score: number;
-  reason: string;
-  suggestions?: string[];
-  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
-}
-
-export interface ProductReviewData {
-  pid: string;
-  productName: string;
-  describe: string;
-  isPublic: boolean;
-  uid: string;
-}
+import { ReviewResult, ProductReviewData } from '@/domain/review';
 
 @Injectable()
 export class AutoReviewUtils extends AiManager {
@@ -47,12 +32,12 @@ export class AutoReviewUtils extends AiManager {
 
     // 2. AI内容审核 - 必须成功才能继续
     const aiReview = await this.performAIReview(productData);
-    
+
     // 3. 综合评分
     const finalResult = this.calculateFinalScore(basicCheck, aiReview);
-    
+
     this.logger.log(`产品 ${productData.pid} 审核完成, 分数: ${finalResult.score}, 结果: ${finalResult.approved ? '通过' : '拒绝'}`);
-    
+
     return finalResult;
   }
 
@@ -77,7 +62,7 @@ export class AutoReviewUtils extends AiManager {
     // 检查敏感词
     const sensitiveWords = this.getSensitiveWords();
     const content = (productData.productName + ' ' + productData.describe).toLowerCase();
-    
+
     for (const word of sensitiveWords) {
       if (content.includes(word.toLowerCase())) {
         return { passed: false, reason: `包含敏感词汇: ${word}`, score: 0 };
@@ -93,25 +78,25 @@ export class AutoReviewUtils extends AiManager {
   private async performAIReview(productData: ProductReviewData): Promise<{ score: number; reason: string; suggestions: string[] }> {
     try {
       const prompt = this.buildReviewPrompt(productData);
-      this.logger.log(`构建的AI审核提示词: ${prompt}`);
-      
-      this.logger.log(`开始调用AI服务...`);
+      this.logger.log(`构建的AI审核提示词`);
       const response = await this.completions('/completions', {
-        messages:[
-           {
-              role:'user',
-              content:'我会提供一些内容，帮我审核有没有违规内容'
-           },
-           {
-            role:'user',
-            content:prompt
+        messages: [
+          {
+            role: 'user',
+            content: '我会提供一些内容，帮我审核有没有违规内容'
+          },
+          {
+            role: 'user',
+            content: prompt
           }
-          ],
-          stream:false,
-          max_tokens:512,
-          temperature:0.7,
-          top_p:0.7,
-          top_k:50
+        ],
+        model: "Qwen3-4B",
+        stream: false,
+        max_tokens: 1024,
+        temperature: 0.7,
+        top_p: 0.7,
+        top_k: 50,
+        frequency_penalty: 1
       });
       this.logger.log(`AI服务调用成功，开始解析响应`);
       const result = this.parseAIResponse(response);
@@ -130,13 +115,13 @@ export class AutoReviewUtils extends AiManager {
    */
   private removeBase64Data(text: string): string {
     if (!text) return text;
-    
+
     // 移除 data URL 格式的 base64 (如: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...)
     let cleanedText = text.replace(/data:[^;]+;base64,[A-Za-z0-9+/=]+/g, '[图片]');
-    
+
     // 移除独立的长串 base64 字符串 (长度超过100且主要由base64字符组成)
     cleanedText = cleanedText.replace(/\b[A-Za-z0-9+/]{100,}={0,2}\b/g, '[数据]');
-    
+
     // 移除包含大量base64字符的行 (超过80%是base64字符且长度>50)
     const lines = cleanedText.split('\n');
     const filteredLines = lines.filter(line => {
@@ -145,12 +130,12 @@ export class AutoReviewUtils extends AiManager {
       const ratio = base64Chars / line.length;
       return ratio < 0.8; // 如果base64字符占比小于80%，保留这一行
     });
-    
+
     cleanedText = filteredLines.join('\n');
-    
+
     // 清理多余的空行
     cleanedText = cleanedText.replace(/\n\s*\n\s*\n/g, '\n\n');
-    
+
     return cleanedText.trim();
   }
 
@@ -160,7 +145,7 @@ export class AutoReviewUtils extends AiManager {
   private buildReviewPrompt(productData: ProductReviewData): string {
     // 清理产品描述中的base64数据
     const cleanedDescribe = this.removeBase64Data(productData.describe);
-    
+
     return `
       请审核以下产品信息：
 
@@ -183,25 +168,18 @@ export class AutoReviewUtils extends AiManager {
         "riskLevel": "风险等级(LOW/MEDIUM/HIGH)"
       }
       `;
-     }
+  }
   /**
    * 解析AI响应
    */
   private parseAIResponse(response: any): { score: number; reason: string; suggestions: string[] } {
     try {
-      this.logger.log(`开始解析AI响应: ${JSON.stringify(response)}`);
-      
       const content = get(response, 'choices.0.message.content')
-      this.logger.log(`提取的content: ${content}`);
-      
+      this.logger.log(`开始解析AI响应: ${content}`);
       if (!content) {
         throw new Error('AI响应格式错误');
       }
-
-      // 尝试提取JSON部分
       let jsonContent = content;
-      
-      // 如果内容包含 ```json 和 ``` 标记，提取其中的JSON
       const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/);
       if (jsonMatch) {
         jsonContent = jsonMatch[1].trim();
@@ -214,12 +192,8 @@ export class AutoReviewUtils extends AiManager {
           this.logger.log(`提取的JSON对象: ${jsonContent}`);
         }
       }
-
-      // 尝试解析JSON
-      this.logger.log(`尝试解析JSON: ${jsonContent}`);
       const parsed = JSON.parse(jsonContent);
       this.logger.log(`AI审核结果: ${JSON.stringify(parsed)}`);
-      
       return {
         score: Math.max(0, Math.min(100, parsed.score || 70)),
         reason: parsed.reason || 'AI审核完成',
@@ -227,7 +201,6 @@ export class AutoReviewUtils extends AiManager {
       };
     } catch (error) {
       this.logger.warn(`解析AI响应失败: ${error.message}`);
-      this.logger.warn(`完整错误信息: ${error.stack}`);
       return {
         score: 70,
         reason: '无法解析AI审核结果，使用默认评分',
@@ -245,7 +218,7 @@ export class AutoReviewUtils extends AiManager {
   ): ReviewResult {
     // 基础检查占30%，AI审核占70% - AI审核权重更高
     const finalScore = Math.round(basicCheck.score * 0.3 + aiReview.score * 0.7);
-    
+
     // 确定风险等级
     let riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
     if (finalScore >= 80) {
@@ -258,7 +231,7 @@ export class AutoReviewUtils extends AiManager {
 
     // 确定是否通过 - 只有AI审核通过且总分>=70才自动通过
     const approved = aiReview.score >= 70 && finalScore >= 70;
-    
+
     let reason = '';
     if (approved) {
       reason = '自动审核通过';
@@ -283,43 +256,43 @@ export class AutoReviewUtils extends AiManager {
   private getSensitiveWords(): string[] {
     return [
       // 违法词汇
-      '欺诈', '诈骗', '洗钱', '非法', '违法', '犯罪', '黑客', '盗取', '窃取', '伪造', 
+      '欺诈', '诈骗', '洗钱', '非法', '违法', '犯罪', '黑客', '盗取', '窃取', '伪造',
       '假冒', '冒充', '套取', '骗取', '虚假', '造假', '假货', '仿制', '盗版',
-      
+
       // 夸大宣传
-      '100%保证', '零风险', '绝对收益', '保本保息', '稳赚不赔', '日赚万元', 
+      '100%保证', '零风险', '绝对收益', '保本保息', '稳赚不赔', '日赚万元',
       '月入十万', '一夜暴富', '躺赚', '轻松赚钱', '快速致富', '天天分红',
       '高额回报', '超高收益', '无风险投资', '包赚', '必赚', '保证盈利',
       '秒到账', '立即提现', '当天回本', '翻倍收益', '十倍收益',
-      
+
       // 误导性词汇
       '政府推荐', '央行批准', '国家支持', '官方认证', '国家项目', '政策扶持',
       '内幕消息', '独家渠道', '特殊关系', '权威专家', '知名机构', '官方合作',
       '央企背景', '国企投资', '政府担保', '银行托管', '监管认可',
-      
+
       // 金融风险词汇
       '现金贷', '套路贷', '校园贷', '裸贷', '高利贷', '放贷', '借贷',
       '融资租赁', '资金盘', '互助盘', '拆分盘', '消费返利', '积分返现',
       '虚拟货币', '数字货币', '区块链投资', '挖矿', '炒币',
-      
+
       // 传销相关
       '传销', '直销', '多层次营销', '人头费', '入门费', '拉人头', '下线',
       '团队计酬', '层级返利', '发展下级', '推荐奖', '团队奖', '静态收益',
       '动态收益', '复利', '倍增', '裂变',
-      
+
       // 违规内容
       '赌博', '色情', '暴力', '毒品', '枪支', '爆炸', '恐怖', '血腥',
       '自杀', '自残', '邪教', '迷信', '封建', '政治', '反动', '分裂',
       '民族仇恨', '宗教极端', '历史虚无',
-      
+
       // 医疗违规
       '包治百病', '神药', '特效药', '偏方', '祖传秘方', '无副作用',
       '快速减肥', '丰胸', '壮阳', '性保健', '治愈', '根治', '断根',
-      
+
       // 教育培训违规
       '保过', '包过', '内部资料', '考前答案', '真题泄露', '枪手',
       '代考', '包分配', '保就业', '名校保录',
-      
+
       // 其他敏感词
       '刷单', '刷信誉', '刷好评', '删差评', '虚假评价', '代刷',
       '外挂', '作弊器', '破解版', '免费版', '盗号', '账号交易'

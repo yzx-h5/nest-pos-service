@@ -1,18 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { UserRoleModel } from '../../domain/user-role';
 
 const USER_ROLE_NAME = 'UserRole';
-
-export interface UserRoleModel extends Document {
-  id: string;
-  userId: Schema.Types.ObjectId;
-  roleId: string;
-  assignedBy?: Schema.Types.ObjectId; // 分配者
-  assignedTime: Date;
-  expiryTime?: Date; // 角色过期时间（可选）
-  status: 'active' | 'inactive' | 'expired';
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const UserRoleSchema = new Schema<UserRoleModel>(
   {

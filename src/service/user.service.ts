@@ -74,8 +74,7 @@ export class UserService {
                 roles: simplifiedRoles
               };
             } catch (roleError) {
-              // 如果获取角色失败，返回用户信息但角色为空数组
-              console.error(`获取用户 ${user._id || user.id} 的角色信息失败:`, roleError);
+              console.error(`获取用户 ${user._id} 的角色信息失败:`, roleError);
               return {
                 ...user,
                 roles: []

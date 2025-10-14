@@ -26,6 +26,7 @@ import { HealthModule } from './module/health.module';
 import { MenuItemModule } from './module/menu-item.module';
 import { AutoReviewModule } from './module/auto-review.module';
 import { MetricsModule } from './module/metrics.module';
+import { AISessionModule } from './module/ai-session.module';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 
 @Module({
@@ -80,6 +81,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     HealthModule,
     MenuItemModule,
     MetricsModule,
+    AISessionModule,
   ],
   providers: [
     {

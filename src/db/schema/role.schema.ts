@@ -1,19 +1,7 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model } from 'mongoose';
+import { RoleModel } from '../../domain/role';
 
 const ROLE_NAME = 'Role';
-
-export interface RoleModel extends Document {
-  id: string;
-  uid?: Schema.Types.ObjectId;
-  roleName: string;
-  roleCode: string;
-  description?: string;
-  apiPermissions: string[]; // API权限列表
-  routePermissions: string[]; // 路由权限列表
-  status: 'active' | 'inactive';
-  createdTime: Date;
-  updateTime: Date;
-}
 
 export const RoleSchema = new Schema<RoleModel>(
   {

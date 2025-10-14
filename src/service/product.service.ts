@@ -41,9 +41,7 @@ export class ProductService {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.collectDAO.updateCollectionByUid({ ...body, uid });
-      if (result) {
-        return result;
-      }
+      if (result) return result;
       throw new RegistrationError('No products found');
     } catch (error) {
       return error;

@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { get } from 'lodash';
 
 import { RegistrationError } from '@/error/common.error';
-import { ApiModel } from '@/db/schema/api.scheama';
+import { ApiModel } from '@/domain/api';
 import { QueryTableModel } from '@/joi-validation/model';
 import { buildRegexFilters } from '@/utils/common';
 
