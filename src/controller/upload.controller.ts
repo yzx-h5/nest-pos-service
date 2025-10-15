@@ -106,7 +106,7 @@ export class UploadController {
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
   getByToken(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
-    const observable = from(this.uploadService.getByToken(body, request));
+    const observable = from(this.uploadService.getByToken(res, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
 

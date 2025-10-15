@@ -1,5 +1,6 @@
 import { get } from 'lodash';
 import { File } from 'multer';
+import { Response } from 'express';
 import { Injectable } from '@nestjs/common';
 
 import { ApolloConfigService } from '@/service/apollo.service';
@@ -61,9 +62,9 @@ export class UploadService extends OssManager {
     }
   }
 
-  async getByToken(body: DocIdModel, request: Request): Promise<any> {
+  async getByToken(res: Response, request: Request): Promise<any> {
     try {
-      const { docId } = body;
+      const docId = get(request, 'query.docId');
       const result = await this.fileDAO.getByToken(docId);
       return result;
     } catch (error) {
