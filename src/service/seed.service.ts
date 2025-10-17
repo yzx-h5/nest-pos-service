@@ -19,8 +19,8 @@ export class SeedService {
     for (const [key, value] of Object.entries(Action)) {
       actionConfigs.push({
         id: `action_${index.toString().padStart(3, '0')}`,
-        key: key, // 枚举的键名，如 PRODUCT_CREATE
-        value: value, // 枚举的值，如 PRODUCT>CREATE
+        key,
+        value,
         description: this.generateDescription(key)
       });
       index++;
@@ -57,10 +57,7 @@ export class SeedService {
     if (!actionValue) {
       return `${actionKey}权限`;
     }
-
-    // 直接从 Action 枚举值解析信息
     if (actionValue.includes('>')) {
-      // 格式: MODULE>ACTION (如 PRODUCT>CREATE)
       const [module, action] = actionValue.split('>');
       return `${this.translateAction(action)}${this.translateModule(module)}权限`;
     } else {

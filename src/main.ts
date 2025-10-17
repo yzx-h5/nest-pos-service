@@ -31,7 +31,6 @@ async function bootstrap () {
       standardHeaders: true,
       legacyHeaders: false,
       skip: (req) => {
-        // 跳过健康检查和静态资源
         return req.path === '/health' || req.path.startsWith('/static/');
       }
     }),
@@ -59,7 +58,7 @@ async function bootstrap () {
     },
     standardHeaders: true,
     legacyHeaders: false,
-    skipSuccessfulRequests: true,   // 成功的请求不计入限制
+    skipSuccessfulRequests: true,
   });
 
   // 应用不同的限流策略
@@ -116,10 +115,7 @@ async function bootstrap () {
 
   // 设置信任代理（用于获取真实IP）
   app.set('trust proxy', configuration.trustProxyLevel);
-
   await app.listen(configuration.port);
-  
-  // 使用Logger记录启动信息
   logger.log(`API文档地址: http://localhost:${configuration.port}/${configuration.swaggerPath}`);
   logger.log(`健康检查地址: http://localhost:${configuration.port}/health`);
 }

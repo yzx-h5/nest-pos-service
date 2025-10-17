@@ -14,8 +14,6 @@ export class MenuItemService {
   async create(data: any, request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      
-      this.logger.log(`创建菜单项: ${JSON.stringify(data)}`);
       const menuItem = await this.menuItemDAO.create(data, userId);
       return menuItem;
     } catch (error) {
@@ -44,13 +42,8 @@ export class MenuItemService {
   async findAll(request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      
       this.logger.log('查询所有菜单项');
-      
       const menuItems = await this.menuItemDAO.findAll(userId);
-      
-      this.logger.log(`查询到 ${menuItems.length} 个菜单项`);
-      
       return menuItems;
     } catch (error) {
       this.logger.error(`查询所有菜单项失败: ${error.message}`);
@@ -61,12 +54,8 @@ export class MenuItemService {
   async query(data: any, request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      
       this.logger.log(`分页查询菜单项: ${JSON.stringify(data)}`);
-      
       const result = await this.menuItemDAO.query(data, userId);
-      
-      this.logger.log(`查询到 ${result.records.length} 个菜单项，总数: ${result.total}`);
       return result;
     } catch (error) {
       this.logger.error(`分页查询菜单项失败: ${error.message}`);
@@ -78,9 +67,6 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { _id, ...updateData } = data;
-      
-      this.logger.log(`更新菜单项: ${_id}`);
-      
       const menuItem = await this.menuItemDAO.update(_id, updateData, userId);
       
       if (!menuItem) {

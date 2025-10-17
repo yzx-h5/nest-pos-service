@@ -64,12 +64,8 @@ export class ApiService {
   // 分页查询 API
   async query(body: QueryTableModel, request: Request): Promise<any> {
     try {
-      const { _id: uid, role } = get(request, 'user');
-      
-      // 管理员可以查看所有 API，普通用户只能查看自己的
-      const queryParams = role === 'admin' ? body : { ...body, uid };
-      
-      const result = await this.apiDAO.query(queryParams);
+      // 所有用户都看到相同的 API 列表
+      const result = await this.apiDAO.query(body);
       return result;
     } catch (error) {
       throw error;

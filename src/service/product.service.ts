@@ -123,8 +123,6 @@ export class ProductService {
   async updateProductStatus(body: any, request: Request): Promise<any> {
     try {
       const { role } = get(request, 'user');
-      
-      // 只有管理员可以更新产品状态
       if (role !== 'admin') {
         throw new RegistrationError('Only administrators can update product status');
       }
@@ -139,8 +137,6 @@ export class ProductService {
   async adminQueryAll(body: QueryTableModel, request: Request): Promise<any> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      
-      // 只有管理员可以查询全部产品
       if (role !== 'admin') {
         throw new RegistrationError('Only administrators can query all products');
       }

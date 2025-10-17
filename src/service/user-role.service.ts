@@ -83,8 +83,6 @@ export class UserRoleService {
   async getRoleUsers(body: GetRoleUsersModel, request: Request): Promise<any> {
     try {
       const { roleId } = body;
-
-      // 检查角色是否存在
       const role = await this.roleDAO.findById(roleId);
       if (!role) {
         throw new RegistrationError('角色不存在');
@@ -115,7 +113,6 @@ export class UserRoleService {
       const { roleId, apiPermissions, routePermissions } = body;
       const existingRole = await this.roleDAO.findById(roleId);
       if (!existingRole) throw new RegistrationError('角色不存在');
-      // 构建更新数据
       const updateData: any = {};
       if (apiPermissions !== undefined) {
         updateData.apiPermissions = apiPermissions;
@@ -142,7 +139,6 @@ export class UserRoleService {
   async getUserPermissions(userId: string, request: Request): Promise<any> {
     try {
       const permissions = await this.userRoleDAO.getUserPermissions(userId);
-
       return {
         userId,
         permissions,
@@ -161,7 +157,6 @@ export class UserRoleService {
   async checkUserPermission(userId: string, permission: string, request: Request): Promise<any> {
     try {
       const hasPermission = await this.userRoleDAO.checkUserPermission(userId, permission);
-
       return {
         userId,
         permission,
@@ -176,7 +171,6 @@ export class UserRoleService {
   async updateExpiredRoles(request: Request): Promise<any> {
     try {
       const updatedCount = await this.userRoleDAO.updateExpiredRoles();
-
       return {
         updatedCount
       };
@@ -214,13 +208,10 @@ export class UserRoleService {
     try {
       // 从数据库获取所有活跃角色
       const allRoles = await this.roleDAO.findAllActive();
-      
-      // 使用 Set 去重，收集所有权限
       const apiPermissionsSet = new Set<string>();
       const routePermissionsSet = new Set<string>();
       
       allRoles.forEach(role => {
-        // 收集 API 权限
         if (role.apiPermissions && Array.isArray(role.apiPermissions)) {
           role.apiPermissions.forEach(permission => {
             apiPermissionsSet.add(permission);

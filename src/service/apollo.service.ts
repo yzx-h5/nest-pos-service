@@ -17,7 +17,7 @@ export class ApolloConfigService implements OnModuleInit {
   private readonly maxRetries: number;
   private readonly warningInterval: number;
   private readonly failureThreshold: number;
-  private lastWarningTime: number = 0; // 上次警告时间
+  private lastWarningTime: number = 0;
   private circuitBreakerState: {
     isOpen: boolean;
     lastFailureTime: number;
@@ -28,8 +28,7 @@ export class ApolloConfigService implements OnModuleInit {
     failureCount: 0,
   };
 
-  // 错误日志控制
-  private readonly errorLogInterval = 300000; // 5分钟内相同错误只记录一次
+  private readonly errorLogInterval = 300000;
   private lastLoggedErrors = new Map<string, number>();
   private isConfigServiceAvailable = true; // 配置服务可用性状态
 
@@ -70,8 +69,6 @@ export class ApolloConfigService implements OnModuleInit {
     const now = Date.now();
     const errorKey = `${type}:${message}`;
     const lastLogTime = this.lastLoggedErrors.get(errorKey) || 0;
-    
-    // 如果同样的错误在短时间内重复出现，则不记录
     if (now - lastLogTime < this.errorLogInterval) {
       return;
     }
@@ -129,7 +126,6 @@ export class ApolloConfigService implements OnModuleInit {
   }
 
   private startConfigRefreshTask() {
-    // 每分钟检查一次配置是否需要更新
     setInterval(async () => {
       if (!this.circuitBreakerState.isOpen) {
         await this.fetchConfiguration();
@@ -138,10 +134,7 @@ export class ApolloConfigService implements OnModuleInit {
   }
 
   private async initializeConfig() {
-    // 首先尝试加载熔断器状态
     await this.loadCircuitBreakerState();
-    
-    // 如果熔断器打开，直接使用缓存或默认配置
     if (this.circuitBreakerState.isOpen) {
       const cachedConfig = await this.loadFromCache();
       if (cachedConfig) {
@@ -153,15 +146,11 @@ export class ApolloConfigService implements OnModuleInit {
       }
       return;
     }
-
-    // 尝试从缓存加载配置
     const cachedConfig = await this.loadFromCache();
     if (cachedConfig) {
       this.config = cachedConfig;
       return;
     }
-
-    // 如果缓存中没有，则从 Apollo 获取
     await this.fetchConfiguration();
   }
 
@@ -221,7 +210,6 @@ export class ApolloConfigService implements OnModuleInit {
         }
       }
     } catch (error) {
-      // 静默处理缓存加载失败
     }
     return null;
   }
@@ -234,7 +222,6 @@ export class ApolloConfigService implements OnModuleInit {
       };
       await this.redisService.set(this.cacheKey, JSON.stringify(cacheData), 7200); // 2小时过期时间
     } catch (error) {
-      // 静默处理缓存保存失败，不影响主逻辑
     }
   }
 
@@ -242,8 +229,6 @@ export class ApolloConfigService implements OnModuleInit {
     if (this.isFetching) {
       return;
     }
-
-    // 如果熔断器打开，直接返回
     if (this.circuitBreakerState.isOpen) {
       return;
     }
@@ -315,7 +300,6 @@ export class ApolloConfigService implements OnModuleInit {
   }
 
   getApolloConfig() {
-    // 直接返回当前配置，不进行任何获取操作
     return this.config;
   }
 

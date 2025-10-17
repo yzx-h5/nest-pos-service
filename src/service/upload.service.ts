@@ -72,9 +72,9 @@ export class UploadService extends OssManager {
     }
   }
 
-  async get(body: DocIdModel, request: Request): Promise<any> {
+  async get(res: Response, request: Request): Promise<any> {
     try {
-      const { docId } = body;
+      const docId = get(request, 'query.docId');
       const result = await this.fileDAO.getByDocId(docId);
       return result;
     } catch (error) {
@@ -96,10 +96,7 @@ export class UploadService extends OssManager {
   // 分页查询文件列表
   async queryFiles(body: QueryTableModel, request: Request): Promise<any> {
     try {
-      const { _id: uid, role } = get(request, 'user');
-      const queryParams = role === 'admin' ? body : { ...body, uid };
-      
-      const result = await this.fileDAO.query(queryParams);
+      const result = await this.fileDAO.query(body);
       return result;
     } catch (error) {
       return error;
@@ -111,10 +108,7 @@ export class UploadService extends OssManager {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { docIds } = body;
-
-      // 验证每个文件的权限
       await this.fileDAO.verifyBatchIdentity(docIds, uid, role);
-
       const result = await this.fileDAO.batchDeleteByDocIds(docIds);
       return { 
         deletedCount: result.deletedCount

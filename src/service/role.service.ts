@@ -74,12 +74,8 @@ export class RoleService {
   // 分页查询角色
   async query(body: QueryTableModel, request: Request): Promise<any> {
     try {
-      const { _id: uid, role } = get(request, 'user');
-      
-      // 管理员可以查看所有角色，普通用户只能查看自己创建的
-      const queryParams = role === 'admin' ? body : { ...body, uid };
-      
-      const result = await this.roleDAO.query(queryParams);
+      // 所有用户都看到相同的角色列表
+      const result = await this.roleDAO.query(body);
       return result;
     } catch (error) {
       return error;

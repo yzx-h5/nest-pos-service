@@ -369,8 +369,6 @@ export class AuthService extends EmailManager {
   private async getUserPermissions(userId: string): Promise<string[]> {
     try {
       const userPermissions = await this.userRoleDAO.getUserPermissions(userId);
-      
-      // 只返回API权限，不混合路由权限
       const apiPermissions = userPermissions.apiPermissions || [];
       return apiPermissions;
     } catch (error) {
@@ -451,8 +449,6 @@ export class AuthService extends EmailManager {
     });
     
     this.logger.debug(`用户 ${userId} 基于角色权限精确匹配的菜单数量: ${directlyAllowedMenus.length}`);
-    
-    // 2. 自动包含必要的父菜单（即使没有直接权限，但子菜单有权限时需要显示父菜单）
     const allowedMenuIds = new Set(directlyAllowedMenus.map(menu => menu.id));
     const menuMap = new Map(menus.map(menu => [menu.id, menu]));
     
@@ -482,8 +478,6 @@ export class AuthService extends EmailManager {
   private buildRouteTree(menuItems: any[]): any[] {
     const menuMap = new Map();
     const rootMenus = [];
-
-    // 过滤掉层级和排序为空、null 或 0 的菜单项
     const filteredMenuItems = menuItems.filter(item => {
       const hasValidLevel = item.level !== null && item.level !== undefined && item.level !== 0;
       const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;

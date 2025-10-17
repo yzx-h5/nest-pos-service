@@ -62,9 +62,7 @@ export class UserService {
         const usersWithRoles = await Promise.all(
           result.records.map(async (user) => {
             try {
-              // 获取用户的角色信息
               const userRoles = await this.userRoleDAO.getUserRoles(user._id || user.id);
-              // 只提取roleName和id字段
               const simplifiedRoles = userRoles?.map(role => ({
                 roleName: role.roleId?.roleName || role.roleName,
                 id: role.roleId?.id || role.id

@@ -45,14 +45,8 @@ export class StatsService {
 
       // 计算活跃用户数（这里可以根据实际业务逻辑调整）
       const activeUsers = totalUsers;
-
-      // 路由数量等于菜单项数量
       const totalRoutes = totalMenuItems;
-
-      // 更新Prometheus指标
       this.metricsService.setActiveUsers(activeUsers);
-      
-      // 记录统计查询的总执行时间
       const duration = timer.end();
       this.metricsService.recordApiResponseTime('/stats', duration);
 

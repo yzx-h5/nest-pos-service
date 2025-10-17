@@ -78,8 +78,8 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  get(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
-    const observable = from(this.uploadService.get(body, request));
+  get(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.uploadService.get(res, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
 
@@ -92,8 +92,8 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  download(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
-    const observable = from(this.uploadService.get(body, request));
+  download(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+    const observable = from(this.uploadService.get(res, request));
     return throwControllerExceptions(observable, res, 'attachment');
   }
 
@@ -105,7 +105,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  getByToken(@Query('docId') body: DocIdModel, @Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+  getByToken(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
     const observable = from(this.uploadService.getByToken(res, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
