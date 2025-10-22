@@ -40,7 +40,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor() {
     // 检查是否已经有实例
     if (RedisService.instance) {
-      this.logger.warn('RedisService已经存在实例，跳过重复初始化');
       return RedisService.instance;
     }
     

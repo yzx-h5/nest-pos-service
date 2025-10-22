@@ -7,6 +7,7 @@ import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { RedisModule } from './redis.module';
 import { ApolloModule } from './apollo.module';
 import { ProductModule } from './product.module';
+import { MessageModule } from './message.module';
 import { DocumentSchema } from '@/db/schema/file.schema';
 import { FileDAO } from '@/db/service/file-dao';
 
@@ -15,6 +16,7 @@ import { FileDAO } from '@/db/service/file-dao';
     RedisModule,
     ApolloModule,
     forwardRef(() => ProductModule),
+    forwardRef(() => MessageModule),
     MongooseModule.forFeature([{ name: 'Document', schema: DocumentSchema }]),
   ],
   providers: [

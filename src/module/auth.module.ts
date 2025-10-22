@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import { JwtAuthModule } from './jwt.module';
 import { CaslModule } from './casl.module';
 import { StatsModule } from './stats.module';
+import { MessageModule } from './message.module';
 import { AuthController } from '@/controller/auth.controller';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { AuthService } from '@/service/auth.service';
@@ -24,6 +25,7 @@ import { MenuItemDAO } from '@/db/service/menu-item-dao';
     JwtAuthModule,
     CaslModule,
     StatsModule,
+    forwardRef(() => MessageModule),
     MongooseModule.forFeature([
       { name: 'User', schema: UserSchema },
       { name: 'UserRole', schema: UserRoleSchema },

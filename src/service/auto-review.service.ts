@@ -9,6 +9,7 @@ import { ProductDAO } from '@/db/service/product-dao';
 import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
 import { DocumentState } from '@/domain/document';
+import { MessageService } from '@/service/message.service';
 
 @Injectable()
 export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy {
@@ -26,6 +27,8 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     private readonly productDAO: ProductDAO,
     @Inject(forwardRef(() => FileDAO))
     private readonly fileDAO: FileDAO,
+    @Inject(forwardRef(() => MessageService))
+    private readonly messageService: MessageService,
   ) {}
 
   async onModuleInit() {
@@ -169,6 +172,9 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         riskLevel: reviewResult.riskLevel
       });
 
+      // 根据审核结果发送消息通知
+      await this.sendReviewNotificationMessage(productData, newStatus, reviewResult);
+
       // 如果需要人工审核，发送通知
       if (newStatus === ProductStatus.UNDER_REVIEW) {
         await this.notifyManualReview(productData, reviewResult);
@@ -239,6 +245,9 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         riskLevel: reviewResult.riskLevel
       });
 
+      // 发送文件审核结果消息通知
+      await this.sendFileReviewNotificationMessage(fileData, newState, reviewResult);
+
     } catch (error) {
       // 安全的错误日志记录，避免循环引用
       const errorInfo = {
@@ -264,6 +273,116 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       }
       
       throw error;
+    }
+  }
+
+  /**
+   * 发送产品审核结果消息通知
+   */
+  private async sendReviewNotificationMessage(
+    productData: ProductReviewData,
+    status: ProductStatus,
+    reviewResult: ReviewResult
+  ): Promise<void> {
+    try {
+      const uid = productData.uid;
+      if (!uid) {
+        this.logger.warn(`产品 ${productData.pid} 没有关联用户ID，跳过消息通知`);
+        return;
+      }
+
+      switch (status) {
+        case ProductStatus.APPROVED:
+          // 审核通过
+          await this.messageService.sendProductApprovedMessage(
+            uid,
+            productData.pid,
+            productData.productName
+          );
+          break;
+
+        case ProductStatus.REJECTED:
+          // 审核拒绝
+          await this.messageService.sendProductRejectedMessage(
+            uid,
+            productData.pid,
+            productData.productName,
+            reviewResult.reason,
+            reviewResult.suggestions
+          );
+          break;
+
+        case ProductStatus.UNDER_REVIEW:
+          // 待人工审核
+          await this.messageService.sendProductPendingReviewMessage(
+            uid,
+            productData.pid,
+            productData.productName,
+            reviewResult.reason
+          );
+          break;
+
+        default:
+          this.logger.warn(`未处理的产品状态: ${status}`);
+      }
+
+      this.logger.log(`产品审核结果消息已发送: 用户 ${uid}, 产品 ${productData.pid}, 状态 ${status}`);
+    } catch (error) {
+      // 消息发送失败不应该影响审核流程
+      this.logger.error(`发送产品审核消息失败: ${productData.pid}`, error);
+    }
+  }
+
+  /**
+   * 发送文件审核结果消息通知
+   */
+  private async sendFileReviewNotificationMessage(
+    fileData: FileReviewData,
+    state: DocumentState,
+    reviewResult: FileReviewResult
+  ): Promise<void> {
+    try {
+      const uid = fileData.uid;
+      if (!uid) {
+        this.logger.warn(`文件 ${fileData.docId} 没有关联用户ID，跳过消息通知`);
+        return;
+      }
+
+      switch (state) {
+        case DocumentState.APPROVED:
+          // 审核通过
+          await this.messageService.sendFileApprovedMessage(
+            uid,
+            fileData.docId,
+            fileData.fileName
+          );
+          break;
+
+        case DocumentState.REJECTED:
+          // 审核拒绝
+          await this.messageService.sendFileRejectedMessage(
+            uid,
+            fileData.docId,
+            reviewResult.reason,
+            fileData.fileName
+          );
+          break;
+
+        case DocumentState.PENDING:
+          // 待审核状态，通常不需要发消息
+          this.logger.log(`文件 ${fileData.docId} 处于待审核状态，跳过消息通知`);
+          break;
+
+        default:
+          this.logger.warn(`未处理的文件状态: ${state}`);
+      }
+
+      if (state === DocumentState.APPROVED || state === DocumentState.REJECTED) {
+        this.logger.log(`文件审核结果消息已发送: 用户 ${uid}, 文件 ${fileData.docId}, 状态 ${state}`);
+      }
+    } catch (error) {
+      // 消息发送失败不应该影响审核流程
+      this.logger.error(`发送文件审核消息失败: ${fileData.docId}`, error);
     }
   }
 

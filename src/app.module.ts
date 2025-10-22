@@ -27,6 +27,7 @@ import { MenuItemModule } from './module/menu-item.module';
 import { AutoReviewModule } from './module/auto-review.module';
 import { MetricsModule } from './module/metrics.module';
 import { AISessionModule } from './module/ai-session.module';
+import { MessageModule } from './module/message.module';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 
 @Module({
@@ -82,6 +83,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     MenuItemModule,
     MetricsModule,
     AISessionModule,
+    MessageModule,
   ],
   providers: [
     {

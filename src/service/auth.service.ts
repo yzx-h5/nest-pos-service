@@ -29,6 +29,7 @@ import { EmailLoginModel } from '@/joi-validation/model/email-login';
 import { UserModel } from '@/joi-validation/model';
 import { RetrievePasswordModel } from '@/joi-validation/model/retrieve-password';
 import { DEFAULT_ROLES } from '@/domain/permissions';
+import { MessageService } from '@/service/message.service';
 
 @Injectable()
 export class AuthService extends EmailManager {
@@ -41,7 +42,8 @@ export class AuthService extends EmailManager {
     private readonly userRoleDAO: UserRoleDAO,
     private readonly menuItemDAO: MenuItemDAO,
     private readonly roleDAO: RoleDAO,
-    private readonly configService: ApolloConfigService
+    private readonly configService: ApolloConfigService,
+    private readonly messageService: MessageService
   ) {
     super(configService);
   }
@@ -244,6 +246,17 @@ export class AuthService extends EmailManager {
           message: 'Password changed successfully',
         });
         await this.sendEmailHttp('/sendEmail', { title: 'nest', message: 'Your password has been changed, please note that it was done in person.', email });
+        
+        // 发送密码修改消息通知
+        try {
+          if (dbUser._id) {
+            await this.messageService.sendPasswordChangedMessage(dbUser._id.toString());
+            this.logger.log(`密码修改消息已发送给用户: ${dbUser._id}`);
+          }
+        } catch (msgError) {
+          // 消息发送失败不应该影响密码修改流程
+          this.logger.error('发送密码修改消息失败', msgError);
+        }
       }
     } catch (error) {
       return error;
