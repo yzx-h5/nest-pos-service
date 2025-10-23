@@ -25,7 +25,6 @@ export class UserRoleService {
     try {
       const { _id: assignedBy } = get(request, 'user');
       const { userId, roleIds, expiryTime } = body;
-
       const result = await this.userRoleDAO.assignRolesToUser(
         userId, 
         roleIds, 

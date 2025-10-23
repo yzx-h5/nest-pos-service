@@ -25,6 +25,7 @@ import { UserRoleModule } from './module/user-role.module';
 import { HealthModule } from './module/health.module';
 import { MenuItemModule } from './module/menu-item.module';
 import { AutoReviewModule } from './module/auto-review.module';
+import { ConcurrentReviewModule } from './module/concurrent-review.module';
 import { MetricsModule } from './module/metrics.module';
 import { AISessionModule } from './module/ai-session.module';
 import { MessageModule } from './module/message.module';
@@ -34,6 +35,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
   imports: [
     AuthModule,
     AutoReviewModule,
+    ConcurrentReviewModule,
     ApiModule,
     CaslModule,
     JwtAuthModule,

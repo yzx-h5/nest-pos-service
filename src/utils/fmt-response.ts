@@ -1,10 +1,4 @@
-export enum StatusCode {
-  Success = 200,
-  RequestParamsError = 401,
-  InternalServerError = 500,
-  TimeoutError = 504,
-  RegistrationError = 400,
-}
+import { StatusCode, IFmtResponse } from '@/domain';
 
 export const respnseMessageMap = new Map<StatusCode, string>([
   [StatusCode.Success, 'Success'],
@@ -14,12 +8,8 @@ export const respnseMessageMap = new Map<StatusCode, string>([
   [StatusCode.RegistrationError, 'Failure of an operation'],
 ]);
 
-export interface IFmtResponse<T> {
-  statusCode: StatusCode;
-  message?: string;
-  data?: T;
-  errors?: string;
-}
+// Re-export for backward compatibility
+export { StatusCode, IFmtResponse };
 
 export class FmtResponse<T> {
   static success<T>(data: T) {

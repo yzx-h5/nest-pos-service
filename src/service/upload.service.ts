@@ -24,8 +24,6 @@ export class UploadService extends OssManager {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.fileDAO.create({...file, uid});
-      
-      // 文件创建成功后，添加到AI审核队列
       if (result && result.docId) {
         const fileReviewData: FileReviewData = {
           docId: result.docId,

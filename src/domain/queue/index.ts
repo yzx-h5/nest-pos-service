@@ -8,3 +8,5 @@ export interface QueueJob {
   createdAt: number;
   processAfter?: number;
 }
+
+export * from './queue-config.types';

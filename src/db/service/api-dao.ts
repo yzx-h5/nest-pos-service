@@ -17,7 +17,6 @@ export class ApiDAO {
   // 创建 API
   async create(params: any): Promise<any> {
     try {
-      // 如果没有提供 id，自动生成递增的 id
       if (!params.id) {
         params.id = await this.generateNextId();
       }
@@ -40,7 +39,6 @@ export class ApiDAO {
         .exec();
 
       if (!lastApi) {
-        // 如果没有记录，从 api_001 开始
         return 'api_001';
       }
 
@@ -132,11 +130,7 @@ export class ApiDAO {
       const validPage = Math.max(1, Math.floor(page));
       const validPageSize = Math.max(1, Math.floor(pageSize));
       const skip = (validPage - 1) * validPageSize;
-      
-      // 构建过滤条件
       const filterConditions: any = buildRegexFilters(processedFilters);
-      
-      // 如果指定了 uid（用于用户权限控制），添加到过滤条件中
       if (uid) {
         filterConditions.uid = uid;
       }
@@ -205,13 +199,9 @@ export class ApiDAO {
   async verifyIdentity(params: { id: string; uid: string; role?: string }): Promise<boolean> {
     try {
       const { id, uid, role } = params;
-      
-      // 管理员可以操作所有 API
       if (role === 'admin') {
         return true;
       }
-
-      // 普通用户只能操作自己创建的 API
       const api = await this.apiModel.findOne({ id }).exec();
       if (!api) {
         throw new RegistrationError('API not found');

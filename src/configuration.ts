@@ -112,12 +112,18 @@ const schema = Joi.object({
   httpsKeepAlive: Joi.boolean(),
   ossServicePath: Joi.string(),
   ossAuthToken: Joi.string(),
+  fileServiceBaseUrl: Joi.string(),
+  fileServiceAuthToken: Joi.string(),
   apolloTimeout: Joi.number().default(5000),
   apolloCacheTimeout: Joi.number().default(60000),
   apolloCircuitBreakerTimeout: Joi.number().default(300000),
   apolloMaxRetries: Joi.number().default(3),
   apolloWarningInterval: Joi.number().default(30000),
   apolloFailureThreshold: Joi.number().default(3),
+  queueConcurrencyEnabled: Joi.boolean().default(true),
+  queueMaxConcurrency: Joi.number().default(5),
+  queuePollInterval: Joi.number().default(3000),
+  queueTaskTimeout: Joi.number().default(300000),
 });
 
 const valid = schema.validate(configuration, { allowUnknown: true });

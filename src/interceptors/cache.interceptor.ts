@@ -16,13 +16,9 @@ export class CacheInterceptor implements NestInterceptor {
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
     const request = context.switchToHttp().getRequest<Request>();
     const { method, url, query, body } = request;
-
-    // 只缓存GET请求
     if (method !== 'GET') {
       return next.handle();
     }
-
-    // 跳过不需要缓存的路径
     if (this.shouldSkipCache(url)) {
       return next.handle();
     }
@@ -31,7 +27,6 @@ export class CacheInterceptor implements NestInterceptor {
     const cacheKey = this.generateCacheKey(url, query);
 
     try {
-      // 检查缓存
       const cachedResult = await this.redisService.get(cacheKey);
       if (cachedResult) {
         this.logger.debug(`缓存命中: ${cacheKey}`);
@@ -50,7 +45,6 @@ export class CacheInterceptor implements NestInterceptor {
       );
     } catch (error) {
       this.logger.error(`缓存操作失败: ${error.message}`);
-      // 缓存失败时继续正常流程
       return next.handle();
     }
   }

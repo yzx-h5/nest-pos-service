@@ -74,7 +74,6 @@ export class RoleService {
   // 分页查询角色
   async query(body: QueryTableModel, request: Request): Promise<any> {
     try {
-      // 所有用户都看到相同的角色列表
       const result = await this.roleDAO.query(body);
       return result;
     } catch (error) {
@@ -85,10 +84,7 @@ export class RoleService {
   // 更新角色
   async updateById(body: RoleUpdateModel, request: Request): Promise<any> {
     try {
-      const { _id: uid } = get(request, 'user');
       const { id, roleCode, ...otherUpdateData } = body;
-
-      // 检查角色是否存在
       const existingRole = await this.roleDAO.findById(id);
       if (!existingRole) {
         throw new RegistrationError('角色不存在');
@@ -96,8 +92,6 @@ export class RoleService {
 
       // 构建更新数据
       const updateData: any = { ...otherUpdateData };
-
-      // 如果更新角色代码，检查是否已存在
       if (roleCode && roleCode !== existingRole.roleCode) {
         const existingRoleCode = await this.roleDAO.checkRoleCodeExists(roleCode, id);
         if (existingRoleCode) {

@@ -14,8 +14,6 @@ export class SeedService {
   async seedActionPermissions(userId?: string) {
     const actionConfigs = [];
     let index = 1;
-
-    // 遍历 Action 枚举，生成配置
     for (const [key, value] of Object.entries(Action)) {
       actionConfigs.push({
         id: `action_${index.toString().padStart(3, '0')}`,
@@ -31,7 +29,7 @@ export class SeedService {
       try {
         const result = await this.apiDAO.create({
           ...config,
-          uid: userId || null, // 如果提供了用户ID则关联，否则为系统配置
+          uid: userId || null,
           createdTime: new Date(),
           updateTime: new Date(),
         });

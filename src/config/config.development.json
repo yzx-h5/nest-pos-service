@@ -92,5 +92,11 @@
   "secretKey": "1qaz@WSX",
   "httpsKeepAlive": true,
   "ossServicePath": "http://reactnest.asia:5905/api",
-  "ossAuthToken": "jqeehdacckaojlopnb~~"
+  "ossAuthToken": "jqeehdacckaojlopnb~~",
+  "fileServiceBaseUrl": "https://reactnest.asia/api/file",
+  "fileServiceAuthToken": "1q2w3e4r5t6y7u8i9o0p1",
+  "queueConcurrencyEnabled": true,
+  "queueMaxConcurrency": 5,
+  "queuePollInterval": 3000,
+  "queueTaskTimeout": 300000
 }

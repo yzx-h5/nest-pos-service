@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { MenuItemModel } from '@/domain/menu';
+import { buildRegexFilters } from '@/utils/common';
 
 @Injectable()
 export class MenuItemDAO {
@@ -49,19 +50,30 @@ export class MenuItemDAO {
     records: MenuItemModel[];
     filters: object;
   }> {
-    const { page = 1, pageSize = 10, title, parentId, isActive, filters = {} } = data;
+    const { page = 1, pageSize = 10, sortBy = 'updateTime', sortOrder = 'desc', filters = {} } = data;
     const skip = (page - 1) * pageSize;
 
     const query: any = {};
     if (userId) query.uid = userId;
-    if (title) query.title = { $regex: title, $options: 'i' };
-    if (parentId !== undefined) query.parentId = parentId;
-    if (isActive !== undefined) query.isActive = isActive;
+
+    // 使用 buildRegexFilters 处理 filters 参数，实现模糊查询
+    const regexFilters = buildRegexFilters(filters);
+    Object.assign(query, regexFilters);
+
+    // 构建排序对象
+    const sortOptions: any = {};
+    if (sortBy) {
+      sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    } else {
+      // 默认排序
+      sortOptions.level = 1;
+      sortOptions.order = 1;
+    }
 
     const [records, total] = await Promise.all([
       this.menuItemModel
         .find(query)
-        .sort({ level: 1, order: 1 })
+        .sort(sortOptions)
         .skip(skip)
         .limit(pageSize)
         .exec(),

@@ -56,8 +56,6 @@ export class UserService {
     try {
       // 首先查询用户基本信息
       const result = await this.userDAO.query(body);
-      
-      // 如果有用户数据，为每个用户添加角色信息
       if (result && result.records && Array.isArray(result.records)) {
         const usersWithRoles = await Promise.all(
           result.records.map(async (user) => {

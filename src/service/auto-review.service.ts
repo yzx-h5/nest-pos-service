@@ -492,4 +492,11 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       this.logger.warn('队列正在处理中，跳过手动触发');
     }
   }
+
+  /**
+   * 获取队列统计信息（为监控接口提供）
+   */
+  async getQueueStats() {
+    return await this.getAllQueueStats();
+  }
 } 

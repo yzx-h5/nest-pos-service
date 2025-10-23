@@ -182,11 +182,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   private async createConnection(): Promise<Redis> {
     const client = new Redis(this.redisOptions);
-    
-    // 由于使用了lazyConnect，需要显式连接
     await client.connect();
-    
-    // 等待连接就绪
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => {
         reject(new Error('Redis连接超时'));
@@ -224,8 +220,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     
     // 设置连接事件监听器
     this.setupConnectionEventListeners(client);
-    
-    // 只在连接数少于等于最小连接数时记录日志
     if (this.clients.length <= this.poolOptions.minPoolSize) {
       this.logger.debug(`创建Redis连接 (${this.clients.length}/${this.poolOptions.maxPoolSize})`);
     }
@@ -927,6 +921,24 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return await this.executeCommand(async (client) => {
       return await client.rpop(key);
     }, 'rpop');
+  }
+
+  /**
+   * 列表右侧推入
+   */
+  async rpush(key: string, ...values: string[]): Promise<number> {
+    return await this.executeCommand(async (client) => {
+      return await client.rpush(key, ...values);
+    }, 'rpush');
+  }
+
+  /**
+   * 列表左侧弹出
+   */
+  async lpop(key: string): Promise<string | null> {
+    return await this.executeCommand(async (client) => {
+      return await client.lpop(key);
+    }, 'lpop');
   }
 
   /**

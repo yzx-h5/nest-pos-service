@@ -59,8 +59,6 @@ export class AISessionService {
   async getSessions(query: GetAISessionsModel, request: Request): Promise<any> {
     try {
       const { _id: userId } = get(request, 'user');
-      
-      // 验证用户ID是否匹配
       if (query.userId !== userId) {
         throw new Error('用户ID不匹配');
       }

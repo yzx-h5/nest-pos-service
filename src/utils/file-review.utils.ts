@@ -19,8 +19,8 @@ export class FileReviewUtils {
   async reviewFile(fileData: FileReviewData): Promise<FileReviewResult> {
     this.logger.log(`开始审核文件: ${fileData.docId}`);
     try {
-      // 构建图片访问URL
-      const imageUrl = `https://reactnest.asia/api/file/getByToken?docId=${fileData.docId}&auth-token=1q2w3e4r5t6y7u8i9o0p1`;
+      const config = await this.configService.getApolloConfig();
+      const imageUrl = `${config.fileServiceBaseUrl}/getByToken?docId=${fileData.docId}&auth-token=${config.fileServiceAuthToken}`;
       const reviewRequest = {
         input: [
           {
@@ -67,8 +67,6 @@ export class FileReviewUtils {
    */
   private analyzeReviewResult(aiResult: any): FileReviewResult {
     const { flagged, categories, category_scores } = aiResult;
-
-    // 基于分数判断风险等级
     let riskLevel: 'low' | 'medium' | 'high' = 'low';
     let approved = true;
     let reason = '图片内容正常';

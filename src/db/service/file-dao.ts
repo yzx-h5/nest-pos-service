@@ -155,8 +155,6 @@ export class FileDAO {
     
     // 创建过滤条件副本进行处理
     const processedFilters: any = { ...filters };
-    
-    // 处理 ObjectId 字段
     if (get(processedFilters, '_id')) {
       processedFilters['_id'] = new Types.ObjectId(processedFilters['_id']);
     }
@@ -164,15 +162,12 @@ export class FileDAO {
       processedFilters['uid'] = new Types.ObjectId(processedFilters['uid']);
     }
     
-    // 确保 page 和 pageSize 是有效的正整数
     const validPage = Math.max(1, Math.floor(page));
     const validPageSize = Math.max(1, Math.floor(pageSize));
     const skip = (validPage - 1) * validPageSize;
     
-    // 构建过滤条件
     const filterConditions: any = buildRegexFilters(processedFilters);
     
-    // 如果指定了 uid（用于用户权限控制），添加到过滤条件中
     if (uid) {
       filterConditions.uid = uid;
     }
@@ -277,7 +272,6 @@ export class FileDAO {
           updateTime: new Date()
         };
         
-        // 如果有审核备注，添加到更新数据中
         if (reviewNote !== undefined) {
           updateData.reviewNote = reviewNote;
         }

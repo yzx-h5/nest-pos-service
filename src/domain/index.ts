@@ -12,3 +12,5 @@ export * from './api';
 export * from './collect';
 export * from './document';
 export * from './review';
+export * from './health';
+export * from './response';

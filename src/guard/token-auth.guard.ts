@@ -16,7 +16,6 @@ export class TokenAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request: Request = context.switchToHttp().getRequest();
     let token = get(request, 'headers.auth-token');
-    // 如果请求头中没有token，尝试从请求体获取
     if (!token) {
       token = get(request, 'body.auth-token') || get(request, 'body.authToken') || get(request, 'query.auth-token');
     }

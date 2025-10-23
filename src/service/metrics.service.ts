@@ -187,15 +187,11 @@ export class MetricsService implements OnModuleInit {
         try {
           const result = await method.apply(this, args);
           const duration = (Date.now() - start) / 1000;
-          
-          // 这里可以记录成功的执行时间
           console.log(`方法 ${propertyName} 执行时间: ${duration}秒`);
           
           return result;
         } catch (error) {
           const duration = (Date.now() - start) / 1000;
-          
-          // 这里可以记录失败的执行时间
           console.log(`方法 ${propertyName} 执行失败，耗时: ${duration}秒`);
           
           throw error;

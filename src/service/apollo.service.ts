@@ -276,7 +276,6 @@ export class ApolloConfigService implements OnModuleInit {
       if (this.circuitBreakerState.failureCount >= this.failureThreshold) {
         if (!this.circuitBreakerState.isOpen) {
           this.circuitBreakerState.isOpen = true;
-          this.logControlledWarning('Apollo熔断器', '多重失败打开熔断器');
         }
       }
       await this.saveCircuitBreakerState();
