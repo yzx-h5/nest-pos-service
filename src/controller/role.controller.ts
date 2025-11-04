@@ -54,7 +54,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RoleModel.schema))
-  create(@Body() body: RoleModel, @Req() request: Request): Promise<Observable<any>> {
+  create(@Body() body: RoleModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -68,7 +68,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -82,7 +82,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleByIdModel.schema))
-  getById(@Body() body: GetRoleByIdModel, @Req() request: Request): Promise<Observable<any>> {
+  getById(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.getById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -96,7 +96,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RoleUpdateModel.schema))
-  update(@Body() body: RoleUpdateModel, @Req() request: Request): Promise<Observable<any>> {
+  update(@Body() body: RoleUpdateModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.updateById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -110,7 +110,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteRoleModel.schema))
-  delete(@Body() body: DeleteRoleModel, @Req() request: Request): Promise<Observable<any>> {
+  delete(@Body() body: DeleteRoleModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.deleteById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -124,7 +124,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteRoleModel.schema))
-  batchDelete(@Body() body: BatchDeleteRoleModel, @Req() request: Request): Promise<Observable<any>> {
+  batchDelete(@Body() body: BatchDeleteRoleModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -137,7 +137,7 @@ export class RoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_FINDALL))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllActive(@Req() request: Request): Promise<Observable<any>> {
+  getAllActive(@Req() request: Request): Observable<any> {
     const observable = from(this.roleService.getAllActive(request));
     return throwControllerExceptions(observable);
   }
@@ -151,7 +151,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleByIdModel.schema))
-  getPermissionsAndRouteTree(@Body() body: GetRoleByIdModel, @Req() request: Request): Promise<Observable<any>> {
+  getPermissionsAndRouteTree(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<any> {
     const observable = from(this.roleService.getRolePermissionsAndRouteTree(body, request));
     return throwControllerExceptions(observable);
   }
@@ -164,7 +164,7 @@ export class RoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_GET_ALL_PERMISSIONS_AND_ROUTE_TREE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllPermissionsAndRouteTree(@Req() request: Request): Promise<Observable<any>> {
+  getAllPermissionsAndRouteTree(@Req() request: Request): Observable<any> {
     const observable = from(this.roleService.getAllPermissionsAndRouteTree(request));
     return throwControllerExceptions(observable);
   }

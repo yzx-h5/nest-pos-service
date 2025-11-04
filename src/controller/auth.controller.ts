@@ -52,7 +52,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(EmailModel.schema))
-  sendEmail(@Body() body: EmailModel): Promise<Observable<any>> {
+  sendEmail(@Body() body: EmailModel): Observable<any> {
     const observable = from(this.authService.sendEmail(body));
     return throwControllerExceptions(observable);
   }
@@ -63,7 +63,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RegisterModel.schema))
-  register(@Body() body: RegisterModel, @Res() res: Response): Promise<Observable<any>> {
+  register(@Body() body: RegisterModel, @Res() res: Response): Observable<any> {
     const observable = from(this.authService.register(body, res));
     return throwControllerExceptions(observable);
   }
@@ -78,7 +78,7 @@ export class AuthController {
     @Body() body: LoginModel,
     @Req() req: Request,
     @Res() res: Response,
-  ): Promise<Observable<any>> {
+  ): Observable<any> {
     const observable = from(this.authService.login(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -93,7 +93,7 @@ export class AuthController {
     @Body() body: EmailLoginModel, 
     @Req() req: Request,
     @Res() res: Response
-  ): Promise<Observable<any>> {
+  ): Observable<any> {
     const observable = from(this.authService.emailLogin(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -107,7 +107,7 @@ export class AuthController {
   retrievePassword(
     @Body() body: RetrievePasswordModel,
     @Res() res: Response,
-  ): Promise<Observable<any>> {
+  ): Observable<any> {
     const observable = from(this.authService.retrievePassword(body, res));
     return throwControllerExceptions(observable);
   }
@@ -123,7 +123,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  logout(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
+  logout(@Req() req: Request, @Res() res: Response): Observable<any> {
     const observable = from(this.authService.logout(req, res));
     return throwControllerExceptions(observable);
   }
@@ -139,7 +139,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  checkToken(@Req() req: Request, @Res() res: Response): Promise<Observable<any>> {
+  checkToken(@Req() req: Request, @Res() res: Response): Observable<any> {
     const observable = from(this.jwtAuthService.checkToken(req, res));
     return throwControllerExceptions(observable);
   }
@@ -155,7 +155,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  async getStats(@Req() request: Request): Promise<Observable<any>> {
+  getStats(@Req() request: Request): Observable<any> {
     const observable = from(this.statsService.getStats());
     return throwControllerExceptions(observable);
   }
@@ -173,7 +173,7 @@ export class AuthController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  async fixRoleConfiguration(@Req() request: Request): Promise<Observable<any>> {
+  fixRoleConfiguration(@Req() request: Request): Observable<any> {
     const observable = from(this.authService.fixRoleConfiguration().then(() => ({ message: '角色配置修复完成' })));
     return throwControllerExceptions(observable);
   }

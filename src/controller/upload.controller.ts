@@ -64,7 +64,7 @@ export class UploadController {
       },
     },
   })
-  upload(@UploadedFile() file: File, @Req() request: Request): Promise<Observable<any>> {
+  upload(@UploadedFile() file: File, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.create(file, request));
     return throwControllerExceptions(observable);
   }
@@ -78,7 +78,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  get(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+  get(@Res() res: Response, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.get(res, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
@@ -92,7 +92,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  download(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+  download(@Res() res: Response, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.get(res, request));
     return throwControllerExceptions(observable, res, 'attachment');
   }
@@ -105,7 +105,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  getByToken(@Res() res: Response, @Req() request: Request): Promise<Observable<any>> {
+  getByToken(@Res() res: Response, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.getByToken(res, request));
     return throwControllerExceptions(observable, res, 'inline');
   }
@@ -119,7 +119,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DocIdModel.schema))
-  delete(@Body() body: DocIdModel, @Req() request: Request): Promise<Observable<any>> {
+  delete(@Body() body: DocIdModel, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -146,7 +146,7 @@ export class UploadController {
       },
     },
   })
-  ossUpload(@UploadedFile() file: File): Promise<Observable<any>> {
+  ossUpload(@UploadedFile() file: File): Observable<any> {
     const observable = from(this.uploadService.ossUpload(file));
     return throwControllerExceptions(observable);
   }
@@ -160,7 +160,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  queryFiles(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  queryFiles(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.queryFiles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -174,7 +174,7 @@ export class UploadController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteFileModel.schema))
-  batchDeleteFiles(@Body() body: BatchDeleteFileModel, @Req() request: Request): Promise<Observable<any>> {
+  batchDeleteFiles(@Body() body: BatchDeleteFileModel, @Req() request: Request): Observable<any> {
     const observable = from(this.uploadService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }

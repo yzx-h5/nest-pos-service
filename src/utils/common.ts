@@ -124,14 +124,15 @@ export function handleResponse(param: ResType): void {
  * 处理控制器异常
  * @param {observable} err
  */
-export async function throwControllerExceptions(
+export function throwControllerExceptions(
   observable: Observable<any>,
   res?: Response,
   type?: string,
-): Promise<Observable<any>> {
+): Observable<any> {
   const apollo = new ApolloConfigService(new RedisService());
-  const config = await apollo.getApolloConfig();
-  const result = observable.pipe(
+  const config = apollo.getApolloConfig();
+  
+  return observable.pipe(
     timeout(Number(config.apiTimeout)),
     map((data) => {
       if (data instanceof CommonError) {
@@ -165,7 +166,6 @@ export async function throwControllerExceptions(
       }
     }),
   );
-  return result;
 }
 
 /**

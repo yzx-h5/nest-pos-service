@@ -44,7 +44,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ProductModel.schema))
-  create(@Body() body: ProductModel, @Req() request: Request): Promise<Observable<any>> {
+  create(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -58,7 +58,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CollectModel.schema))
-  collect(@Body() body: CollectModel, @Req() request: Request): Promise<Observable<any>> {
+  collect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.collect(body, request));
     return throwControllerExceptions(observable);
   }
@@ -73,7 +73,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CollectModel.schema))
-  cancelCollect(@Body() body: CollectModel, @Req() request: Request): Promise<Observable<any>> {
+  cancelCollect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.cancelCollect(body, request));
     return throwControllerExceptions(observable);
   }
@@ -101,7 +101,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -115,7 +115,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.queryCollected(body, request));
     return throwControllerExceptions(observable);
   }
@@ -129,7 +129,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  queryMyProducts(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  queryMyProducts(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.queryMyProducts(body, request));
     return throwControllerExceptions(observable);
   }
@@ -143,7 +143,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetByPidModel.schema))
-  get(@Body() body: GetByPidModel, @Req() request: Request): Promise<Observable<any>> {
+  get(@Body() body: GetByPidModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
@@ -157,7 +157,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ProductModel.schema))
-  update(@Body() body: ProductModel, @Req() request: Request): Promise<Observable<any>> {
+  update(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -171,7 +171,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UpdateProductStatusModel.schema))
-  updateStatus(@Body() body: UpdateProductStatusModel, @Req() request: Request): Promise<Observable<any>> {
+  updateStatus(@Body() body: UpdateProductStatusModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.updateProductStatus(body, request));
     return throwControllerExceptions(observable);
   }
@@ -185,7 +185,7 @@ export class PorductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  adminQueryAll(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  adminQueryAll(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.productService.adminQueryAll(body, request));
     return throwControllerExceptions(observable);
   }

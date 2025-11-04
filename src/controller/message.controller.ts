@@ -42,7 +42,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_QUERY))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  query(@Body() body: any, @Req() request: Request): Promise<Observable<any>> {
+  query(@Body() body: any, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.queryMessages(request, body));
     return throwControllerExceptions(observable);
   }
@@ -58,7 +58,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_GETBYID))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getById(@Body() body: { messageId: string }, @Req() request: Request): Promise<Observable<any>> {
+  getById(@Body() body: { messageId: string }, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.getMessageById(body.messageId));
     return throwControllerExceptions(observable);
   }
@@ -74,7 +74,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_QUERY))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getStats(@Body() body: any, @Req() request: Request): Promise<Observable<any>> {
+  getStats(@Body() body: any, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.getMessageStats(request));
     return throwControllerExceptions(observable);
   }
@@ -90,7 +90,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_QUERY))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getUnreadCount(@Body() body: any, @Req() request: Request): Promise<Observable<any>> {
+  getUnreadCount(@Body() body: any, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.getUnreadCount(request));
     return throwControllerExceptions(observable);
   }
@@ -106,7 +106,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  markAsRead(@Body() body: { messageId: string }, @Req() request: Request): Promise<Observable<any>> {
+  markAsRead(@Body() body: { messageId: string }, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.markAsRead(body.messageId));
     return throwControllerExceptions(observable);
   }
@@ -122,7 +122,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  batchMarkAsRead(@Body() body: { messageIds: string[] }, @Req() request: Request): Promise<Observable<any>> {
+  batchMarkAsRead(@Body() body: { messageIds: string[] }, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.markMultipleAsRead(body.messageIds));
     return throwControllerExceptions(observable);
   }
@@ -138,7 +138,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  markAllAsRead(@Body() body: any, @Req() request: Request): Promise<Observable<any>> {
+  markAllAsRead(@Body() body: any, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.markAllAsRead(request));
     return throwControllerExceptions(observable);
   }
@@ -154,7 +154,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_DELETE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  delete(@Body() body: { messageId: string }, @Req() request: Request): Promise<Observable<any>> {
+  delete(@Body() body: { messageId: string }, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.deleteMessage(body.messageId));
     return throwControllerExceptions(observable);
   }
@@ -170,7 +170,7 @@ export class MessageController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MESSAGE_DELETE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  batchDelete(@Body() body: { messageIds: string[] }, @Req() request: Request): Promise<Observable<any>> {
+  batchDelete(@Body() body: { messageIds: string[] }, @Req() request: Request): Observable<any> {
     const observable = from(this.messageService.deleteMultipleMessages(body.messageIds));
     return throwControllerExceptions(observable);
   }
@@ -189,7 +189,7 @@ export class MessageController {
   getByRelatedId(
     @Body() body: { relatedId: string; relatedType: string },
     @Req() request: Request,
-  ): Promise<Observable<any>> {
+  ): Observable<any> {
     const observable = from(
       this.messageService.getMessagesByRelatedId(request, body.relatedId, body.relatedType),
     );

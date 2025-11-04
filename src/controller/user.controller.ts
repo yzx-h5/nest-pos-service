@@ -56,7 +56,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel): Promise<Observable<any>> {
+  query(@Body() body: QueryTableModel): Observable<any> {
     const observable = from(this.userService.query(body));
     return throwControllerExceptions(observable);
   }
@@ -70,7 +70,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserIdModel.schema))
-  get(@Body() body: UserIdModel, @Req() request: Request): Promise<Observable<any>> {
+  get(@Body() body: UserIdModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userService.get(body, request));
     return throwControllerExceptions(observable);
   }
@@ -84,7 +84,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserModel.schema))
-  update(@Body() body: UserModel, @Req() request: Request): Promise<Observable<any>> {
+  update(@Body() body: UserModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userService.update(body, request));
     return throwControllerExceptions(observable);
   }

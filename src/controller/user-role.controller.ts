@@ -54,7 +54,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(AssignUserRoleModel.schema))
-  assignUserRoles(@Body() body: AssignUserRoleModel, @Req() request: Request): Promise<Observable<any>> {
+  assignUserRoles(@Body() body: AssignUserRoleModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.assignUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -68,7 +68,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RemoveUserRoleModel.schema))
-  removeUserRoles(@Body() body: RemoveUserRoleModel, @Req() request: Request): Promise<Observable<any>> {
+  removeUserRoles(@Body() body: RemoveUserRoleModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.removeUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -82,7 +82,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetUserRolesModel.schema))
-  getUserRoles(@Body() body: GetUserRolesModel, @Req() request: Request): Promise<Observable<any>> {
+  getUserRoles(@Body() body: GetUserRolesModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.getUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -96,7 +96,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleUsersModel.schema))
-  getRoleUsers(@Body() body: GetRoleUsersModel, @Req() request: Request): Promise<Observable<any>> {
+  getRoleUsers(@Body() body: GetRoleUsersModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.getRoleUsers(body, request));
     return throwControllerExceptions(observable);
   }
@@ -110,7 +110,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(AssignRolePermissionsModel.schema))
-  assignRolePermissions(@Body() body: AssignRolePermissionsModel, @Req() request: Request): Promise<Observable<any>> {
+  assignRolePermissions(@Body() body: AssignRolePermissionsModel, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.assignRolePermissions(body, request));
     return throwControllerExceptions(observable);
   }
@@ -123,7 +123,7 @@ export class UserRoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.USER_GETBYID))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getUserPermissions(@Param('userId') userId: string, @Req() request: Request): Promise<Observable<any>> {
+  getUserPermissions(@Param('userId') userId: string, @Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.getUserPermissions(userId, request));
     return throwControllerExceptions(observable);
   }
@@ -136,7 +136,7 @@ export class UserRoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_FINDALL))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllPermissions(@Req() request: Request): Promise<Observable<any>> {
+  getAllPermissions(@Req() request: Request): Observable<any> {
     const observable = from(this.userRoleService.getAllPermissions(request));
     return throwControllerExceptions(observable);
   }

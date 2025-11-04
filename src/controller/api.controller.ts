@@ -57,7 +57,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ApiModel.schema))
-  create(@Body() body: ApiModel, @Req() request: Request): Promise<Observable<any>> {
+  create(@Body() body: ApiModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -71,7 +71,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Promise<Observable<any>> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -85,7 +85,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetApiByIdModel.schema))
-  getById(@Body() body: GetApiByIdModel, @Req() request: Request): Promise<Observable<any>> {
+  getById(@Body() body: GetApiByIdModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
@@ -99,7 +99,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ApiUpdateModel.schema))
-  update(@Body() body: ApiUpdateModel, @Req() request: Request): Promise<Observable<any>> {
+  update(@Body() body: ApiUpdateModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -113,7 +113,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteApiModel.schema))
-  delete(@Body() body: DeleteApiModel, @Req() request: Request): Promise<Observable<any>> {
+  delete(@Body() body: DeleteApiModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -127,7 +127,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteApiModel.schema))
-  batchDelete(@Body() body: BatchDeleteApiModel, @Req() request: Request): Promise<Observable<any>> {
+  batchDelete(@Body() body: BatchDeleteApiModel, @Req() request: Request): Observable<any> {
     const observable = from(this.apiService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -138,7 +138,7 @@ export class ApiController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  findAll(@Req() request: Request): Promise<Observable<any>> {
+  findAll(@Req() request: Request): Observable<any> {
     const observable = from(this.apiService.findAll(request));
     return throwControllerExceptions(observable);
   }
@@ -151,7 +151,7 @@ export class ApiController {
   @CheckPolicies(new ArticlePolicyHandler(Action.API_CREATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  seedActions(@Req() request: Request): Promise<Observable<any>> {
+  seedActions(@Req() request: Request): Observable<any> {
     const { _id: userId } = get(request, 'user');
     const observable = from(this.seedService.seedActionPermissions(userId));
     return throwControllerExceptions(observable);

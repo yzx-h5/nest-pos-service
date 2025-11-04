@@ -13,7 +13,7 @@ export class CacheInterceptor implements NestInterceptor {
 
   constructor(private readonly redisService: RedisService) {}
 
-  async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
+  async intercept(context: ExecutionContext, next: CallHandler): Promise<any> {
     const request = context.switchToHttp().getRequest<Request>();
     const { method, url, query, body } = request;
     if (method !== 'GET') {
