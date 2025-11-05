@@ -5,24 +5,22 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
-import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from '../src/module/auth.module';
 import { CaslModule } from '../src/module/casl.module';
 import { JwtAuthModule } from '../src/module/jwt.module';
+import { MetricsModule } from '../src/module/metrics.module';
 import { Middleware } from '../src/utils/middleware';
 
+/**
+ * 测试专用模块
+ * 不连接真实数据库，使用 Mock 服务
+ */
 @Module({
   imports: [
-    AuthModule,
-    CaslModule,
+    MetricsModule, // 必须在 AuthModule 之前，因为它是 Global 模块
     JwtAuthModule,
-    // 使用内存 MongoDB 进行测试，避免外部依赖
-    MongooseModule.forRoot('mongodb://localhost:27017/test-db', {
-      connectTimeoutMS: 5000,
-      serverSelectionTimeoutMS: 5000,
-    }),
-    // 注意：Redis 模块被移除，因为测试中可能不需要
-    // 如果需要 Redis，可以使用 redis-memory-server 或模拟
+    CaslModule,
+    AuthModule,
   ],
   providers: [
     {

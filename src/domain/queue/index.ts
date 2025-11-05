@@ -10,3 +10,4 @@ export interface QueueJob {
 }
 
 export * from './queue-config.types';
+export * from './queue-health.types';

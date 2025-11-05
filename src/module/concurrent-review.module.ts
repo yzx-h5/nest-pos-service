@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { ConcurrentQueueManager } from '@/utils/concurrent-queue-manager';
 import { ConcurrentReviewService } from '@/service/concurrent-review.service';
+import { QueueHealthService } from '@/service/queue-health.service';
 import { QueueMonitorController } from '@/controller/queue-monitor.controller';
 import { RedisModule } from './redis.module';
 import { AutoReviewUtils } from '@/utils/auto-review.utils';
@@ -25,6 +26,7 @@ import { ApolloConfigService } from '@/service/apollo.service';
   providers: [
     ConcurrentQueueManager,
     ConcurrentReviewService,
+    QueueHealthService,
     AutoReviewUtils,
     FileReviewUtils,
     ApolloConfigService,
@@ -32,6 +34,7 @@ import { ApolloConfigService } from '@/service/apollo.service';
   exports: [
     ConcurrentQueueManager,
     ConcurrentReviewService,
+    QueueHealthService,
   ],
 })
 export class ConcurrentReviewModule {}
