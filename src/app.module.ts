@@ -29,6 +29,7 @@ import { ConcurrentReviewModule } from './module/concurrent-review.module';
 import { MetricsModule } from './module/metrics.module';
 import { AISessionModule } from './module/ai-session.module';
 import { MessageModule } from './module/message.module';
+import { TemplateModule } from './module/template.module';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
 
 @Module({
@@ -86,6 +87,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     MetricsModule,
     AISessionModule,
     MessageModule,
+    TemplateModule,
   ],
   providers: [
     {

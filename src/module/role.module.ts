@@ -9,18 +9,21 @@ import { RoleService } from '@/service/role.service';
 import { RoleSeedService } from '@/service/role-seed.service';
 import { RoleSchema } from '@/db/schema/role.schema';
 import { MenuItemSchema } from '@/db/schema/menu-item.schema';
+import { ApiSchema } from '@/db/schema/api.scheama';
 import { ApolloModule } from './apollo.module';
 import { RedisModule } from './redis.module';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { RoleDAO } from '@/db/service/role-dao';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
+import { ApiDAO } from '@/db/service/api-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: 'Role', schema: RoleSchema },
-      { name: 'MenuItem', schema: MenuItemSchema }
+      { name: 'MenuItem', schema: MenuItemSchema },
+      { name: 'Api', schema: ApiSchema }
     ]),
     RedisModule,
     ApolloModule
@@ -32,6 +35,7 @@ import { CacheInterceptor } from '@/interceptors/cache.interceptor';
     CaslAbilityFactory, 
     RoleDAO,
     MenuItemDAO,
+    ApiDAO,
     CacheInterceptor
   ],
   exports: [RoleService],
@@ -47,10 +51,7 @@ export class RoleModule implements OnModuleInit {
   async onModuleInit() {
     // 确保基本索引
     await this.roleModel.ensureIndexes();
-    
-    // 添加性能优化索引
     try {
-      // 角色集合索引优化
       await this.roleModel.collection.createIndex({ 
         id: 1 
       }, { unique: true });

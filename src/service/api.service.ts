@@ -158,8 +158,7 @@ export class ApiService {
   // 获取所有 API
   async findAll(request: Request): Promise<any> {
     try {
-      const queryParams = { page: 1, pageSize: 1000, filters: {}, sortBy: 'createdTime', sortOrder: 'desc' };
-      const result = await this.apiDAO.query(queryParams);
+      const result = await this.apiDAO.findAll();
       return result;
     } catch (error) {
       throw error;

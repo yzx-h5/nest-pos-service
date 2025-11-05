@@ -240,4 +240,17 @@ export class ApiDAO {
       throw error;
     }
   }
+
+  // 获取所有生效的 API（不分页，不关联用户）
+  async findAll(): Promise<ApiModel[]> {
+    try {
+      const records = await this.apiModel
+        .find({ status: 'active' })
+        .exec();
+      
+      return records;
+    } catch (error) {
+      throw error;
+    }
+  }
 } 

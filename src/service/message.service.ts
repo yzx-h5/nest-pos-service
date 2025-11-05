@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MessageDAO } from '@/db/service/message-dao';
+import { RedisService } from './redis.service';
 import {
   MessageModel,
   MessageType,
@@ -14,21 +15,31 @@ import { ProductStatus } from '@/domain/product';
 @Injectable()
 export class MessageService {
   private readonly logger = new Logger(MessageService.name);
+  private readonly UNREAD_COUNT_CACHE_PREFIX = 'msg:unread:';
+  private readonly UNREAD_COUNT_CACHE_TTL = 60; // 60秒缓存
 
-  constructor(private readonly messageDAO: MessageDAO) {}
+  constructor(
+    private readonly messageDAO: MessageDAO,
+    private readonly redisService: RedisService,
+  ) {}
 
   /**
    * 创建消息
    */
   async createMessage(dto: CreateMessageDto): Promise<MessageModel> {
-    return this.messageDAO.createMessage(dto);
+    const result = await this.messageDAO.createMessage(dto);
+    await this.clearUnreadCountCache(dto.uid);
+    return result;
   }
 
   /**
    * 批量创建消息
    */
   async createMessages(dtos: CreateMessageDto[]): Promise<MessageModel[]> {
-    return this.messageDAO.createMessages(dtos);
+    const result = await this.messageDAO.createMessages(dtos);
+    const uniqueUids = [...new Set(dtos.map(dto => dto.uid))];
+    await Promise.all(uniqueUids.map(uid => this.clearUnreadCountCache(uid)));
+    return result;
   }
 
   /**
@@ -64,7 +75,10 @@ export class MessageService {
       this.logger.log(`消息已经是已读状态: ${messageId}`);
       return message;
     }
-    return this.messageDAO.markAsRead(messageId);
+    const result = await this.messageDAO.markAsRead(messageId);
+    // 清除该用户的未读消息数缓存
+    await this.clearUnreadCountCache(message.uid.toString());
+    return result;
   }
 
   /**
@@ -80,6 +94,8 @@ export class MessageService {
   async markAllAsRead(req: any): Promise<{ modifiedCount: number }> {
     const uid = req.user._id.toString();
     const count = await this.messageDAO.markAllAsRead(uid);
+    // 清除该用户的未读消息数缓存
+    await this.clearUnreadCountCache(uid);
     return { modifiedCount: count };
   }
 
@@ -87,8 +103,11 @@ export class MessageService {
    * 删除消息
    */
   async deleteMessage(messageId: string): Promise<MessageModel> {
-    await this.getMessageById(messageId);
-    return this.messageDAO.deleteMessage(messageId);
+    const message = await this.getMessageById(messageId);
+    const result = await this.messageDAO.deleteMessage(messageId);
+    // 清除该用户的未读消息数缓存
+    await this.clearUnreadCountCache(message.uid.toString());
+    return result;
   }
 
   /**
@@ -107,12 +126,52 @@ export class MessageService {
   }
 
   /**
-   * 获取未读消息数量
+   * 获取未读消息数量（带 Redis 缓存）
    */
   async getUnreadCount(req: any): Promise<{ unreadCount: number }> {
     const uid = req.user._id.toString();
-    const stats = await this.messageDAO.getMessageStats(uid);
-    return { unreadCount: stats.unreadCount };
+    const cacheKey = `${this.UNREAD_COUNT_CACHE_PREFIX}${uid}`;
+
+    try {
+      // 1. 先尝试从 Redis 获取缓存
+      const cachedCount = await this.redisService.get(cacheKey);
+      if (cachedCount !== null) {
+        this.logger.debug(`从缓存获取未读消息数: uid=${uid}, count=${cachedCount}`);
+        return { unreadCount: parseInt(cachedCount, 10) };
+      }
+
+      // 2. 缓存未命中，查询数据库
+      const stats = await this.messageDAO.getMessageStats(uid);
+      const unreadCount = stats.unreadCount;
+
+      // 3. 将结果写入 Redis 缓存
+      await this.redisService.set(
+        cacheKey,
+        unreadCount.toString(),
+        this.UNREAD_COUNT_CACHE_TTL
+      );
+
+      this.logger.debug(`从数据库查询未读消息数并缓存: uid=${uid}, count=${unreadCount}`);
+      return { unreadCount };
+    } catch (error) {
+      // Redis 异常时降级到直接查询数据库
+      this.logger.warn(`Redis获取未读消息数失败，降级查询数据库: ${error.message}`);
+      const stats = await this.messageDAO.getMessageStats(uid);
+      return { unreadCount: stats.unreadCount };
+    }
+  }
+
+  /**
+   * 清除用户的未读消息数缓存
+   */
+  private async clearUnreadCountCache(uid: string): Promise<void> {
+    try {
+      const cacheKey = `${this.UNREAD_COUNT_CACHE_PREFIX}${uid}`;
+      await this.redisService.del(cacheKey);
+      this.logger.debug(`清除未读消息数缓存: uid=${uid}`);
+    } catch (error) {
+      this.logger.warn(`清除未读消息数缓存失败: ${error.message}`);
+    }
   }
 
   /**

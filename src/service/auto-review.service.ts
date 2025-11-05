@@ -10,6 +10,9 @@ import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
 import { DocumentState } from '@/domain/document';
 import { MessageService } from '@/service/message.service';
+import { RoleDAO } from '@/db/service/role-dao';
+import { UserRoleDAO } from '@/db/service/user-role-dao';
+import { MessageType, MessagePriority } from '@/domain/message';
 
 @Injectable()
 export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy {
@@ -29,6 +32,8 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     private readonly fileDAO: FileDAO,
     @Inject(forwardRef(() => MessageService))
     private readonly messageService: MessageService,
+    private readonly roleDAO: RoleDAO,
+    private readonly userRoleDAO: UserRoleDAO,
   ) {}
 
   async onModuleInit() {
@@ -194,6 +199,9 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       try {
         await this.productDAO.updateProductStatus(updateData);
         this.logger.log(`产品 ${productData.pid} 已设置为需要人工审核（AI服务不可用）`);
+        
+        // 通知管理员 AI 服务不可用
+        await this.notifyAdminAIServiceUnavailable('product', productData.pid, error.message);
       } catch (updateError) {
         this.logger.error(`更新产品状态失败: ${productData.pid}`, updateError);
         throw updateError;
@@ -257,12 +265,15 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       };
       this.logger.error(`文件审核失败: ${fileData.docId}`, errorInfo);
       
-      // AI接口挂了，保持状态为PENDING，等待人工处理
-      const reviewNote = `AI审核服务暂时不可用，需要人工审核。错误信息: ${error.message}`;
+      // AI接口挂了，直接通过文件审核
+      const reviewNote = `AI审核服务暂时不可用，文件已自动通过。错误信息: ${error.message}`;
       
       try {
-        await this.fileDAO.updateFileState(fileData.docId, DocumentState.PENDING, reviewNote);
-        this.logger.log(`文件 ${fileData.docId} 已标记为需要人工审核（AI服务不可用）`);
+        await this.fileDAO.updateFileState(fileData.docId, DocumentState.APPROVED, reviewNote);
+        this.logger.log(`文件 ${fileData.docId} 已自动通过（AI服务不可用）`);
+        
+        // 通知管理员 AI 服务不可用
+        await this.notifyAdminAIServiceUnavailable('file', fileData.docId, error.message);
       } catch (updateError) {
         const updateErrorInfo = {
           message: updateError.message,
@@ -498,5 +509,79 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    */
   async getQueueStats() {
     return await this.getAllQueueStats();
+  }
+
+  /**
+   * 获取所有管理员用户ID
+   */
+  private async getAdminUserIds(): Promise<string[]> {
+    try {
+      const adminRoleCodes = ['SUPER_ADMIN', 'ADMIN'];
+      const adminUserIds: string[] = [];
+
+      for (const roleCode of adminRoleCodes) {
+        const role = await this.roleDAO.findByRoleCode(roleCode);
+        if (role) {
+          const roleUsers = await this.userRoleDAO.getRoleUsers(role.id);
+          roleUsers.forEach(userRole => {
+            if (userRole.userId && userRole.userId._id) {
+              const uid = userRole.userId._id.toString();
+              if (!adminUserIds.includes(uid)) {
+                adminUserIds.push(uid);
+              }
+            }
+          });
+        }
+      }
+
+      this.logger.debug(`找到 ${adminUserIds.length} 个管理员用户`);
+      return adminUserIds;
+    } catch (error) {
+      this.logger.error('获取管理员用户失败', error);
+      return [];
+    }
+  }
+
+  /**
+   * 通知管理员 AI 审核服务不可用
+   */
+  private async notifyAdminAIServiceUnavailable(
+    reviewType: 'product' | 'file',
+    itemId: string,
+    errorMessage: string
+  ): Promise<void> {
+    try {
+      const adminUserIds = await this.getAdminUserIds();
+      
+      if (adminUserIds.length === 0) {
+        this.logger.warn('未找到管理员用户，无法发送 AI 服务不可用通知');
+        return;
+      }
+
+      const typeText = reviewType === 'product' ? '产品' : '文件';
+      const actionText = reviewType === 'product' ? '需要人工审核' : '已自动通过';
+      
+      const messages = adminUserIds.map(uid => ({
+        uid,
+        type: MessageType.SYSTEM,
+        priority: MessagePriority.URGENT,
+        title: 'AI审核服务不可用',
+        content: `AI审核服务暂时不可用，${typeText} ${itemId} ${actionText}。\n错误信息: ${errorMessage}`,
+        relatedId: itemId,
+        relatedType: reviewType,
+        metadata: {
+          errorMessage,
+          reviewType,
+          itemId,
+          action: reviewType === 'product' ? 'manual_review' : 'auto_approved',
+          timestamp: new Date().toISOString()
+        }
+      }));
+
+      await this.messageService.createMessages(messages);
+      this.logger.log(`已向 ${adminUserIds.length} 个管理员发送 AI 服务不可用通知`);
+    } catch (error) {
+      this.logger.error('发送 AI 服务不可用通知失败', error);
+    }
   }
 } 

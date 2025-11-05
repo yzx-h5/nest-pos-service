@@ -7,6 +7,7 @@ import { MessageController } from '@/controller/message.controller';
 import { JwtAuthModule } from './jwt.module';
 import { ApolloModule } from './apollo.module';
 import { CaslModule } from './casl.module';
+import { RedisModule } from './redis.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { CaslModule } from './casl.module';
     JwtAuthModule,
     ApolloModule,
     CaslModule,
+    RedisModule,
   ],
   controllers: [MessageController],
   providers: [MessageDAO, MessageService],

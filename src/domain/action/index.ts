@@ -55,6 +55,11 @@ export enum Action {
   MESSAGE_UPDATE = 'MESSAGE_UPDATE',
   MESSAGE_DELETE = 'MESSAGE_DELETE',
 
+  TEMPLATE_CREATE = 'TEMPLATE_CREATE',
+  TEMPLATE_DELETE = 'TEMPLATE_DELETE',
+  TEMPLATE_UPDATE = 'TEMPLATE_UPDATE',
+  TEMPLATE_QUERY = 'TEMPLATE_QUERY',
+
   OPENAI_COMPLETIONS = 'OPENAI_COMPLETIONS'
 }
 
@@ -69,6 +74,7 @@ export const ActionTranslations = {
     'MENU': '菜单',
     'AI_SESSION': 'AI会话',
     'MESSAGE': '消息',
+    'TEMPLATE': '模板',
     'OPENAI': 'AI服务'
   },
   
@@ -77,6 +83,7 @@ export const ActionTranslations = {
     'DELETE': '删除',
     'UPDATE': '更新', 
     'FINDALL': '查询所有',
+    'QUERY': '查询',
     'GETBYID': '根据ID查询',
     'GET': '获取',
     'UPLOADDOCUMENT': '上传文档',

@@ -9,7 +9,11 @@ import { ApolloModule } from './apollo.module';
 import { ProductModule } from './product.module';
 import { MessageModule } from './message.module';
 import { DocumentSchema } from '@/db/schema/file.schema';
+import { RoleSchema } from '@/db/schema/role.schema';
+import { UserRoleSchema } from '@/db/schema/user-role.schema';
 import { FileDAO } from '@/db/service/file-dao';
+import { RoleDAO } from '@/db/service/role-dao';
+import { UserRoleDAO } from '@/db/service/user-role-dao';
 
 @Module({
   imports: [
@@ -17,7 +21,11 @@ import { FileDAO } from '@/db/service/file-dao';
     ApolloModule,
     forwardRef(() => ProductModule),
     forwardRef(() => MessageModule),
-    MongooseModule.forFeature([{ name: 'Document', schema: DocumentSchema }]),
+    MongooseModule.forFeature([
+      { name: 'Document', schema: DocumentSchema },
+      { name: 'Role', schema: RoleSchema },
+      { name: 'UserRole', schema: UserRoleSchema },
+    ]),
   ],
   providers: [
     QueueManager,
@@ -25,6 +33,8 @@ import { FileDAO } from '@/db/service/file-dao';
     FileReviewUtils,
     AutoReviewProcessorService,
     FileDAO,
+    RoleDAO,
+    UserRoleDAO,
   ],
   exports: [
     QueueManager,
@@ -34,4 +44,4 @@ import { FileDAO } from '@/db/service/file-dao';
     FileDAO,
   ],
 })
-export class AutoReviewModule {} 
+export class AutoReviewModule {}

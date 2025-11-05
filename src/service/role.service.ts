@@ -13,6 +13,7 @@ import {
 import { QueryTableModel } from '@/joi-validation/model';
 import { RoleDAO } from '@/db/service/role-dao';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
+import { ApiDAO } from '@/db/service/api-dao';
 
 @Injectable()
 export class RoleService {
@@ -20,7 +21,8 @@ export class RoleService {
 
   constructor(
     private readonly roleDAO: RoleDAO,
-    private readonly menuItemDAO: MenuItemDAO
+    private readonly menuItemDAO: MenuItemDAO,
+    private readonly apiDAO: ApiDAO
   ) {}
 
   // 创建角色
@@ -330,19 +332,9 @@ export class RoleService {
   // 获取所有API权限和完整路由树
   async getAllPermissionsAndRouteTree(request: Request): Promise<any> {
     try {
-      this.logger.log('获取所有API权限和完整路由树');
-
-      // 1. 获取所有角色，收集所有API权限
-      const allRoles = await this.roleDAO.findAllActive();
-      const allApiPermissions = new Set<string>();
-      
-      allRoles.forEach(role => {
-        if (role.apiPermissions && role.apiPermissions.length > 0) {
-          role.apiPermissions.forEach((permission: string) => {
-            allApiPermissions.add(permission);
-          });
-        }
-      });
+      // 1. 直接从 API 表获取所有激活的 API 权限
+      const allApis = await this.apiDAO.findAll();
+      const allApiPermissions = allApis.map(api => api.key);
 
       // 2. 获取所有激活的菜单
       const allMenus = await this.menuItemDAO.findAll();
@@ -354,14 +346,14 @@ export class RoleService {
       // 4. 收集所有路由权限（从菜单路径中提取）
       const allRoutePermissions = activeMenus.map(menu => menu.path);
 
-      this.logger.log(`获取到 ${allApiPermissions.size} 个API权限，${routeTree.length} 个路由根节点`);
+      this.logger.log(`获取到 ${allApiPermissions.length} 个API权限，${routeTree.length} 个路由根节点`);
 
       return {
-        apiPermissions: Array.from(allApiPermissions),
+        apiPermissions: allApiPermissions,
         routePermissions: allRoutePermissions,
         routeTree,
         summary: {
-          totalApiPermissions: allApiPermissions.size,
+          totalApiPermissions: allApiPermissions.length,
           totalRoutePermissions: allRoutePermissions.length,
           totalRoutes: routeTree.length,
           totalActiveMenus: activeMenus.length,
