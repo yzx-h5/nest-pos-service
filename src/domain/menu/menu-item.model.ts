@@ -1,7 +1,7 @@
-import { Schema, Document } from 'mongoose';
+import { Schema } from 'mongoose';
 
 // 菜单项模型接口（用于 Mongoose）
-export interface MenuItemModel extends Document {
+export interface MenuItemModel {
   id: string;
   uid?: Schema.Types.ObjectId;
   title: string;

@@ -60,7 +60,7 @@ export class UserService {
         const usersWithRoles = await Promise.all(
           result.records.map(async (user) => {
             try {
-              const userRoles = await this.userRoleDAO.getUserRoles(user._id || user.id);
+              const userRoles = await this.userRoleDAO.getUserRoles(user._id);
               const simplifiedRoles = userRoles?.map(role => ({
                 roleName: role.roleId?.roleName || role.roleName,
                 id: role.roleId?.id || role.id

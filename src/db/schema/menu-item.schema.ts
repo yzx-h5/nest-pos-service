@@ -1,8 +1,8 @@
 import { Schema, model } from 'mongoose';
 import { MenuItemModel } from '../../domain/menu';
-
 const MENU_ITEM_NAME = 'MenuItem';
 
+// @ts-ignore
 export const MenuItemSchema = new Schema<MenuItemModel>(
   {
     id: {

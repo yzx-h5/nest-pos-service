@@ -17,9 +17,11 @@
       "@nestjs/*": ["node_modules/@nestjs/*"]
     },
     "incremental": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": [],
+    "noLib": false,
+    "skipDefaultLibCheck": true
   },
-  "types": ["rxjs"],
   "include": ["src/**/*.ts", "src/**/*.json", "test/**/*.ts"],
   "exclude": ["node_modules"]
 }

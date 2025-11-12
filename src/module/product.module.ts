@@ -3,7 +3,7 @@ import { Model } from 'mongoose';
 import { MongooseModule, InjectModel } from '@nestjs/mongoose';
 import { Logger } from '@nestjs/common';
 
-import { PorductController } from '@/controller/product.controller';
+import { ProductController } from '@/controller/product.controller';
 import { ProductService } from '@/service/product.service';
 import { ProductSchema } from '@/db/schema/product.schema';
 import { CollectSchema } from '@/db/schema/collect.schema';
@@ -27,7 +27,7 @@ import { AutoReviewModule } from './auto-review.module';
     ]),
     forwardRef(() => AutoReviewModule),
   ],
-  controllers: [PorductController],
+  controllers: [ProductController],
   providers: [
     ApolloConfigService, 
     ProductService, 

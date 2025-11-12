@@ -32,7 +32,7 @@ import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
   required: true,
 })
 @Controller('product')
-export class PorductController {
+export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Post('create')
