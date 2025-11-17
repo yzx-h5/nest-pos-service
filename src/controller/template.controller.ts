@@ -25,6 +25,18 @@ import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { throwControllerExceptions } from '@/utils/common';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateTemplateResponse,
+  GetTemplateResponse,
+  UpdateTemplateResponse,
+  DeleteTemplateResponse,
+  BatchDeleteTemplateResponse,
+  CloneTemplateResponse,
+  QueryTemplateResponse,
+  FindAllTemplateResponse,
+  GetTemplateStatsResponse,
+} from '@/domain/template';
 
 import {
   CreateTemplateModel,
@@ -63,7 +75,7 @@ export class TemplateController {
   create(
     @Body(new JoiValidationPipe(createTemplateSchema)) body: CreateTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<CreateTemplateResponse>> {
     const observable = from(this.templateService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -82,7 +94,7 @@ export class TemplateController {
   getById(
     @Body(new JoiValidationPipe(getTemplateSchema)) body: GetTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<GetTemplateResponse>> {
     const observable = from(this.templateService.getById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -101,7 +113,7 @@ export class TemplateController {
   update(
     @Body(new JoiValidationPipe(updateTemplateSchema)) body: UpdateTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<UpdateTemplateResponse>> {
     const observable = from(this.templateService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -120,7 +132,7 @@ export class TemplateController {
   delete(
     @Body(new JoiValidationPipe(deleteTemplateSchema)) body: DeleteTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<DeleteTemplateResponse>> {
     const observable = from(this.templateService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -139,7 +151,7 @@ export class TemplateController {
   batchDelete(
     @Body(new JoiValidationPipe(batchDeleteTemplateSchema)) body: BatchDeleteTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<BatchDeleteTemplateResponse>> {
     const observable = from(this.templateService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -158,7 +170,7 @@ export class TemplateController {
   clone(
     @Body(new JoiValidationPipe(cloneTemplateSchema)) body: CloneTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<CloneTemplateResponse>> {
     const observable = from(this.templateService.clone(body, request));
     return throwControllerExceptions(observable);
   }
@@ -177,7 +189,7 @@ export class TemplateController {
   query(
     @Body(new JoiValidationPipe(queryTemplateSchema)) body: QueryTemplateModel,
     @Req() request: Request
-  ): Observable<any> {
+  ): Observable<IFmtResponse<QueryTemplateResponse>> {
     const observable = from(this.templateService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -193,7 +205,7 @@ export class TemplateController {
   @CheckPolicies(new ArticlePolicyHandler(Action.TEMPLATE_QUERY))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  findAll(@Body() body: any, @Req() request: Request): Observable<any> {
+  findAll(@Body() body: Record<string, unknown>, @Req() request: Request): Observable<IFmtResponse<FindAllTemplateResponse>> {
     const observable = from(this.templateService.findAll(body, request));
     return throwControllerExceptions(observable);
   }
@@ -209,7 +221,7 @@ export class TemplateController {
   @CheckPolicies(new ArticlePolicyHandler(Action.TEMPLATE_QUERY))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getStats(@Req() request: Request): Observable<any> {
+  getStats(@Req() request: Request): Observable<IFmtResponse<GetTemplateStatsResponse>> {
     const observable = from(this.templateService.getStats(request));
     return throwControllerExceptions(observable);
   }

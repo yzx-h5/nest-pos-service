@@ -12,6 +12,20 @@ import {
 } from '@/joi-validation/model/user-role';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
 import { RoleDAO } from '@/db/service/role-dao';
+import {
+  AssignUserRolesResponse,
+  RemoveUserRolesResponse,
+  GetUserRolesResponse,
+  GetRoleUsersResponse,
+  AssignRolePermissionsResponse,
+  GetUserPermissionsResponse,
+  CheckUserPermissionResponse,
+  UpdateExpiredRolesResponse,
+  RemoveAllUserRolesResponse,
+  RemoveAllRoleUsersResponse,
+  GetAllPermissionsResponse,
+  RolePermissionsUpdateData
+} from '@/domain/user-role';
 
 @Injectable()
 export class UserRoleService {
@@ -21,7 +35,7 @@ export class UserRoleService {
   ) {}
 
   // 为用户分配角色
-  async assignUserRoles(body: AssignUserRoleModel, request: Request): Promise<any> {
+  async assignUserRoles(body: AssignUserRoleModel, request: Request): Promise<AssignUserRolesResponse> {
     try {
       const { _id: assignedBy } = get(request, 'user');
       const { userId, roleIds, expiryTime } = body;
@@ -42,7 +56,7 @@ export class UserRoleService {
   }
 
   // 移除用户的角色
-  async removeUserRoles(body: RemoveUserRoleModel, request: Request): Promise<any> {
+  async removeUserRoles(body: RemoveUserRoleModel, request: Request): Promise<RemoveUserRolesResponse> {
     try {
       const { userId, roleIds } = body;
       const removedCount = await this.userRoleDAO.removeRolesFromUser(userId, roleIds);
@@ -57,7 +71,7 @@ export class UserRoleService {
   }
 
   // 获取用户的所有角色
-  async getUserRoles(body: GetUserRolesModel, request: Request): Promise<any> {
+  async getUserRoles(body: GetUserRolesModel, request: Request): Promise<GetUserRolesResponse> {
     try {
       const { userId } = body;
 
@@ -79,7 +93,7 @@ export class UserRoleService {
   }
 
   // 获取角色下的所有用户
-  async getRoleUsers(body: GetRoleUsersModel, request: Request): Promise<any> {
+  async getRoleUsers(body: GetRoleUsersModel, request: Request): Promise<GetRoleUsersResponse> {
     try {
       const { roleId } = body;
       const role = await this.roleDAO.findById(roleId);
@@ -107,12 +121,12 @@ export class UserRoleService {
   }
 
   // 为角色分配权限
-  async assignRolePermissions(body: AssignRolePermissionsModel, request: Request): Promise<any> {
+  async assignRolePermissions(body: AssignRolePermissionsModel, request: Request): Promise<AssignRolePermissionsResponse> {
     try {
       const { roleId, apiPermissions, routePermissions } = body;
       const existingRole = await this.roleDAO.findById(roleId);
       if (!existingRole) throw new RegistrationError('角色不存在');
-      const updateData: any = {};
+      const updateData: RolePermissionsUpdateData = {};
       if (apiPermissions !== undefined) {
         updateData.apiPermissions = apiPermissions;
       }
@@ -135,7 +149,7 @@ export class UserRoleService {
   }
 
   // 获取用户的有效权限
-  async getUserPermissions(userId: string, request: Request): Promise<any> {
+  async getUserPermissions(userId: string, request: Request): Promise<GetUserPermissionsResponse> {
     try {
       const permissions = await this.userRoleDAO.getUserPermissions(userId);
       return {
@@ -153,7 +167,7 @@ export class UserRoleService {
   }
 
   // 检查用户是否有特定权限
-  async checkUserPermission(userId: string, permission: string, request: Request): Promise<any> {
+  async checkUserPermission(userId: string, permission: string, request: Request): Promise<CheckUserPermissionResponse> {
     try {
       const hasPermission = await this.userRoleDAO.checkUserPermission(userId, permission);
       return {
@@ -167,7 +181,7 @@ export class UserRoleService {
   }
 
   // 批量更新过期的角色
-  async updateExpiredRoles(request: Request): Promise<any> {
+  async updateExpiredRoles(request: Request): Promise<UpdateExpiredRolesResponse> {
     try {
       const updatedCount = await this.userRoleDAO.updateExpiredRoles();
       return {
@@ -179,7 +193,7 @@ export class UserRoleService {
   }
 
   // 移除用户的所有角色
-  async removeAllUserRoles(userId: string, request: Request): Promise<any> {
+  async removeAllUserRoles(userId: string, request: Request): Promise<RemoveAllUserRolesResponse> {
     try {
       const removedCount = await this.userRoleDAO.removeAllUserRoles(userId);
       return {
@@ -191,7 +205,7 @@ export class UserRoleService {
   }
 
   // 移除角色的所有用户
-  async removeAllRoleUsers(roleId: string, request: Request): Promise<any> {
+  async removeAllRoleUsers(roleId: string, request: Request): Promise<RemoveAllRoleUsersResponse> {
     try {
       const removedCount = await this.userRoleDAO.removeAllRoleUsers(roleId);
       return {
@@ -203,7 +217,7 @@ export class UserRoleService {
   }
 
   // 获取所有权限列表（用于前端选择）
-  async getAllPermissions(request: Request): Promise<any> {
+  async getAllPermissions(request: Request): Promise<GetAllPermissionsResponse> {
     try {
       // 从数据库获取所有活跃角色
       const allRoles = await this.roleDAO.findAllActive();

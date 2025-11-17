@@ -35,7 +35,7 @@ export interface MessageModel extends Document {
   content: string; // 消息内容
   relatedId?: string; // 关联的业务ID（如产品pid、订单id等）
   relatedType?: string; // 关联的业务类型（如product、order等）
-  metadata?: Record<string, any>; // 元数据，存储额外信息
+  metadata?: Record<string, unknown>; // 元数据，存储额外信息
   readTime?: Date; // 已读时间
   createdTime: Date; // 创建时间
   updateTime: Date; // 更新时间
@@ -51,7 +51,7 @@ export interface CreateMessageDto {
   priority?: MessagePriority;
   relatedId?: string;
   relatedType?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   expiresAt?: Date;
 }
 
@@ -73,5 +73,29 @@ export interface MessageStats {
   totalCount: number;
   byType: Record<MessageType, number>;
   byPriority: Record<MessagePriority, number>;
+}
+
+// 分页查询结果
+export interface QueryMessageResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  records: MessageModel[];
+}
+
+// 聚合查询结果项
+export interface AggregateCountItem {
+  _id: MessageType | MessagePriority;
+  count: number;
+}
+
+// MongoDB 更新操作结果
+export interface UpdateResult {
+  modifiedCount: number;
+}
+
+// MongoDB 删除操作结果
+export interface DeleteResult {
+  deletedCount: number;
 }
 

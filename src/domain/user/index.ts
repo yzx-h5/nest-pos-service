@@ -14,3 +14,5 @@ export interface UserModel {
   updateTime: Date;
 }
 
+export * from './user-response.types';
+

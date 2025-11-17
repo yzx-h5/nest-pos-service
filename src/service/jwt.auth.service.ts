@@ -8,6 +8,7 @@ import { configuration } from '@/configuration'
 import { RedisService } from './redis.service';
 import { getJWT, handleResponse } from '@/utils/common';
 import { ApolloConfigService } from '@/service/apollo.service';
+import { UserInfoType } from '@/domain/service/UserInfoType';
 
 @Injectable()
 export class JwtAuthService {
@@ -31,7 +32,7 @@ export class JwtAuthService {
     return get(this.apolloConfig, 'tokenTimeout', configuration.tokenTimeout);
   }
 
-  async checkToken (req: Request, res: Response): Promise<any> {
+  async checkToken (req: Request, res: Response): Promise<void> {
     try {
       this.apolloConfig = await this.configService.getApolloConfig();
       this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
@@ -48,11 +49,11 @@ export class JwtAuthService {
       handleResponse({ res, statusCode: result ? 200 : 403, message: result ? 'Success' : 'Token is invalid' });
       return;
     } catch (error) {
-      return error;
+      throw error;
     }
   }
 
-  async signPayload (payload: any): Promise<string> {
+  async signPayload (payload: UserInfoType): Promise<string> {
     this.apolloConfig = await this.configService.getApolloConfig();
     this.redisPrefix = get(this.apolloConfig, 'redisPrefix', configuration.redisPrefix);
     
@@ -73,7 +74,7 @@ export class JwtAuthService {
     return this.jwtService.sign(payload, { expiresIn, jwtid: token });
   }
 
-  async updatePayload (key: string, jwtid: string, payload: any): Promise<string> {
+  async updatePayload (key: string, jwtid: string, payload: UserInfoType): Promise<string> {
     this.apolloConfig = await this.configService.getApolloConfig();
     
     // 更新 JWT 服务配置

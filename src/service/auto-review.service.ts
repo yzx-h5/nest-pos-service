@@ -8,6 +8,7 @@ import { FileReviewData, FileReviewResult } from '@/domain/file-review';
 import { ProductDAO } from '@/db/service/product-dao';
 import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
+import { UpdateProductStatusRequest } from '@/domain/product/product-dao-request.types';
 import { DocumentState } from '@/domain/document';
 import { MessageService } from '@/service/message.service';
 import { RoleDAO } from '@/db/service/role-dao';
@@ -139,7 +140,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 处理产品审核任务
    */
   private async processProductReview(job: QueueJob): Promise<void> {
-    const productData: ProductReviewData = job.data;
+    const productData = job.data as ProductReviewData;
     
     this.logger.log(`开始审核产品: ${productData.pid}`);
 
@@ -151,7 +152,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       const newStatus = this.autoReviewUtils.getProductStatusFromReview(reviewResult);
       
       // 更新产品状态
-      const updateData: any = {
+      const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: newStatus,
         role: 'admin' // 系统自动审核使用管理员权限
@@ -164,7 +165,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           updateData.reviewNote += `\n改进建议: ${reviewResult.suggestions.join('; ')}`;
         }
       } else {
-        updateData.reviewNote = null;
+        updateData.reviewNote = undefined;
       }
 
       await this.productDAO.updateProductStatus(updateData);
@@ -189,7 +190,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       this.logger.error(`产品审核失败: ${productData.pid}`, error);
       
       // AI接口挂了，设置产品状态为需要人工审核
-      const updateData: any = {
+      const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: ProductStatus.UNDER_REVIEW,
         reviewNote: `AI审核服务暂时不可用，需要人工审核。错误信息: ${error.message}`,
@@ -215,7 +216,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 处理文件审核任务
    */
   private async processFileReview(job: QueueJob): Promise<void> {
-    const fileData: FileReviewData = job.data;
+    const fileData = job.data as FileReviewData;
     
     this.logger.log(`开始审核文件: ${fileData.docId}`);
 
@@ -524,7 +525,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         if (role) {
           const roleUsers = await this.userRoleDAO.getRoleUsers(role.id);
           roleUsers.forEach(userRole => {
-            if (userRole.userId && userRole.userId._id) {
+            if (userRole.userId && typeof userRole.userId !== 'string' && userRole.userId._id) {
               const uid = userRole.userId._id.toString();
               if (!adminUserIds.includes(uid)) {
                 adminUserIds.push(uid);

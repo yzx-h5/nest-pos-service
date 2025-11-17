@@ -34,6 +34,16 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateSessionResponse,
+  GetSessionsResponse,
+  GetSessionMessagesResponse,
+  SaveMessageResponse,
+  UpdateSessionResponse,
+  DeleteSessionResponse,
+  BatchDeleteSessionsResponse,
+} from '@/domain/ai-session';
 
 @ApiTags('AI会话管理')
 @ApiHeader({
@@ -56,7 +66,7 @@ export class AISessionController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(201)
   @UsePipes(new JoiValidationPipe(CreateAISessionModel.schema))
-  createSession(@Body() body: CreateAISessionModel, @Req() request: Request): Observable<any> {
+  createSession(@Body() body: CreateAISessionModel, @Req() request: Request): Observable<IFmtResponse<CreateSessionResponse>> {
     const observable = from(this.aiSessionService.createSession(body, request));
     return throwControllerExceptions(observable);
   }
@@ -70,7 +80,7 @@ export class AISessionController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetAISessionsModel.schema))
-  getSessions(@Query() query: GetAISessionsModel, @Req() request: Request): Observable<any> {
+  getSessions(@Query() query: GetAISessionsModel, @Req() request: Request): Observable<IFmtResponse<GetSessionsResponse>> {
     const observable = from(this.aiSessionService.getSessions(query, request));
     return throwControllerExceptions(observable);
   }
@@ -88,7 +98,7 @@ export class AISessionController {
     @Param('sessionId') sessionId: string,
     @Query() query: GetAISessionMessagesModel,
     @Req() request: Request,
-  ): Observable<any> {
+  ): Observable<IFmtResponse<GetSessionMessagesResponse>> {
     const observable = from(this.aiSessionService.getSessionMessages(sessionId, query, request));
     return throwControllerExceptions(observable);
   }
@@ -106,7 +116,7 @@ export class AISessionController {
     @Param('sessionId') sessionId: string,
     @Body() body: CreateAISessionMessageModel,
     @Req() request: Request,
-  ): Observable<any> {
+  ): Observable<IFmtResponse<SaveMessageResponse>> {
     const observable = from(this.aiSessionService.saveMessage(sessionId, body, request));
     return throwControllerExceptions(observable);
   }
@@ -124,7 +134,7 @@ export class AISessionController {
     @Param('sessionId') sessionId: string,
     @Body() body: UpdateAISessionModel,
     @Req() request: Request,
-  ): Observable<any> {
+  ): Observable<IFmtResponse<UpdateSessionResponse>> {
     const observable = from(this.aiSessionService.updateSession(sessionId, body, request));
     return throwControllerExceptions(observable);
   }
@@ -137,7 +147,7 @@ export class AISessionController {
   @CheckPolicies(new ArticlePolicyHandler(Action.AI_SESSION_DELETE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(204)
-  deleteSession(@Param('sessionId') sessionId: string, @Req() request: Request): Observable<any> {
+  deleteSession(@Param('sessionId') sessionId: string, @Req() request: Request): Observable<IFmtResponse<DeleteSessionResponse>> {
     const observable = from(this.aiSessionService.deleteSession(sessionId, request));
     return throwControllerExceptions(observable);
   }
@@ -151,7 +161,7 @@ export class AISessionController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteAISessionsModel.schema))
-  batchDeleteSessions(@Body() body: BatchDeleteAISessionsModel, @Req() request: Request): Observable<any> {
+  batchDeleteSessions(@Body() body: BatchDeleteAISessionsModel, @Req() request: Request): Observable<IFmtResponse<BatchDeleteSessionsResponse>> {
     const observable = from(this.aiSessionService.batchDeleteSessions(body, request));
     return throwControllerExceptions(observable);
   }

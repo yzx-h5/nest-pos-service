@@ -34,6 +34,16 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateApiResponse,
+  GetApiResponse,
+  UpdateApiResponse,
+  DeleteApiResponse,
+  BatchDeleteApiResponse,
+  QueryApiResponse,
+  FindAllApiResponse,
+} from '@/domain/api';
 
 @ApiTags('操作 API 配置集合')
 @ApiHeader({
@@ -57,7 +67,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ApiModel.schema))
-  create(@Body() body: ApiModel, @Req() request: Request): Observable<any> {
+  create(@Body() body: ApiModel, @Req() request: Request): Observable<IFmtResponse<CreateApiResponse>> {
     const observable = from(this.apiService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -71,7 +81,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryApiResponse>> {
     const observable = from(this.apiService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -85,7 +95,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetApiByIdModel.schema))
-  getById(@Body() body: GetApiByIdModel, @Req() request: Request): Observable<any> {
+  getById(@Body() body: GetApiByIdModel, @Req() request: Request): Observable<IFmtResponse<GetApiResponse>> {
     const observable = from(this.apiService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
@@ -99,7 +109,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ApiUpdateModel.schema))
-  update(@Body() body: ApiUpdateModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: ApiUpdateModel, @Req() request: Request): Observable<IFmtResponse<UpdateApiResponse>> {
     const observable = from(this.apiService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -113,7 +123,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteApiModel.schema))
-  delete(@Body() body: DeleteApiModel, @Req() request: Request): Observable<any> {
+  delete(@Body() body: DeleteApiModel, @Req() request: Request): Observable<IFmtResponse<DeleteApiResponse>> {
     const observable = from(this.apiService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -127,7 +137,7 @@ export class ApiController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteApiModel.schema))
-  batchDelete(@Body() body: BatchDeleteApiModel, @Req() request: Request): Observable<any> {
+  batchDelete(@Body() body: BatchDeleteApiModel, @Req() request: Request): Observable<IFmtResponse<BatchDeleteApiResponse>> {
     const observable = from(this.apiService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -138,7 +148,7 @@ export class ApiController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  findAll(@Req() request: Request): Observable<any> {
+  findAll(@Req() request: Request): Observable<IFmtResponse<FindAllApiResponse>> {
     const observable = from(this.apiService.findAll(request));
     return throwControllerExceptions(observable);
   }
@@ -151,7 +161,7 @@ export class ApiController {
   @CheckPolicies(new ArticlePolicyHandler(Action.API_CREATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  seedActions(@Req() request: Request): Observable<any> {
+  seedActions(@Req() request: Request): Observable<IFmtResponse<{ total: number; success: number; failed: number; details: any[] }>> {
     const { _id: userId } = get(request, 'user');
     const observable = from(this.seedService.seedActionPermissions(userId));
     return throwControllerExceptions(observable);

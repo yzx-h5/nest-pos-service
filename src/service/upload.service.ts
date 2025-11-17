@@ -1,6 +1,6 @@
 import { get } from 'lodash';
 import { File } from 'multer';
-import { Response } from 'express';
+import { Response, Request } from 'express';
 import { Injectable } from '@nestjs/common';
 
 import { ApolloConfigService } from '@/service/apollo.service';
@@ -9,6 +9,15 @@ import { DocIdModel, BatchDeleteFileModel, QueryTableModel } from '@/joi-validat
 import { OssManager } from '@/manager/oss-manager';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { FileReviewData } from '@/domain/file-review';
+import {
+  CreateFileResponse,
+  DeleteFileResponse,
+  GetFileByTokenResponse,
+  GetFileResponse,
+  OssUploadResponse,
+  QueryFilesResponse,
+  BatchDeleteFileResponse,
+} from '@/domain/file';
 
 @Injectable()
 export class UploadService extends OssManager {
@@ -17,10 +26,15 @@ export class UploadService extends OssManager {
     private readonly fileDAO: FileDAO,
     private readonly autoReviewProcessor: AutoReviewProcessorService
   ) {
-    super(configService);
+    super({
+      getApolloConfig: async () => Promise.resolve({
+        ossServicePath: configService.getApolloConfig().ossServicePath,
+        ossAuthToken: configService.getApolloConfig().ossAuthToken,
+      }),
+    });
   }
 
-  async create(file: File, request: Request): Promise<any> {
+  async create(file: File, request: Request): Promise<CreateFileResponse> {
     try {
       const { _id: uid } = get(request, 'user');
       const result = await this.fileDAO.create({...file, uid});
@@ -41,11 +55,11 @@ export class UploadService extends OssManager {
       
       return result;
     } catch (error) {
-      return error;
+      return error as CreateFileResponse;
     }
   }
 
-  async delete(body: DocIdModel, request: Request): Promise<any> {
+  async delete(body: DocIdModel, request: Request): Promise<DeleteFileResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.fileDAO.verifyIdentity({...body, uid, role});
@@ -53,56 +67,60 @@ export class UploadService extends OssManager {
       const { docId } = body;
       const result = await this.fileDAO.deleteByDocId(docId);
       if (get(result, 'deletedCount') === 1) {
-        return true;
+        return { success: true };
       }
+      return { success: false };
     } catch (error) {
-      return error;
+      return error as DeleteFileResponse;
     }
   }
 
-  async getByToken(res: Response, request: Request): Promise<any> {
+  async getByToken(res: Response, request: Request): Promise<GetFileByTokenResponse> {
     try {
       const docId = get(request, 'query.docId');
       const result = await this.fileDAO.getByToken(docId);
       return result;
     } catch (error) {
-      return error;
+      return error as GetFileByTokenResponse;
     }
   }
 
-  async get(res: Response, request: Request): Promise<any> {
+  async get(res: Response, request: Request): Promise<GetFileResponse> {
     try {
       const docId = get(request, 'query.docId');
       const result = await this.fileDAO.getByDocId(docId);
       return result;
     } catch (error) {
-      return error;
+      return error as GetFileResponse;
     }
   }
 
-  async ossUpload(file: File): Promise<any> {
+  async ossUpload(file: File): Promise<OssUploadResponse> {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const result =  await this.uploadFileHttp('/upload', formData);
+      const result = await this.uploadFileHttp<OssUploadResponse>('/upload', formData);
       return result;
     } catch (error) {
-      return error;
+      return error as OssUploadResponse;
     }
   }
 
   // 分页查询文件列表
-  async queryFiles(body: QueryTableModel, request: Request): Promise<any> {
+  async queryFiles(body: QueryTableModel, request: Request): Promise<QueryFilesResponse> {
     try {
       const result = await this.fileDAO.query(body);
-      return result;
+      return {
+        ...result,
+        filters: result.filters as Record<string, unknown>
+      };
     } catch (error) {
-      return error;
+      return error as QueryFilesResponse;
     }
   }
 
   // 批量删除文件
-  async batchDelete(body: BatchDeleteFileModel, request: Request): Promise<any> {
+  async batchDelete(body: BatchDeleteFileModel, request: Request): Promise<BatchDeleteFileResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { docIds } = body;
@@ -112,7 +130,7 @@ export class UploadService extends OssManager {
         deletedCount: result.deletedCount
       };
     } catch (error) {
-      return error;
+      return error as BatchDeleteFileResponse;
     }
   }
 }

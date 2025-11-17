@@ -6,5 +6,9 @@ export {
   CreateMessageDto,
   MessageQueryDto,
   MessageStats,
+  QueryMessageResponse,
+  AggregateCountItem,
+  UpdateResult,
+  DeleteResult,
 } from './message.types';
 

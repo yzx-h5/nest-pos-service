@@ -1,5 +1,8 @@
 import { Document, Schema } from 'mongoose';
 
+// 导出响应类型
+export * from './template-response.types';
+
 // 模板状态枚举
 export enum TemplateStatus {
   ACTIVE = 'active',
@@ -28,9 +31,9 @@ export interface TemplateModel extends Document {
 export interface TemplateComponent {
   id: string;
   type: string;
-  props: Record<string, any>;
+  props: Record<string, unknown>;
   children: TemplateComponent[];
-  style: Record<string, any>;
+  style: Record<string, unknown>;
 }
 
 // 创建模板 DTO

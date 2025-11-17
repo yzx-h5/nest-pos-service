@@ -12,3 +12,5 @@ export interface ApiModel extends Document {
   updateTime: Date;
 }
 
+export * from './api-response.types';
+

@@ -1,12 +1,12 @@
 import { post } from '@/utils/http';
 export class OssManager {
-  private config: any;
+  private config: { getApolloConfig: () => Promise<{ ossServicePath: string; ossAuthToken: string }> };
 
-  constructor(configService) {
+  constructor(configService: { getApolloConfig: () => Promise<{ ossServicePath: string; ossAuthToken: string }> }) {
     this.config = configService;
   }
 
-  public async uploadFileHttp<T> (url: string, data?: any): Promise<T> {
+  public async uploadFileHttp<T> (url: string, data?: unknown): Promise<T> {
     const config = await this.config.getApolloConfig();
     const res = await post<T>(config.ossServicePath, url, data, {
       'auth-token': config.ossAuthToken,
@@ -14,7 +14,7 @@ export class OssManager {
     return res;
   }
 
-  public async getFileHttp<T> (url: string, data?: any): Promise<T> {
+  public async getFileHttp<T> (url: string, data?: unknown): Promise<T> {
     const config = await this.config.getApolloConfig();
     const res = await post<T>(config.ossServicePath, url, data, {
       'auth-token': config.ossAuthToken,

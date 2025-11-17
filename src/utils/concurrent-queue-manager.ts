@@ -17,10 +17,10 @@ export class ConcurrentQueueManager {
   /**
    * 添加任务到队列
    */
-  async addJob(
+  async addJob<T = unknown>(
     queueName: string,
     jobType: string,
-    data: any,
+    data: T,
     options: {
       priority?: number;
       delay?: number;
@@ -284,7 +284,7 @@ export class ConcurrentQueueManager {
    * 获取性能指标
    */
   getMetrics(jobType?: string): Record<string, { avg: number; min: number; max: number; count: number }> {
-    const result: Record<string, any> = {};
+    const result: Record<string, { avg: number; min: number; max: number; count: number }> = {};
     
     const types = jobType ? [jobType] : Array.from(this.taskMetrics.keys());
     

@@ -14,6 +14,8 @@ import { ApolloModule } from './apollo.module';
 import { RedisModule } from './redis.module';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { AISessionModel } from '@/domain/ai-session';
+import { AISessionMessageModel } from '@/domain/ai-session';
 
 @Module({
   imports: [
@@ -38,8 +40,8 @@ export class AISessionModule implements OnModuleInit {
   private readonly logger = new Logger(AISessionModule.name);
 
   constructor(
-    @InjectModel('AISession') private readonly aiSessionModel: Model<any>,
-    @InjectModel('AISessionMessage') private readonly aiSessionMessageModel: Model<any>,
+    @InjectModel('AISession') private readonly aiSessionModel: Model<AISessionModel>,
+    @InjectModel('AISessionMessage') private readonly aiSessionMessageModel: Model<AISessionMessageModel>,
   ) {}
   
   async onModuleInit() {

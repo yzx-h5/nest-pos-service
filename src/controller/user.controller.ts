@@ -1,4 +1,5 @@
 import { from, Observable} from 'rxjs';
+import { Request } from 'express';
 import {
   Body,
   Controller,
@@ -23,6 +24,13 @@ import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { UserModel } from '@/joi-validation/model';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  QueryUserResponse,
+  GetUserResponse,
+  UpdateUserResponse,
+  DeleteUserResponse,
+} from '@/domain/user';
 
 @ApiTags('操作user集合')
 @ApiHeader({
@@ -56,7 +64,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel): Observable<any> {
+  query(@Body() body: QueryTableModel): Observable<IFmtResponse<QueryUserResponse>> {
     const observable = from(this.userService.query(body));
     return throwControllerExceptions(observable);
   }
@@ -70,7 +78,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserIdModel.schema))
-  get(@Body() body: UserIdModel, @Req() request: Request): Observable<any> {
+  get(@Body() body: UserIdModel, @Req() request: Request): Observable<IFmtResponse<GetUserResponse>> {
     const observable = from(this.userService.get(body, request));
     return throwControllerExceptions(observable);
   }
@@ -84,7 +92,7 @@ export class UserController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UserModel.schema))
-  update(@Body() body: UserModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: UserModel, @Req() request: Request): Observable<IFmtResponse<UpdateUserResponse>> {
     const observable = from(this.userService.update(body, request));
     return throwControllerExceptions(observable);
   }

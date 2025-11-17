@@ -1,7 +1,6 @@
-// @ts-nocheck
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, FilterQuery } from 'mongoose';
 import {
   MessageModel,
   MessageType,
@@ -10,6 +9,10 @@ import {
   CreateMessageDto,
   MessageQueryDto,
   MessageStats,
+  QueryMessageResponse,
+  AggregateCountItem,
+  UpdateResult,
+  DeleteResult,
 } from '@/domain/message';
 import { execDAOCommand } from '@/utils/mongo-utils';
 
@@ -47,7 +50,7 @@ export class MessageDAO {
         };
 
         const created = await this.messageModel.create([messageData], { session });
-        result = created[0] as any;
+        result = created[0] as unknown as MessageModel;
       },
       '创建消息失败',
       this.messageModel,
@@ -60,7 +63,7 @@ export class MessageDAO {
   /**
    * 批量创建消息
    */
-  async createMessages(dtos: CreateMessageDto[]): Promise<any> {
+  async createMessages(dtos: CreateMessageDto[]): Promise<MessageModel[]> {
     const session = await this.messageModel.startSession();
     let results: MessageModel[];
 
@@ -81,7 +84,7 @@ export class MessageDAO {
           expiresAt: dto.expiresAt,
         }));
 
-        results = await this.messageModel.create(messagesData, { session }) as any;
+        results = (await this.messageModel.create(messagesData, { session })) as unknown as MessageModel[];
       },
       '批量创建消息失败',
       this.messageModel,
@@ -94,7 +97,7 @@ export class MessageDAO {
   /**
    * 查询消息列表（分页）
    */
-  async queryMessages(queryDto: MessageQueryDto): Promise<any> {
+  async queryMessages(queryDto: MessageQueryDto): Promise<QueryMessageResponse> {
     const {
       uid,
       type,
@@ -106,7 +109,7 @@ export class MessageDAO {
       endDate,
     } = queryDto;
 
-    const filter: any = {
+    const filter: FilterQuery<MessageModel> = {
       uid: new Types.ObjectId(uid),
     };
 
@@ -152,26 +155,26 @@ export class MessageDAO {
       page,
       pageSize,
       records,
-    };
+    } as unknown as QueryMessageResponse;
   }
 
   /**
    * 根据ID获取消息
    */
   async getMessageById(messageId: string): Promise<MessageModel | null> {
-    return this.messageModel.findById(messageId).exec() as any;
+    return this.messageModel.findById(messageId).exec() as unknown as MessageModel | null;
   }
 
   /**
    * 标记消息为已读
    */
-  async markAsRead(messageId: string): Promise<any> {
+  async markAsRead(messageId: string): Promise<MessageModel | null> {
     const session = await this.messageModel.startSession();
-    let result: MessageModel;
+    let result: MessageModel | null;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .findByIdAndUpdate(
             messageId,
             {
@@ -181,7 +184,7 @@ export class MessageDAO {
             },
             { new: true, session },
           )
-          .exec() as any;
+          .exec()) as unknown as MessageModel | null;
       },
       '标记消息为已读失败',
       this.messageModel,
@@ -196,11 +199,11 @@ export class MessageDAO {
    */
   async markMultipleAsRead(messageIds: string[]): Promise<number> {
     const session = await this.messageModel.startSession();
-    let result: any;
+    let result: UpdateResult;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .updateMany(
             { _id: { $in: messageIds } },
             {
@@ -210,7 +213,7 @@ export class MessageDAO {
             },
             { session },
           )
-          .exec();
+          .exec()) as UpdateResult;
       },
       '批量标记消息为已读失败',
       this.messageModel,
@@ -225,11 +228,11 @@ export class MessageDAO {
    */
   async markAllAsRead(uid: string): Promise<number> {
     const session = await this.messageModel.startSession();
-    let result: any;
+    let result: UpdateResult;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .updateMany(
             {
               uid: new Types.ObjectId(uid),
@@ -242,7 +245,7 @@ export class MessageDAO {
             },
             { session },
           )
-          .exec();
+          .exec()) as UpdateResult;
       },
       '标记所有消息为已读失败',
       this.messageModel,
@@ -255,13 +258,13 @@ export class MessageDAO {
   /**
    * 删除消息（软删除）
    */
-  async deleteMessage(messageId: string): Promise<any> {
+  async deleteMessage(messageId: string): Promise<MessageModel | null> {
     const session = await this.messageModel.startSession();
-    let result: MessageModel;
+    let result: MessageModel | null;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .findByIdAndUpdate(
             messageId,
             {
@@ -270,7 +273,7 @@ export class MessageDAO {
             },
             { new: true, session },
           )
-          .exec() as any;
+          .exec()) as unknown as MessageModel | null;
       },
       '删除消息失败',
       this.messageModel,
@@ -285,11 +288,11 @@ export class MessageDAO {
    */
   async deleteMultipleMessages(messageIds: string[]): Promise<number> {
     const session = await this.messageModel.startSession();
-    let result: any;
+    let result: UpdateResult;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .updateMany(
             { _id: { $in: messageIds } },
             {
@@ -298,7 +301,7 @@ export class MessageDAO {
             },
             { session },
           )
-          .exec();
+          .exec()) as UpdateResult;
       },
       '批量删除消息失败',
       this.messageModel,
@@ -396,7 +399,7 @@ export class MessageDAO {
       {} as Record<MessageType, number>,
     );
 
-    byType.forEach((item: any) => {
+    byType.forEach((item: AggregateCountItem) => {
       typeStats[item._id as MessageType] = item.count;
     });
 
@@ -408,7 +411,7 @@ export class MessageDAO {
       {} as Record<MessagePriority, number>,
     );
 
-    byPriority.forEach((item: any) => {
+    byPriority.forEach((item: AggregateCountItem) => {
       priorityStats[item._id as MessagePriority] = item.count;
     });
 
@@ -425,18 +428,18 @@ export class MessageDAO {
    */
   async cleanupExpiredMessages(): Promise<number> {
     const session = await this.messageModel.startSession();
-    let result: any;
+    let result: DeleteResult;
 
     await execDAOCommand(
       async () => {
-        result = await this.messageModel
+        result = (await this.messageModel
           .deleteMany(
             {
               expiresAt: { $lt: new Date() },
             },
             { session },
           )
-          .exec();
+          .exec()) as DeleteResult;
       },
       '清理过期消息失败',
       this.messageModel,
@@ -453,7 +456,7 @@ export class MessageDAO {
     uid: string,
     relatedId: string,
     relatedType: string,
-  ): Promise<any[]> {
+  ): Promise<MessageModel[]> {
     return this.messageModel
       .find({
         uid: new Types.ObjectId(uid),
@@ -462,7 +465,7 @@ export class MessageDAO {
         status: { $ne: MessageStatus.DELETED },
       })
       .sort({ createdTime: -1 })
-      .exec();
+      .exec() as unknown as MessageModel[];
   }
 }
 

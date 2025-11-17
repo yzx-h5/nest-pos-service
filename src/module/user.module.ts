@@ -14,6 +14,7 @@ import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { UserDAO } from '@/db/service/user-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
 import { OnModuleInit } from '@nestjs/common/interfaces';
+import { UserModel } from '@/domain/user';
 
 @Module({
   imports: [
@@ -36,7 +37,7 @@ export class UserModule implements OnModuleInit {
   private readonly logger = new Logger(UserModule.name);
 
   constructor(
-    @InjectModel('User') private readonly userModel: Model<any>,
+    @InjectModel('User') private readonly userModel: Model<UserModel>,
   ) {}
   
   async onModuleInit() {

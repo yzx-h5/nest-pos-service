@@ -14,6 +14,7 @@ import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
 import { RoleDAO } from '@/db/service/role-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { UserRoleModel } from '@/domain/user-role';
 
 @Module({
   imports: [
@@ -38,7 +39,7 @@ export class UserRoleModule implements OnModuleInit {
   private readonly logger = new Logger(UserRoleModule.name);
 
   constructor(
-    @InjectModel('UserRole') private readonly userRoleModel: Model<any>,
+    @InjectModel('UserRole') private readonly userRoleModel: Model<UserRoleModel>,
   ) {}
   
   async onModuleInit() {

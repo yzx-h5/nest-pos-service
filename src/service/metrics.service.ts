@@ -179,10 +179,10 @@ export class MetricsService implements OnModuleInit {
    * 装饰器：自动记录方法执行时间
    */
   static TimedMethod(metricName: string) {
-    return function (target: any, propertyName: string, descriptor: PropertyDescriptor) {
+    return function (target: unknown, propertyName: string, descriptor: PropertyDescriptor) {
       const method = descriptor.value;
       
-      descriptor.value = async function (...args: any[]) {
+      descriptor.value = async function (...args: unknown[]) {
         const start = Date.now();
         try {
           const result = await method.apply(this, args);

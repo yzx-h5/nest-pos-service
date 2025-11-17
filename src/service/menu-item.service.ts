@@ -2,6 +2,26 @@ import { Injectable, Logger } from '@nestjs/common';
 import { get } from 'lodash';
 import { Request } from 'express';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
+import {
+  CreateMenuItemResponse,
+  GetMenuItemResponse,
+  UpdateMenuItemResponse,
+  DeleteMenuItemResponse,
+  BatchDeleteMenuItemResponse,
+  QueryMenuItemResponse,
+  FindAllMenuItemResponse,
+  GetMenuTreeResponse,
+  GetMenuItemStatsResponse,
+} from '@/domain/menu';
+import {
+  MenuItemModel,
+  MenuItemUpdateModel,
+  GetMenuItemByIdModel,
+  DeleteMenuItemModel,
+  BatchDeleteMenuItemModel,
+  UpdateMenuItemOrderModel,
+} from '@/joi-validation/model/menu-item';
+import { QueryTableModel } from '@/joi-validation/model/query-table';
 
 @Injectable()
 export class MenuItemService {
@@ -11,7 +31,7 @@ export class MenuItemService {
     private readonly menuItemDAO: MenuItemDAO,
   ) {}
 
-  async create(data: any, request: Request): Promise<any> {
+  async create(data: MenuItemModel, request: Request): Promise<CreateMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const menuItem = await this.menuItemDAO.create(data, userId);
@@ -22,7 +42,7 @@ export class MenuItemService {
     }
   }
 
-  async findOne(data: any, request: Request): Promise<any> {
+  async findOne(data: GetMenuItemByIdModel, request: Request): Promise<GetMenuItemResponse> {
     try {
       const { id } = data;
       
@@ -39,7 +59,7 @@ export class MenuItemService {
     }
   }
 
-  async findAll(request: Request): Promise<any> {
+  async findAll(request: Request): Promise<FindAllMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       this.logger.log('查询所有菜单项');
@@ -51,7 +71,7 @@ export class MenuItemService {
     }
   }
 
-  async query(data: any, request: Request): Promise<any> {
+  async query(data: QueryTableModel, request: Request): Promise<QueryMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       this.logger.log(`分页查询菜单项: ${JSON.stringify(data)}`);
@@ -63,7 +83,7 @@ export class MenuItemService {
     }
   }
 
-  async update(data: any, request: Request): Promise<any> {
+  async update(data: MenuItemUpdateModel, request: Request): Promise<UpdateMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const { _id, ...updateData } = data;
@@ -79,7 +99,7 @@ export class MenuItemService {
     }
   }
 
-  async delete(data: any, request: Request): Promise<any> {
+  async delete(data: DeleteMenuItemModel, request: Request): Promise<DeleteMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const { id } = data;
@@ -96,7 +116,7 @@ export class MenuItemService {
     }
   }
 
-  async batchDelete(data: any, request: Request): Promise<any> {
+  async batchDelete(data: BatchDeleteMenuItemModel, request: Request): Promise<BatchDeleteMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const { ids } = data;
@@ -109,7 +129,7 @@ export class MenuItemService {
     }
   }
 
-  async getMenuTree(request: Request): Promise<any> {
+  async getMenuTree(request: Request): Promise<GetMenuTreeResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const menuTree = await this.menuItemDAO.findMenuTree(userId);
@@ -120,26 +140,26 @@ export class MenuItemService {
     }
   }
 
-  async updateOrder(data: any, request: Request): Promise<any> {
+  async updateOrder(data: UpdateMenuItemOrderModel, request: Request): Promise<UpdateMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      const { _id, ...updateData } = data;
+      const { id, order } = data;
       
-      this.logger.log(`更新菜单项: ${_id}, 数据: ${JSON.stringify(updateData)}`);
+      this.logger.log(`更新菜单项排序: ${id}, order: ${order}`);
       
-      const menuItem = await this.menuItemDAO.updateById(_id, updateData, userId);
+      const menuItem = await this.menuItemDAO.updateOrder(id, order, userId);
       
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
       return menuItem;
     } catch (error) {
-      this.logger.error(`更新菜单项失败: ${error.message}`);
+      this.logger.error(`更新菜单项排序失败: ${error.message}`);
       throw error;
     }
   }
 
-  async toggleActive(data: any, request: Request): Promise<any> {
+  async toggleActive(data: GetMenuItemByIdModel, request: Request): Promise<UpdateMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       const { id } = data;
@@ -158,7 +178,7 @@ export class MenuItemService {
     }
   }
 
-  async getStats(request: Request): Promise<any> {
+  async getStats(request: Request): Promise<GetMenuItemStatsResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       

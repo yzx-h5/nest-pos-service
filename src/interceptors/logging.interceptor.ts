@@ -21,7 +21,7 @@ export class LoggingInterceptor implements NestInterceptor {
   /**
    * 屏蔽敏感数据（如base64）
    */
-  private maskSensitiveData(obj: any, depth: number = 0): any {
+  private maskSensitiveData(obj: unknown, depth: number = 0): unknown {
     // 防止递归过深
     if (depth > 10) {
       return '[RECURSION_LIMIT_REACHED]';
@@ -80,7 +80,7 @@ export class LoggingInterceptor implements NestInterceptor {
     return obj;
   }
 
-  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+  intercept<T = unknown>(context: ExecutionContext, next: CallHandler): Observable<T> {
     const req = context.switchToHttp().getRequest();
     const { body, requestId, originalUrl, method } = req;
     

@@ -24,6 +24,17 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateProductResponse,
+  UpdateProductResponse,
+  DeleteProductResponse,
+  GetProductResponse,
+  CollectProductResponse,
+  CancelCollectProductResponse,
+  QueryProductResponse,
+  UpdateProductStatusResponse,
+} from '@/domain/product';
 
 @ApiTags('操作product集合')
 @ApiHeader({
@@ -44,7 +55,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ProductModel.schema))
-  create(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
+  create(@Body() body: ProductModel, @Req() request: Request): Observable<IFmtResponse<CreateProductResponse>> {
     const observable = from(this.productService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -58,7 +69,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CollectModel.schema))
-  collect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
+  collect(@Body() body: CollectModel, @Req() request: Request): Observable<IFmtResponse<CollectProductResponse>> {
     const observable = from(this.productService.collect(body, request));
     return throwControllerExceptions(observable);
   }
@@ -73,7 +84,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(CollectModel.schema))
-  cancelCollect(@Body() body: CollectModel, @Req() request: Request): Observable<any> {
+  cancelCollect(@Body() body: CollectModel, @Req() request: Request): Observable<IFmtResponse<CancelCollectProductResponse>> {
     const observable = from(this.productService.cancelCollect(body, request));
     return throwControllerExceptions(observable);
   }
@@ -87,7 +98,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteByPidModel.schema))
-  delete(@Body() body: DeleteByPidModel, @Req() request: Request) {
+  delete(@Body() body: DeleteByPidModel, @Req() request: Request): Observable<IFmtResponse<DeleteProductResponse>> {
     const observable = from(this.productService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -101,7 +112,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryProductResponse>> {
     const observable = from(this.productService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -115,7 +126,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  queryCollected(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryProductResponse>> {
     const observable = from(this.productService.queryCollected(body, request));
     return throwControllerExceptions(observable);
   }
@@ -129,7 +140,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  queryMyProducts(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  queryMyProducts(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryProductResponse>> {
     const observable = from(this.productService.queryMyProducts(body, request));
     return throwControllerExceptions(observable);
   }
@@ -143,7 +154,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetByPidModel.schema))
-  get(@Body() body: GetByPidModel, @Req() request: Request): Observable<any> {
+  get(@Body() body: GetByPidModel, @Req() request: Request): Observable<IFmtResponse<GetProductResponse>> {
     const observable = from(this.productService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
@@ -157,7 +168,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(ProductModel.schema))
-  update(@Body() body: ProductModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: ProductModel, @Req() request: Request): Observable<IFmtResponse<UpdateProductResponse>> {
     const observable = from(this.productService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -171,7 +182,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(UpdateProductStatusModel.schema))
-  updateStatus(@Body() body: UpdateProductStatusModel, @Req() request: Request): Observable<any> {
+  updateStatus(@Body() body: UpdateProductStatusModel, @Req() request: Request): Observable<IFmtResponse<UpdateProductStatusResponse>> {
     const observable = from(this.productService.updateProductStatus(body, request));
     return throwControllerExceptions(observable);
   }
@@ -185,7 +196,7 @@ export class ProductController {
   @UseInterceptors(LoggingInterceptor, CacheInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  adminQueryAll(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  adminQueryAll(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryProductResponse>> {
     const observable = from(this.productService.adminQueryAll(body, request));
     return throwControllerExceptions(observable);
   }

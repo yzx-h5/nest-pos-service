@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Request } from 'express';
 import { MessageDAO } from '@/db/service/message-dao';
 import { RedisService } from './redis.service';
 import {
@@ -11,6 +12,12 @@ import {
   MessageStats,
 } from '@/domain/message';
 import { ProductStatus } from '@/domain/product';
+import { UserModel } from '@/domain/user';
+
+// 扩展 Request 类型，包含 user 属性
+export interface AuthenticatedRequest extends Request {
+  user: UserModel & { _id: string | { toString(): string } };
+}
 
 @Injectable()
 export class MessageService {
@@ -45,7 +52,7 @@ export class MessageService {
   /**
    * 查询消息列表
    */
-  async queryMessages(req: any, queryDto: Omit<MessageQueryDto, 'uid'>): Promise<{
+  async queryMessages(req: AuthenticatedRequest, queryDto: Omit<MessageQueryDto, 'uid'>): Promise<{
     total: number;
     page: number;
     pageSize: number;
@@ -91,7 +98,7 @@ export class MessageService {
   /**
    * 标记所有消息为已读
    */
-  async markAllAsRead(req: any): Promise<{ modifiedCount: number }> {
+  async markAllAsRead(req: AuthenticatedRequest): Promise<{ modifiedCount: number }> {
     const uid = req.user._id.toString();
     const count = await this.messageDAO.markAllAsRead(uid);
     // 清除该用户的未读消息数缓存
@@ -120,7 +127,7 @@ export class MessageService {
   /**
    * 获取消息统计
    */
-  async getMessageStats(req: any): Promise<MessageStats> {
+  async getMessageStats(req: AuthenticatedRequest): Promise<MessageStats> {
     const uid = req.user._id.toString();
     return this.messageDAO.getMessageStats(uid);
   }
@@ -128,7 +135,7 @@ export class MessageService {
   /**
    * 获取未读消息数量（带 Redis 缓存）
    */
-  async getUnreadCount(req: any): Promise<{ unreadCount: number }> {
+  async getUnreadCount(req: AuthenticatedRequest): Promise<{ unreadCount: number }> {
     const uid = req.user._id.toString();
     const cacheKey = `${this.UNREAD_COUNT_CACHE_PREFIX}${uid}`;
 
@@ -178,7 +185,7 @@ export class MessageService {
    * 获取关联业务的消息
    */
   async getMessagesByRelatedId(
-    req: any,
+    req: AuthenticatedRequest,
     relatedId: string,
     relatedType: string,
   ): Promise<MessageModel[]> {
@@ -294,7 +301,7 @@ export class MessageService {
     title: string,
     content: string,
     priority: MessagePriority = MessagePriority.NORMAL,
-    metadata?: Record<string, any>,
+    metadata?: Record<string, unknown>,
   ): Promise<MessageModel> {
     const messageDto: CreateMessageDto = {
       uid,
@@ -318,7 +325,7 @@ export class MessageService {
     title: string,
     content: string,
     priority: MessagePriority = MessagePriority.NORMAL,
-    metadata?: Record<string, any>,
+    metadata?: Record<string, unknown>,
   ): Promise<MessageModel[]> {
     const messageDtos: CreateMessageDto[] = uids.map((uid) => ({
       uid,

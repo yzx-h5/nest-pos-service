@@ -789,7 +789,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * 设置内存缓存
    */
-  setMemoryCache(key: string, value: any, ttlSeconds: number = 300): void {
+  setMemoryCache<T = unknown>(key: string, value: T, ttlSeconds: number = 300): void {
     // 如果缓存已满，清理最旧的条目
     if (this.memoryCache.size >= this.maxMemoryCacheSize) {
       const firstKey = this.memoryCache.keys().next().value;
@@ -805,7 +805,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * 获取内存缓存
    */
-  getMemoryCache(key: string): any {
+  getMemoryCache<T = unknown>(key: string): T | null {
     const data = this.memoryCache.get(key);
     if (!data) {
       return null;
@@ -816,7 +816,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       return null;
     }
 
-    return data.value;
+    return data.value as T;
   }
 
   /**

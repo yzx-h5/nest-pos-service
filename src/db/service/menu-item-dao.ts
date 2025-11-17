@@ -1,10 +1,21 @@
-// @ts-nocheck
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
-import { MenuItemModel } from '@/domain/menu';
+import { MenuItemModel, MenuTreeItem, QueryMenuItemResponse } from '@/domain/menu';
 import { buildRegexFilters } from '@/utils/common';
+import { QueryTableModel } from '@/joi-validation/model/query-table';
+
+// 扩展 MenuTreeItem 以包含 _id 字段
+interface MenuTreeItemWithId extends MenuTreeItem {
+  _id?: Types.ObjectId;
+  createdTime?: Date;
+  updateTime?: Date;
+  subItems?: MenuTreeItemWithId[];
+}
+
+// 用于从 Mongoose Document 中获取 _id 的类型
+type MenuItemWithId = MenuItemModel & { _id: Types.ObjectId };
 
 @Injectable()
 export class MenuItemDAO {
@@ -12,7 +23,7 @@ export class MenuItemDAO {
     @InjectModel('MenuItem') private readonly menuItemModel: Model<MenuItemModel>,
   ) {}
 
-  async create(data: any, userId: string): Promise<any> {
+  async create(data: Partial<MenuItemModel>, userId: string): Promise<MenuItemModel> {
     const menuItemData = {
       ...data,
       id: data.id || `menu_${uuidv4()}`,
@@ -26,10 +37,10 @@ export class MenuItemDAO {
   }
 
   async findById(id: string): Promise<MenuItemModel | null> {
-    return await this.menuItemModel.findOne({ id }).exec() as any;
+    return await this.menuItemModel.findOne({ id }).exec();
   }
 
-  async findAll(userId?: string): Promise<any> {
+  async findAll(userId?: string): Promise<MenuItemModel[]> {
     const query = userId ? { uid: userId } : {};
     return await this.menuItemModel
       .find(query)
@@ -37,24 +48,24 @@ export class MenuItemDAO {
       .exec();
   }
 
-  async findByParentId(parentId: string): Promise<any> {
+  async findByParentId(parentId: string): Promise<MenuItemModel[]> {
     return await this.menuItemModel
       .find({ parentId })
       .sort({ order: 1 })
       .exec();
   }
 
-  async query(data: any, userId?: string): Promise<any> {
+  async query(data: QueryTableModel, userId?: string): Promise<QueryMenuItemResponse> {
     const { page = 1, pageSize = 10, sortBy = 'updateTime', sortOrder = 'desc', filters = {} } = data;
     const skip = (page - 1) * pageSize;
 
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (userId) query.uid = userId;
     const regexFilters = buildRegexFilters(filters);
     Object.assign(query, regexFilters);
 
     // 构建排序对象
-    const sortOptions: any = {};
+    const sortOptions: Record<string, 1 | -1> = {};
     if (sortBy) {
       sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
     } else {
@@ -73,11 +84,11 @@ export class MenuItemDAO {
       this.menuItemModel.countDocuments(query).exec(),
     ]);
 
-    return { total, page, pageSize, records: records as any, filters };
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
-  async update(_id: string, data: any, userId?: string): Promise<MenuItemModel | null> {
-    const query: any = { _id };
+  async update(_id: string, data: Partial<MenuItemModel>, userId?: string): Promise<MenuItemModel | null> {
+    const query: Record<string, unknown> = { _id };
     if (userId) query.uid = userId;
 
     const updateData = {
@@ -87,11 +98,11 @@ export class MenuItemDAO {
 
     return await this.menuItemModel
       .findOneAndUpdate(query, updateData, { new: true })
-      .exec() as any;
+      .exec();
   }
 
-  async updateById(_id: string, data: any, userId?: string): Promise<MenuItemModel | null> {
-    const query: any = { _id };
+  async updateById(_id: string, data: Partial<MenuItemModel>, userId?: string): Promise<MenuItemModel | null> {
+    const query: Record<string, unknown> = { _id };
     if (userId) query.uid = userId;
 
     const updateData = {
@@ -101,11 +112,11 @@ export class MenuItemDAO {
 
     return await this.menuItemModel
       .findOneAndUpdate(query, updateData, { new: true })
-      .exec() as any;
+      .exec();
   }
 
   async delete(id: string, userId?: string): Promise<boolean> {
-    const query: any = { _id: id };
+    const query: Record<string, unknown> = { _id: id };
     if (userId) query.uid = userId;
 
     const result = await this.menuItemModel.deleteOne(query).exec();
@@ -113,15 +124,15 @@ export class MenuItemDAO {
   }
 
   async batchDelete(ids: string[], userId?: string): Promise<number> {
-    const query: any = { _id: { $in: ids } };
+    const query: Record<string, unknown> = { _id: { $in: ids } };
     if (userId) query.uid = userId;
 
     const result = await this.menuItemModel.deleteMany(query).exec();
     return result.deletedCount;
   }
 
-  async findMenuTree(userId?: string): Promise<any[]> {
-    const query: any = { isActive: true };
+  async findMenuTree(userId?: string): Promise<MenuTreeItem[]> {
+    const query: Record<string, unknown> = { isActive: true };
     if (userId) query.uid = userId;
 
     const menuItems = await this.menuItemModel
@@ -129,23 +140,24 @@ export class MenuItemDAO {
       .sort({ level: 1, order: 1 })
       .exec();
 
-    return this.buildMenuTree(menuItems as any[]);
+    return this.buildMenuTree(menuItems);
   }
 
-  private buildMenuTree(menuItems: MenuItemModel[]): any[] {
-    const menuMap = new Map();
-    const rootMenus = [];
+  private buildMenuTree(menuItems: MenuItemModel[]): MenuTreeItem[] {
+    const menuMap = new Map<string, MenuTreeItemWithId>();
+    const rootMenus: MenuTreeItemWithId[] = [];
 
     // 先创建所有菜单项的映射
     menuItems.forEach(item => {
+      const itemWithId = item as MenuItemWithId;
       menuMap.set(item.id, {
-        _id: item._id,
+        _id: itemWithId._id,
         id: item.id,
         title: item.title,
         path: item.path,
         componentPath: item.componentPath,
         icon: item.icon,
-        parentId: item.parentId,
+        parentId: item.parentId || null,
         level: item.level,
         order: item.order,
         isActive: item.isActive,
@@ -158,17 +170,22 @@ export class MenuItemDAO {
     // 构建树结构
     menuItems.forEach(item => {
       const menuItem = menuMap.get(item.id);
+      if (!menuItem) return;
+      
       if (!item.parentId) {
         rootMenus.push(menuItem);
       } else {
         const parent = menuMap.get(item.parentId);
         if (parent) {
+          if (!parent.subItems) {
+            parent.subItems = [];
+          }
           parent.subItems.push(menuItem);
         }
       }
     });
 
-    return rootMenus;
+    return rootMenus as MenuTreeItem[];
   }
 
   async count(userId?: string): Promise<number> {
@@ -177,26 +194,26 @@ export class MenuItemDAO {
   }
 
   async findByLevel(level: number, userId?: string): Promise<MenuItemModel[]> {
-    const query: any = { level };
+    const query: Record<string, unknown> = { level };
     if (userId) query.uid = userId;
 
     return await this.menuItemModel
       .find(query)
       .sort({ order: 1 })
-      .exec() as any;
+      .exec();
   }
 
-  async updateOrder(id: string, order: number, userId?: string): Promise<any> {
-    const query: any = { id };
+  async updateOrder(id: string, order: number, userId?: string): Promise<MenuItemModel | null> {
+    const query: Record<string, unknown> = { id };
     if (userId) query.uid = userId;
 
     return await this.menuItemModel
       .findOneAndUpdate(query, { order, updateTime: new Date() }, { new: true })
-      .exec() as any;
+      .exec();
   }
 
-  async toggleActive(id: string, userId?: string): Promise<any> {
-    const query: any = { id };
+  async toggleActive(id: string, userId?: string): Promise<MenuItemModel | null> {
+    const query: Record<string, unknown> = { id };
     if (userId) query.uid = userId;
 
     const menuItem = await this.menuItemModel.findOne(query).exec();
@@ -208,6 +225,6 @@ export class MenuItemDAO {
         { isActive: !menuItem.isActive, updateTime: new Date() },
         { new: true }
       )
-      .exec() as any;
+      .exec();
   }
 } 

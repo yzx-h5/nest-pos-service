@@ -52,7 +52,7 @@ export enum RedisCommandType {
 
 // Redis 缓存项接口
 export interface RedisCacheItem {
-  value: any;
+  value: unknown;
   expiry: number;
 }
 
@@ -69,4 +69,12 @@ export interface RedisHealthInfo {
   failedCommands: number;
   averageResponseTime: number;
   successRate: number;
+}
+
+// Redis 内存缓存统计信息接口
+export interface MemoryCacheStats {
+  size: number;
+  expiredEntries: number;
+  maxSize: number;
+  usagePercent: number;
 }

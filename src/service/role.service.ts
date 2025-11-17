@@ -14,6 +14,20 @@ import { QueryTableModel } from '@/joi-validation/model';
 import { RoleDAO } from '@/db/service/role-dao';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
 import { ApiDAO } from '@/db/service/api-dao';
+import {
+  CreateRoleResponse,
+  GetRoleResponse,
+  QueryRoleResponse,
+  UpdateRoleResponse,
+  DeleteRoleResponse,
+  BatchDeleteRoleResponse,
+  GetAllActiveRolesResponse,
+  GetRolePermissionsAndRouteTreeResponse,
+  GetAllPermissionsAndRouteTreeResponse,
+  RouteTreeNode,
+  RoleUpdateData,
+} from '@/domain/role';
+import { MenuItemModel } from '@/domain/menu';
 
 @Injectable()
 export class RoleService {
@@ -26,7 +40,7 @@ export class RoleService {
   ) {}
 
   // 创建角色
-  async create(body: RoleModel, request: Request): Promise<any> {
+  async create(body: RoleModel, request: Request): Promise<CreateRoleResponse> {
     try {
       const { _id: uid } = get(request, 'user');
       const { roleName, roleCode, description, apiPermissions, routePermissions, status } = body;
@@ -51,14 +65,14 @@ export class RoleService {
       };
 
       const result = await this.roleDAO.create(roleData);
-      return result;
+      return { role: result };
     } catch (error) {
       return error;
     }
   }
 
   // 根据 ID 获取角色
-  async getById(body: GetRoleByIdModel, request: Request): Promise<any> {
+  async getById(body: GetRoleByIdModel, request: Request): Promise<GetRoleResponse> {
     try {
       const { id } = body;
       
@@ -67,24 +81,27 @@ export class RoleService {
         throw new RegistrationError('角色不存在');
       }
       
-      return result;
+      return { role: result };
     } catch (error) {
       return error;
     }
   }
 
   // 分页查询角色
-  async query(body: QueryTableModel, request: Request): Promise<any> {
+  async query(body: QueryTableModel, request: Request): Promise<QueryRoleResponse> {
     try {
       const result = await this.roleDAO.query(body);
-      return result;
+      return {
+        ...result,
+        filters: result.filters || {},
+      };
     } catch (error) {
       return error;
     }
   }
 
   // 更新角色
-  async updateById(body: RoleUpdateModel, request: Request): Promise<any> {
+  async updateById(body: RoleUpdateModel, request: Request): Promise<UpdateRoleResponse> {
     try {
       const { id, roleCode, ...otherUpdateData } = body;
       const existingRole = await this.roleDAO.findById(id);
@@ -93,7 +110,7 @@ export class RoleService {
       }
 
       // 构建更新数据
-      const updateData: any = { ...otherUpdateData };
+      const updateData: RoleUpdateData = { ...otherUpdateData };
       if (roleCode && roleCode !== existingRole.roleCode) {
         const existingRoleCode = await this.roleDAO.checkRoleCodeExists(roleCode, id);
         if (existingRoleCode) {
@@ -103,14 +120,14 @@ export class RoleService {
       }
 
       const result = await this.roleDAO.updateById(id, updateData);
-      return result;
+      return { role: result };
     } catch (error) {
       return error;
     }
   }
 
   // 删除角色
-  async deleteById(body: DeleteRoleModel, request: Request): Promise<any> {
+  async deleteById(body: DeleteRoleModel, request: Request): Promise<DeleteRoleResponse> {
     try {
       const { id } = body;
 
@@ -132,7 +149,7 @@ export class RoleService {
   }
 
   // 批量删除角色
-  async batchDelete(body: BatchDeleteRoleModel, request: Request): Promise<any> {
+  async batchDelete(body: BatchDeleteRoleModel, request: Request): Promise<BatchDeleteRoleResponse> {
     try {
       const { ids } = body;
 
@@ -148,31 +165,31 @@ export class RoleService {
   }
 
   // 获取所有活跃角色
-  async getAllActive(request: Request): Promise<any> {
+  async getAllActive(request: Request): Promise<GetAllActiveRolesResponse> {
     try {
       const result = await this.roleDAO.findAllActive();
-      return result;
+      return { roles: result };
     } catch (error) {
       return error;
     }
   }
 
   // 根据角色代码获取角色
-  async getByRoleCode(roleCode: string, request: Request): Promise<any> {
+  async getByRoleCode(roleCode: string, request: Request): Promise<GetRoleResponse> {
     try {
       const result = await this.roleDAO.findByRoleCode(roleCode);
       if (!result) {
         throw new RegistrationError('角色不存在');
       }
       
-      return result;
+      return { role: result };
     } catch (error) {
       return error;
     }
   }
 
   // 根据角色ID获取路由树和API权限
-  async getRolePermissionsAndRouteTree(body: GetRoleByIdModel, request: Request): Promise<any> {
+  async getRolePermissionsAndRouteTree(body: GetRoleByIdModel, request: Request): Promise<GetRolePermissionsAndRouteTreeResponse> {
     try {
       const { id } = body;
       
@@ -197,7 +214,7 @@ export class RoleService {
       const allMenus = await this.menuItemDAO.findAll();
       const activeMenus = allMenus.filter(menu => menu.isActive);
 
-      let routeTree: any[] = [];
+      let routeTree: RouteTreeNode[] = [];
 
       // 6. 根据角色类型构建路由树
       if (isAdmin) {
@@ -235,7 +252,7 @@ export class RoleService {
   /**
    * 根据路由权限筛选菜单，并自动包含必要的父菜单
    */
-  private filterMenusByPermissions(menus: any[], routePermissions: string[]): any[] {
+  private filterMenusByPermissions(menus: MenuItemModel[], routePermissions: string[]): MenuItemModel[] {
     // 1. 精确匹配有权限的菜单
     const directlyAllowedMenus = menus.filter(menu => {
       return routePermissions.includes(menu.path);
@@ -274,9 +291,9 @@ export class RoleService {
   /**
    * 构建路由树
    */
-  private buildRouteTree(menuItems: any[]): any[] {
-    const menuMap = new Map();
-    const rootMenus = [];
+  private buildRouteTree(menuItems: MenuItemModel[]): RouteTreeNode[] {
+    const menuMap = new Map<string, RouteTreeNode>();
+    const rootMenus: RouteTreeNode[] = [];
 
     // 过滤掉层级和排序为空、null 或 0 的菜单项
     const filteredMenuItems = menuItems.filter(item => {
@@ -316,8 +333,8 @@ export class RoleService {
     });
 
     // 第三步：排序
-    const sortMenus = (menus: any[]) => {
-      menus.sort((a, b) => a.order - b.order);
+    const sortMenus = (menus: RouteTreeNode[]) => {
+      menus.sort((a, b) => (a.order || 0) - (b.order || 0));
       menus.forEach(menu => {
         if (menu.children && menu.children.length > 0) {
           sortMenus(menu.children);
@@ -330,7 +347,7 @@ export class RoleService {
   }
 
   // 获取所有API权限和完整路由树
-  async getAllPermissionsAndRouteTree(request: Request): Promise<any> {
+  async getAllPermissionsAndRouteTree(request: Request): Promise<GetAllPermissionsAndRouteTreeResponse> {
     try {
       // 1. 直接从 API 表获取所有激活的 API 权限
       const allApis = await this.apiDAO.findAll();

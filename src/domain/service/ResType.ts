@@ -1,5 +1,7 @@
+import { Response } from 'express';
+
 export type ResType = {
-  res: any;
+  res: Response;
   statusCode: number;
   message: string;
 };

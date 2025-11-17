@@ -13,3 +13,6 @@ export interface UserRoleModel extends Document {
   updateTime: Date;
 }
 
+// 导出响应类型
+export * from './user-role-response.types';
+

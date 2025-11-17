@@ -1,5 +1,5 @@
 import { get } from 'lodash';
-import { Model, Types } from 'mongoose';
+import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Inject, forwardRef, Logger } from '@nestjs/common';
 
@@ -10,6 +10,16 @@ import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { ProductReviewData } from '@/domain/review';
+import {
+  UpsertProductRequest,
+  UpdateProductRequest,
+  QueryProductRequest,
+  GetProductByPidRequest,
+  VerifyIdentityRequest,
+  UpdateProductStatusRequest,
+  QueryProductDAOResponse,
+  UpdateProductStatusData,
+} from '@/domain/product/product-dao-request.types';
 export class ProductDAO {
   private readonly logger = new Logger(ProductDAO.name);
   constructor(
@@ -18,7 +28,7 @@ export class ProductDAO {
     private readonly autoReviewProcessor?: AutoReviewProcessorService,
   ) { }
 
-  async upsertByPid (body: any): Promise<ProductModel> {
+  async upsertByPid (body: UpsertProductRequest): Promise<ProductModel> {
     const { dbData } = body;
     
     // 如果产品是公开的，自动设置状态为UNDER_REVIEW
@@ -60,7 +70,7 @@ export class ProductDAO {
     return records;
   }
 
-  async updateByPid (body: any): Promise<ProductModel> {
+  async updateByPid (body: UpdateProductRequest): Promise<ProductModel> {
     const { pid, role, ...updateData } = body;
     let records;
     const session = await this.productModel.startSession();
@@ -108,13 +118,7 @@ export class ProductDAO {
     return records;
   }
 
-  async query (body: any): Promise<{
-    total: number;
-    page: number;
-    pageSize: number;
-    records: ProductModel[];
-    filters: object;
-  }> {
+  async query (body: QueryProductRequest): Promise<QueryProductDAOResponse> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
     if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
@@ -203,7 +207,7 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         records = await this.productModel
-          .aggregate(pipeline as any)
+          .aggregate(pipeline as PipelineStage[])
           .session(session)
           .exec();
       },
@@ -227,16 +231,10 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    return { total, page, pageSize, records, filters };
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
-  async adminQueryAll (body: any): Promise<{
-    total: number;
-    page: number;
-    pageSize: number;
-    records: ProductModel[];
-    filters: object;
-  }> {
+  async adminQueryAll (body: QueryProductRequest): Promise<QueryProductDAOResponse> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
     if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
@@ -324,7 +322,7 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         records = await this.productModel
-          .aggregate(pipeline as any)
+          .aggregate(pipeline as PipelineStage[])
           .session(session)
           .exec();
       },
@@ -350,16 +348,10 @@ export class ProductDAO {
       this.productModel,
     );
     
-    return { total, page, pageSize, records, filters };
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
-  async getCollectedByUid (body: any): Promise<{
-    total: number;
-    page: number;
-    pageSize: number;
-    records: ProductModel[];
-    filters: object;
-  }> {
+  async getCollectedByUid (body: QueryProductRequest): Promise<QueryProductDAOResponse> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
     if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
@@ -461,7 +453,7 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         records = await this.productModel
-          .aggregate(pipeline as any)
+          .aggregate(pipeline as PipelineStage[])
           .session(session)
           .exec();
       },
@@ -523,10 +515,10 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    return { total, page, pageSize, records, filters };
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
-  async getByPid (body: any): Promise<ProductModel> {
+  async getByPid (body: GetProductByPidRequest): Promise<ProductModel | null> {
     const { pid, uid, role } = body;
     let record;
     const session = await this.productModel.startSession();
@@ -628,7 +620,7 @@ export class ProductDAO {
     return record;
   }
 
-  async delete (pid: string): Promise<any> {
+  async delete (pid: string): Promise<ProductModel> {
     let records;
     const session = await this.productModel.startSession();
 
@@ -648,7 +640,7 @@ export class ProductDAO {
     return records;
   }
 
-  async verifyIdentity (body: any) {
+  async verifyIdentity (body: VerifyIdentityRequest): Promise<void> {
     const { pid, uid, role } = body;
     if (role === 'admin') return;
 
@@ -674,13 +666,7 @@ export class ProductDAO {
     }
   }
 
-  async getMyProducts(body: any): Promise<{
-    total: number;
-    page: number;
-    pageSize: number;
-    records: ProductModel[];
-    filters: object;
-  }> {
+  async getMyProducts(body: QueryProductRequest): Promise<QueryProductDAOResponse> {
     const { page, pageSize, sortBy, sortOrder, filters = {}, uid } = body;
     if (get(filters, '_id')) {
       filters['_id'] = new Types.ObjectId(filters['_id']);
@@ -769,7 +755,7 @@ export class ProductDAO {
     await execDAOCommand(
       async () => {
         records = await this.productModel
-          .aggregate(pipeline as any)
+          .aggregate(pipeline as PipelineStage[])
           .session(session)
           .exec();
       },
@@ -790,7 +776,7 @@ export class ProductDAO {
       '',
       this.productModel,
     );
-    return { total, page, pageSize, records, filters };
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
   async count(): Promise<number> {
@@ -799,7 +785,7 @@ export class ProductDAO {
     }).exec();
   }
 
-  async updateProductStatus(body: any): Promise<ProductModel> {
+  async updateProductStatus(body: UpdateProductStatusRequest): Promise<ProductModel> {
     const { pid, status, role, reviewNote } = body;
     
     // 只有管理员才能使用此方法
@@ -811,7 +797,7 @@ export class ProductDAO {
     const session = await this.productModel.startSession();
 
     // 构建更新数据，只包含状态相关字段
-    const updateData: any = { updateTime: new Date().toISOString() };
+    const updateData: UpdateProductStatusData = { updateTime: new Date().toISOString() };
     if (status !== undefined) updateData.status = status;
     if (reviewNote !== undefined) updateData.reviewNote = reviewNote;
 

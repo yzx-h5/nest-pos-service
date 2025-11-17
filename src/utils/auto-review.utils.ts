@@ -5,12 +5,30 @@ import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { ReviewResult, ProductReviewData } from '@/domain/review';
 
+/**
+ * OpenAI completions 响应接口
+ */
+interface OpenAICompletionsResponse {
+  choices: Array<{
+    message: {
+      content: string;
+    };
+  }>;
+}
+
 @Injectable()
 export class AutoReviewUtils extends AiManager {
   private readonly logger = new Logger(AutoReviewUtils.name);
 
   constructor(private readonly configService: ApolloConfigService) {
-    super(configService);
+    super({
+      getApolloConfig: async () => Promise.resolve({
+        aiServicePath: configService.getApolloConfig().aiServicePath,
+        aiToken: configService.getApolloConfig().aiToken,
+        aiImageReviewerPath: configService.getApolloConfig().aiImageReviewerPath,
+        aiImageReviewerToken: configService.getApolloConfig().aiImageReviewerToken,
+      }),
+    });
   }
 
   async reviewProduct(productData: ProductReviewData): Promise<ReviewResult> {
@@ -83,7 +101,7 @@ export class AutoReviewUtils extends AiManager {
         frequency_penalty: 1
       });
       this.logger.log(`AI服务调用成功，开始解析响应`);
-      const result = this.parseAIResponse(response);
+      const result = this.parseAIResponse(response as OpenAICompletionsResponse);
       this.logger.log(`AI审核解析完成: ${JSON.stringify(result)}`);
       return result;
     } catch (error) {
@@ -140,7 +158,7 @@ export class AutoReviewUtils extends AiManager {
       `;
   }
 
-  private parseAIResponse(response: any): { score: number; reason: string; suggestions: string[] } {
+  private parseAIResponse(response: OpenAICompletionsResponse): { score: number; reason: string; suggestions: string[] } {
     try {
       const content = get(response, 'choices.0.message.content')
       this.logger.log(`开始解析AI响应: ${content}`);

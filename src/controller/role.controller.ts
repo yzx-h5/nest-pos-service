@@ -32,6 +32,18 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateRoleResponse,
+  QueryRoleResponse,
+  GetRoleResponse,
+  UpdateRoleResponse,
+  DeleteRoleResponse,
+  BatchDeleteRoleResponse,
+  GetAllActiveRolesResponse,
+  GetRolePermissionsAndRouteTreeResponse,
+  GetAllPermissionsAndRouteTreeResponse,
+} from '@/domain/role';
 
 @ApiTags('操作角色配置集合')
 @ApiHeader({
@@ -54,7 +66,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RoleModel.schema))
-  create(@Body() body: RoleModel, @Req() request: Request): Observable<any> {
+  create(@Body() body: RoleModel, @Req() request: Request): Observable<IFmtResponse<CreateRoleResponse>> {
     const observable = from(this.roleService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -68,7 +80,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryRoleResponse>> {
     const observable = from(this.roleService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -82,7 +94,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleByIdModel.schema))
-  getById(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<any> {
+  getById(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<IFmtResponse<GetRoleResponse>> {
     const observable = from(this.roleService.getById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -96,7 +108,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RoleUpdateModel.schema))
-  update(@Body() body: RoleUpdateModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: RoleUpdateModel, @Req() request: Request): Observable<IFmtResponse<UpdateRoleResponse>> {
     const observable = from(this.roleService.updateById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -110,7 +122,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteRoleModel.schema))
-  delete(@Body() body: DeleteRoleModel, @Req() request: Request): Observable<any> {
+  delete(@Body() body: DeleteRoleModel, @Req() request: Request): Observable<IFmtResponse<DeleteRoleResponse>> {
     const observable = from(this.roleService.deleteById(body, request));
     return throwControllerExceptions(observable);
   }
@@ -124,7 +136,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteRoleModel.schema))
-  batchDelete(@Body() body: BatchDeleteRoleModel, @Req() request: Request): Observable<any> {
+  batchDelete(@Body() body: BatchDeleteRoleModel, @Req() request: Request): Observable<IFmtResponse<BatchDeleteRoleResponse>> {
     const observable = from(this.roleService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -137,7 +149,7 @@ export class RoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_FINDALL))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllActive(@Req() request: Request): Observable<any> {
+  getAllActive(@Req() request: Request): Observable<IFmtResponse<GetAllActiveRolesResponse>> {
     const observable = from(this.roleService.getAllActive(request));
     return throwControllerExceptions(observable);
   }
@@ -151,7 +163,7 @@ export class RoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleByIdModel.schema))
-  getPermissionsAndRouteTree(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<any> {
+  getPermissionsAndRouteTree(@Body() body: GetRoleByIdModel, @Req() request: Request): Observable<IFmtResponse<GetRolePermissionsAndRouteTreeResponse>> {
     const observable = from(this.roleService.getRolePermissionsAndRouteTree(body, request));
     return throwControllerExceptions(observable);
   }
@@ -164,7 +176,7 @@ export class RoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_GET_ALL_PERMISSIONS_AND_ROUTE_TREE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllPermissionsAndRouteTree(@Req() request: Request): Observable<any> {
+  getAllPermissionsAndRouteTree(@Req() request: Request): Observable<IFmtResponse<GetAllPermissionsAndRouteTreeResponse>> {
     const observable = from(this.roleService.getAllPermissionsAndRouteTree(request));
     return throwControllerExceptions(observable);
   }

@@ -13,6 +13,7 @@ import { OnModuleInit } from '@nestjs/common/interfaces';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { ApiDAO } from '@/db/service/api-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { ApiModel } from '@/domain';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ export class ApiModule implements OnModuleInit {
   private readonly logger = new Logger(ApiModule.name);
 
   constructor(
-    @InjectModel('Api') private readonly apiModel: Model<any>,
+    @InjectModel('Api') private readonly apiModel: Model<ApiModel>,
   ) {}
   
   async onModuleInit() {

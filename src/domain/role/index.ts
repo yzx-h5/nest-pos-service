@@ -14,3 +14,6 @@ export interface RoleModel extends Document {
   updateTime: Date;
 }
 
+// 导出响应类型
+export * from './role-response.types';
+

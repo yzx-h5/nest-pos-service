@@ -30,6 +30,9 @@ import { UserModel } from '@/joi-validation/model';
 import { RetrievePasswordModel } from '@/joi-validation/model/retrieve-password';
 import { DEFAULT_ROLES } from '@/domain/permissions';
 import { MessageService } from '@/service/message.service';
+import { UserModel as DomainUserModel } from '@/domain/user';
+import { MenuItemModel } from '@/domain/menu';
+import { RouteTreeNode } from '@/domain/role/role-response.types';
 
 @Injectable()
 export class AuthService extends EmailManager {
@@ -45,7 +48,12 @@ export class AuthService extends EmailManager {
     private readonly configService: ApolloConfigService,
     private readonly messageService: MessageService
   ) {
-    super(configService);
+    super({
+      getApolloConfig: async () => Promise.resolve({
+        emailServicePath: configService.getApolloConfig().emailServicePath,
+        emailAuthToken: configService.getApolloConfig().emailAuthToken,
+      }),
+    });
   }
 
   // 修复角色配置的方法
@@ -84,7 +92,7 @@ export class AuthService extends EmailManager {
     }
   }
   
-  async sendEmail (body: EmailModel): Promise<any> {
+  async sendEmail (body: EmailModel): Promise<string> {
     try {
       const { email } = body;
       const key = uuid.v4();
@@ -99,7 +107,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  async createUser (body: RegisterModel): Promise<any> {
+  async createUser (body: RegisterModel): Promise<DomainUserModel> {
       const { email, code, sessionID, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
       const redisCode = await this.redisService.get(email + sessionID);
@@ -122,12 +130,16 @@ export class AuthService extends EmailManager {
       return result;
   }
 
-  async register (body: RegisterModel, res: Response): Promise<any> {
+  async register (body: RegisterModel, res: Response): Promise<void> {
     try {
       const { email } = body;
       const userData = await this.createUser(body);
       
-      const userId = typeof userData._id === 'string' ? userData._id : userData._id.toString();
+      if (!userData._id) {
+        throw new RegistrationError('User creation failed: missing user ID');
+      }
+      
+      const userId = typeof userData._id === 'string' ? userData._id : String(userData._id);
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
         this.getUserRouteTree(userId)
@@ -138,7 +150,7 @@ export class AuthService extends EmailManager {
         email,
         permissions: userPermissions,
         routes: routeTree
-      };
+      } as unknown as UserModel;
 
       const token = await this.generateToken(data);
       res.header('Authorization', `Bearer ${token}`);
@@ -150,11 +162,15 @@ export class AuthService extends EmailManager {
       });
       return;
     } catch (error) {
-      return error;
+      handleResponse({
+        res,
+        statusCode: 500,
+        message: error instanceof Error ? error.message : 'Registration failed',
+      });
     }
   }
 
-  async emailLogin (body: EmailLoginModel, req: Request, res: Response): Promise<any> {
+  async emailLogin (body: EmailLoginModel, req: Request, res: Response): Promise<void> {
     try {
       const { email, code, sessionID } = body;
       const redisCode = await this.redisService.get(email + sessionID);
@@ -186,6 +202,15 @@ export class AuthService extends EmailManager {
         'status'
       ]);
 
+      if (!baseData._id) {
+        handleResponse({
+          res,
+          statusCode: 401,
+          message: 'User data is invalid.',
+        });
+        return;
+      }
+
       const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
@@ -196,7 +221,7 @@ export class AuthService extends EmailManager {
         ...baseData,
         permissions: userPermissions,
         routes: routeTree
-      };
+      } as unknown as UserModel;
 
       const token = await this.generateToken(data);
       res.header('Authorization', `Bearer ${token}`);
@@ -208,11 +233,15 @@ export class AuthService extends EmailManager {
         data
       });
     } catch (error) {
-      return error;
+      handleResponse({
+        res,
+        statusCode: 500,
+        message: error instanceof Error ? error.message : 'Login failed',
+      });
     }
   }
 
-  async retrievePassword (body: RetrievePasswordModel, res: Response): Promise<any> {
+  async retrievePassword (body: RetrievePasswordModel, res: Response): Promise<void> {
     try {
       const { email, code, sessionID, password: bodyPassword } = body;
       const redisCode = await this.redisService.get(email + sessionID);
@@ -259,11 +288,15 @@ export class AuthService extends EmailManager {
         }
       }
     } catch (error) {
-      return error;
+      handleResponse({
+        res,
+        statusCode: 500,
+        message: error instanceof Error ? error.message : 'Password retrieval failed',
+      });
     }
   }
 
-  async login (body: LoginModel, req: Request, res: Response): Promise<any> {
+  async login (body: LoginModel, req: Request, res: Response): Promise<void> {
     try {
       const { username, email, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
@@ -301,6 +334,10 @@ export class AuthService extends EmailManager {
         'status'
       ]);
 
+      if (!baseData._id) {
+        throw new RegistrationError('User data is invalid');
+      }
+
       const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
@@ -311,7 +348,7 @@ export class AuthService extends EmailManager {
         ...baseData,
         permissions: userPermissions,
         routes: routeTree
-      };
+      } as unknown as UserModel;
 
       const token = await this.generateToken(data);
       res.header('Authorization', `Bearer ${token}`);
@@ -323,11 +360,15 @@ export class AuthService extends EmailManager {
         data,
       });
     } catch (error) {
-      return error;
+      handleResponse({
+        res,
+        statusCode: 500,
+        message: error instanceof Error ? error.message : 'Login failed',
+      });
     }
   }
 
-  async logout (req: Request, res: Response): Promise<any> {
+  async logout (req: Request, res: Response): Promise<void> {
     try {
       const token = await getJWT(req);
       await this.jwtAuthService.invalidateToken(token);
@@ -335,11 +376,15 @@ export class AuthService extends EmailManager {
       handleResponse({ res, statusCode: 200, message: 'Logout success' });
       return;
     } catch (error) {
-      return error;
+      handleResponse({
+        res,
+        statusCode: 500,
+        message: error instanceof Error ? error.message : 'Logout failed',
+      });
     }
   }
 
-  async checkExistingUser (field: string, value: string): Promise<any> {
+  async checkExistingUser (field: string, value: string): Promise<DomainUserModel> {
     const dbUser = await this.userDAO.getByAggregate({
       [field]: value,
     });
@@ -390,7 +435,7 @@ export class AuthService extends EmailManager {
     }
   }
 
-  private async getUserRouteTree(userId: string): Promise<any[]> {
+  private async getUserRouteTree(userId: string): Promise<RouteTreeNode[]> {
     try {
       // 1. 获取用户所拥有的所有角色
       const userRoles = await this.userRoleDAO.getUserRoles(userId);
@@ -402,7 +447,7 @@ export class AuthService extends EmailManager {
       
       // 2. 检查是否为管理员角色
       const isAdmin = userRoles.some(userRole => 
-        userRole.roleId && (
+        userRole.roleId && typeof userRole.roleId !== 'string' && (
           userRole.roleId.roleCode === 'SUPER_ADMIN' || 
           userRole.roleId.roleCode === 'ADMIN'
         )
@@ -422,7 +467,7 @@ export class AuthService extends EmailManager {
       const roleNames: string[] = [];
       
       userRoles.forEach(userRole => {
-        if (userRole.roleId && userRole.roleId.routePermissions) {
+        if (userRole.roleId && typeof userRole.roleId !== 'string' && userRole.roleId.routePermissions) {
           roleNames.push(userRole.roleId.roleName);
           userRole.roleId.routePermissions.forEach((permission: string) => {
             allRoutePermissions.add(permission);
@@ -454,7 +499,7 @@ export class AuthService extends EmailManager {
    * @param userId 用户ID（用于日志）
    * @returns 筛选后的菜单列表
    */
-  private filterMenusByPermissions(menus: any[], routePermissions: string[], userId: string): any[] {
+  private filterMenusByPermissions(menus: MenuItemModel[], routePermissions: string[], userId: string): MenuItemModel[] {
     // 1. 精确匹配有权限的菜单
     const directlyAllowedMenus = menus.filter(menu => {
       const exactMatch = routePermissions.includes(menu.path);
@@ -488,9 +533,9 @@ export class AuthService extends EmailManager {
     return finalAllowedMenus;
   }
 
-  private buildRouteTree(menuItems: any[]): any[] {
-    const menuMap = new Map();
-    const rootMenus = [];
+  private buildRouteTree(menuItems: MenuItemModel[]): RouteTreeNode[] {
+    const menuMap = new Map<string, RouteTreeNode>();
+    const rootMenus: RouteTreeNode[] = [];
     const filteredMenuItems = menuItems.filter(item => {
       const hasValidLevel = item.level !== null && item.level !== undefined && item.level !== 0;
       const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
@@ -525,8 +570,8 @@ export class AuthService extends EmailManager {
       }
     });
     // 第三步：排序
-    const sortMenus = (menus: any[]) => {
-      menus.sort((a, b) => a.order - b.order);
+    const sortMenus = (menus: RouteTreeNode[]) => {
+      menus.sort((a, b) => (a.order || 0) - (b.order || 0));
       menus.forEach(menu => {
         if (menu.children && menu.children.length > 0) {
           sortMenus(menu.children);

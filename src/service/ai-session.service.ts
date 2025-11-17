@@ -11,6 +11,15 @@ import {
   UpdateAISessionModel,
   BatchDeleteAISessionsModel,
 } from '@/joi-validation/model/ai-session';
+import {
+  CreateSessionResponse,
+  GetSessionsResponse,
+  GetSessionMessagesResponse,
+  SaveMessageResponse,
+  UpdateSessionResponse,
+  DeleteSessionResponse,
+  BatchDeleteSessionsResponse,
+} from '@/domain/ai-session';
 
 @Injectable()
 export class AISessionService {
@@ -22,7 +31,7 @@ export class AISessionService {
   ) {}
 
   // 创建新会话
-  async createSession(body: CreateAISessionModel, request: Request): Promise<any> {
+  async createSession(body: CreateAISessionModel, request: Request): Promise<CreateSessionResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       
@@ -56,7 +65,7 @@ export class AISessionService {
   }
 
   // 获取用户的会话列表
-  async getSessions(query: GetAISessionsModel, request: Request): Promise<any> {
+  async getSessions(query: GetAISessionsModel, request: Request): Promise<GetSessionsResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       if (query.userId !== userId) {
@@ -96,7 +105,7 @@ export class AISessionService {
     sessionId: string,
     query: GetAISessionMessagesModel,
     request: Request,
-  ): Promise<any> {
+  ): Promise<GetSessionMessagesResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       
@@ -138,7 +147,7 @@ export class AISessionService {
     sessionId: string,
     body: CreateAISessionMessageModel,
     request: Request,
-  ): Promise<any> {
+  ): Promise<SaveMessageResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       
@@ -191,7 +200,7 @@ export class AISessionService {
     sessionId: string,
     body: UpdateAISessionModel,
     request: Request,
-  ): Promise<any> {
+  ): Promise<UpdateSessionResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       
@@ -224,7 +233,7 @@ export class AISessionService {
   }
 
   // 删除会话
-  async deleteSession(sessionId: string, request: Request): Promise<any> {
+  async deleteSession(sessionId: string, request: Request): Promise<DeleteSessionResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       
@@ -256,7 +265,7 @@ export class AISessionService {
   }
 
   // 批量删除会话
-  async batchDeleteSessions(body: BatchDeleteAISessionsModel, request: Request): Promise<any> {
+  async batchDeleteSessions(body: BatchDeleteAISessionsModel, request: Request): Promise<BatchDeleteSessionsResponse> {
     try {
       const { _id: userId } = get(request, 'user');
       

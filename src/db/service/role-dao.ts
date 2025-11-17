@@ -16,7 +16,7 @@ export class RoleDAO {
   ) {}
 
   // 创建角色
-  async create(params: any): Promise<any> {
+  async create(params: Partial<RoleModel>): Promise<RoleModel> {
     try {
       // 如果没有提供 id，自动生成递增的 id
       if (!params.id) {
@@ -55,7 +55,7 @@ export class RoleDAO {
   // 检查角色代码是否已存在
   async checkRoleCodeExists(roleCode: string, excludeId?: string): Promise<boolean> {
     try {
-      const filter: any = { roleCode };
+      const filter: Record<string, unknown> = { roleCode };
       if (excludeId) {
         filter.id = { $ne: excludeId };
       }
@@ -68,7 +68,7 @@ export class RoleDAO {
   }
 
   // 根据 ID 获取角色
-  async findById(id: string): Promise<any> {
+  async findById(id: string): Promise<RoleModel | null> {
     try {
       const result = await this.roleModel
         .findOne({ id })
@@ -81,7 +81,7 @@ export class RoleDAO {
   }
 
   // 更新角色
-  async updateById(id: string, updateData: any): Promise<any> {
+  async updateById(id: string, updateData: Partial<RoleModel>): Promise<RoleModel | null> {
     try {
       updateData.updateTime = new Date();
       const result = await this.roleModel
@@ -119,12 +119,18 @@ export class RoleDAO {
   }
 
   // 分页查询
-  async query(params: QueryTableModel & { uid?: string }): Promise<any> {
+  async query(params: QueryTableModel & { uid?: string }): Promise<{
+    total: number;
+    page: number;
+    pageSize: number;
+    records: RoleModel[];
+    filters?: Record<string, unknown>;
+  }> {
     try {
       const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
       
       // 创建过滤条件副本进行处理
-      const processedFilters: any = { ...filters };
+      const processedFilters: Record<string, unknown> = { ...filters };
       
       // 处理 ObjectId 字段
       if (get(processedFilters, '_id')) {
@@ -140,7 +146,7 @@ export class RoleDAO {
       const skip = (validPage - 1) * validPageSize;
       
       // 构建过滤条件
-      const filterConditions: any = buildRegexFilters(processedFilters);
+      const filterConditions: Record<string, unknown> = buildRegexFilters(processedFilters);
       
       // 如果指定了 uid（用于用户权限控制），添加到过滤条件中
       if (uid) {

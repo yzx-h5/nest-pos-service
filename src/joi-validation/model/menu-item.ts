@@ -232,4 +232,31 @@ export class BatchDeleteMenuItemModel {
     }
     return value;
   }
+}
+
+export class UpdateMenuItemOrderModel {
+  @ApiProperty({
+    description: '菜单项 ID',
+    example: 'menu_001',
+  })
+  id: string;
+
+  @ApiProperty({
+    description: '菜单排序',
+    example: 0,
+  })
+  order: number;
+
+  static schema = Joi.object({
+    id: Joi.string().required(),
+    order: Joi.number().required(),
+  });
+
+  static validate(data: string): string {
+    const { error, value } = this.schema.validate(data);
+    if (error) {
+      throw new Error(`Validation failed: ${error.message}`);
+    }
+    return value;
+  }
 } 

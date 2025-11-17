@@ -1,10 +1,20 @@
 import { get } from 'lodash';
 import { Injectable } from '@nestjs/common';
+import { Request } from 'express';
 
 import { RegistrationError } from '@/error/common.error';
 import { UserDAO } from '@/db/service/user-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
-import { QueryTableModel, UserModel, UserIdModel } from '@/joi-validation/model';
+import { QueryTableModel, UserModel as JoiUserModel, UserIdModel } from '@/joi-validation/model';
+import {
+  CreateUserResponse,
+  GetUserResponse,
+  QueryUserResponse,
+  UpdateUserResponse,
+  DeleteUserResponse,
+  CreateUserData,
+  UserModel,
+} from '@/domain/user';
 
 @Injectable()
 export class UserService {
@@ -13,16 +23,16 @@ export class UserService {
     private readonly userRoleDAO: UserRoleDAO
   ) {}
 
-  async create(body: any): Promise<any> {
+  async create(body: CreateUserData): Promise<CreateUserResponse> {
     try {
       const result = await this.userDAO.upsertByEmail(body);
-      return result;
+      return { user: result };
     } catch (error) {
       return error;
     }
   }
 
-  async delete(body: any, request: Request): Promise<any> {
+  async delete(body: UserIdModel, request: Request): Promise<DeleteUserResponse> {
     try {
       const { _id: uid, role} = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
@@ -30,7 +40,7 @@ export class UserService {
       const { id } = body;
       const result = await this.userDAO.deleteById(id);
       if (result.deletedCount === 1) {
-        return true;
+        return { success: true };
       }
 
       throw new RegistrationError('User not found');
@@ -39,20 +49,20 @@ export class UserService {
     }
   }
 
-  async get(body: UserIdModel, request: Request): Promise<any> {
+  async get(body: UserIdModel, request: Request): Promise<GetUserResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
 
       const { id } = body;
       const result = await this.userDAO.getById(id);
-      return result;
+      return { user: result };
     } catch (error) {
       return error;
     }
   }
 
-  async query(body: QueryTableModel): Promise<any> {
+  async query(body: QueryTableModel): Promise<QueryUserResponse> {
     try {
       // 首先查询用户基本信息
       const result = await this.userDAO.query(body);
@@ -62,8 +72,8 @@ export class UserService {
             try {
               const userRoles = await this.userRoleDAO.getUserRoles(user._id);
               const simplifiedRoles = userRoles?.map(role => ({
-                roleName: role.roleId?.roleName || role.roleName,
-                id: role.roleId?.id || role.id
+                roleName: get(role, 'roleId.roleName') || role.roleName,
+                id: get(role, 'roleId.id') || role.id
               })) || [];
               return {
                 ...user,
@@ -81,23 +91,31 @@ export class UserService {
         
         return {
           ...result,
-          records: usersWithRoles
+          records: usersWithRoles,
+          filters: result.filters as Record<string, unknown>
         };
       }
       
-      return result;
+      return {
+        total: result?.total || 0,
+        page: result?.page || 1,
+        pageSize: result?.pageSize || 10,
+        records: [],
+        filters: (result?.filters || {}) as Record<string, unknown>
+      };
     } catch (error) {
       return error;
     }
   }
 
-  async update(body: UserModel, request: Request): Promise<any> {
+  async update(body: JoiUserModel, request: Request): Promise<UpdateUserResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
       
-      const result = await this.userDAO.updateById({...body, uid});
-      return result;
+      const { uid: _, ...bodyWithoutUid } = body as any;
+      const result = await this.userDAO.updateById({...bodyWithoutUid, _id: uid.toString()});
+      return { user: result };
     } catch (error) {
       return error;
     }

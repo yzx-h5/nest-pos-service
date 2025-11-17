@@ -32,6 +32,16 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  AssignUserRolesResponse,
+  RemoveUserRolesResponse,
+  GetUserRolesResponse,
+  GetRoleUsersResponse,
+  AssignRolePermissionsResponse,
+  GetUserPermissionsResponse,
+  GetAllPermissionsResponse,
+} from '@/domain/user-role';
 
 @ApiTags('用户角色权限管理')
 @ApiHeader({
@@ -54,7 +64,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(AssignUserRoleModel.schema))
-  assignUserRoles(@Body() body: AssignUserRoleModel, @Req() request: Request): Observable<any> {
+  assignUserRoles(@Body() body: AssignUserRoleModel, @Req() request: Request): Observable<IFmtResponse<AssignUserRolesResponse>> {
     const observable = from(this.userRoleService.assignUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -68,7 +78,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RemoveUserRoleModel.schema))
-  removeUserRoles(@Body() body: RemoveUserRoleModel, @Req() request: Request): Observable<any> {
+  removeUserRoles(@Body() body: RemoveUserRoleModel, @Req() request: Request): Observable<IFmtResponse<RemoveUserRolesResponse>> {
     const observable = from(this.userRoleService.removeUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -82,7 +92,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetUserRolesModel.schema))
-  getUserRoles(@Body() body: GetUserRolesModel, @Req() request: Request): Observable<any> {
+  getUserRoles(@Body() body: GetUserRolesModel, @Req() request: Request): Observable<IFmtResponse<GetUserRolesResponse>> {
     const observable = from(this.userRoleService.getUserRoles(body, request));
     return throwControllerExceptions(observable);
   }
@@ -96,7 +106,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetRoleUsersModel.schema))
-  getRoleUsers(@Body() body: GetRoleUsersModel, @Req() request: Request): Observable<any> {
+  getRoleUsers(@Body() body: GetRoleUsersModel, @Req() request: Request): Observable<IFmtResponse<GetRoleUsersResponse>> {
     const observable = from(this.userRoleService.getRoleUsers(body, request));
     return throwControllerExceptions(observable);
   }
@@ -110,7 +120,7 @@ export class UserRoleController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(AssignRolePermissionsModel.schema))
-  assignRolePermissions(@Body() body: AssignRolePermissionsModel, @Req() request: Request): Observable<any> {
+  assignRolePermissions(@Body() body: AssignRolePermissionsModel, @Req() request: Request): Observable<IFmtResponse<AssignRolePermissionsResponse>> {
     const observable = from(this.userRoleService.assignRolePermissions(body, request));
     return throwControllerExceptions(observable);
   }
@@ -123,7 +133,7 @@ export class UserRoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.USER_GETBYID))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getUserPermissions(@Param('userId') userId: string, @Req() request: Request): Observable<any> {
+  getUserPermissions(@Param('userId') userId: string, @Req() request: Request): Observable<IFmtResponse<GetUserPermissionsResponse>> {
     const observable = from(this.userRoleService.getUserPermissions(userId, request));
     return throwControllerExceptions(observable);
   }
@@ -136,7 +146,7 @@ export class UserRoleController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_FINDALL))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getAllPermissions(@Req() request: Request): Observable<any> {
+  getAllPermissions(@Req() request: Request): Observable<IFmtResponse<GetAllPermissionsResponse>> {
     const observable = from(this.userRoleService.getAllPermissions(request));
     return throwControllerExceptions(observable);
   }

@@ -13,6 +13,15 @@ import {
   QueryTableModel 
 } from '@/joi-validation/model';
 import { ApiDAO } from '@/db/service/api-dao';
+import {
+  CreateApiResponse,
+  GetApiResponse,
+  QueryApiResponse,
+  UpdateApiResponse,
+  DeleteApiResponse,
+  BatchDeleteApiResponse,
+  FindAllApiResponse,
+} from '@/domain/api';
 
 @Injectable()
 export class ApiService {
@@ -21,7 +30,7 @@ export class ApiService {
   ) {}
 
   // 创建 API
-  async create(body: ApiModel, request: Request): Promise<any> {
+  async create(body: ApiModel, request: Request): Promise<CreateApiResponse> {
     try {
       const { _id: uid } = get(request, 'user');
       const { key, value, method, status = 'active' } = body;
@@ -51,7 +60,7 @@ export class ApiService {
   }
 
   // 根据 ID 获取 API
-  async findOne(body: GetApiByIdModel, request: Request): Promise<any> {
+  async findOne(body: GetApiByIdModel, request: Request): Promise<GetApiResponse> {
     try {
       const { id } = body;
       const result = await this.apiDAO.findById(id);
@@ -62,7 +71,7 @@ export class ApiService {
   }
 
   // 分页查询 API
-  async query(body: QueryTableModel, request: Request): Promise<any> {
+  async query(body: QueryTableModel, request: Request): Promise<QueryApiResponse> {
     try {
       // 所有用户都看到相同的 API 列表
       const result = await this.apiDAO.query(body);
@@ -73,7 +82,7 @@ export class ApiService {
   }
 
   // 更新 API
-  async update(body: ApiUpdateModel, request: Request): Promise<any> {
+  async update(body: ApiUpdateModel, request: Request): Promise<UpdateApiResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { id, key, value, method, status } = body;
@@ -89,7 +98,7 @@ export class ApiService {
         }
       }
 
-      const updateData: any = {};
+      const updateData: Partial<ApiModel> = {};
       if (key !== undefined) updateData.key = key;
       if (value !== undefined) updateData.value = value;
       if (method !== undefined) updateData.method = method;
@@ -107,7 +116,7 @@ export class ApiService {
   }
 
   // 删除 API
-  async delete(body: DeleteApiModel, request: Request): Promise<any> {
+  async delete(body: DeleteApiModel, request: Request): Promise<DeleteApiResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { id } = body;
@@ -116,14 +125,14 @@ export class ApiService {
       await this.apiDAO.verifyIdentity({ id, uid, role });
 
       const result = await this.apiDAO.deleteById(id);
-      return result;
+      return { id: result.id };
     } catch (error) {
       throw error;
     }
   }
 
   // 批量删除 API
-  async batchDelete(body: BatchDeleteApiModel, request: Request): Promise<any> {
+  async batchDelete(body: BatchDeleteApiModel, request: Request): Promise<BatchDeleteApiResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { ids } = body;
@@ -143,7 +152,7 @@ export class ApiService {
   }
 
   // 根据 key 查找 API
-  async findByKey(key: string): Promise<any> {
+  async findByKey(key: string): Promise<ApiModel> {
     try {
       const result = await this.apiDAO.findByKey(key);
       if (!result) {
@@ -156,7 +165,7 @@ export class ApiService {
   }
 
   // 获取所有 API
-  async findAll(request: Request): Promise<any> {
+  async findAll(request: Request): Promise<FindAllApiResponse> {
     try {
       const result = await this.apiDAO.findAll();
       return result;

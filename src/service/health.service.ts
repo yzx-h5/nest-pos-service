@@ -9,6 +9,7 @@ import {
   RedisPoolStatusResult,
   CacheClearResult,
 } from '@/domain/health';
+import { RedisConnectionStats, MemoryCacheStats } from '@/domain/redis';
 
 @Injectable()
 export class HealthService {
@@ -100,6 +101,9 @@ export class HealthService {
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
       
+      const apolloConfig = await this.apolloConfigService.getApolloConfig();
+      const apolloConfigRecord: Record<string, unknown> = JSON.parse(JSON.stringify(apolloConfig));
+      
       return {
         status: 'healthy',
         timestamp: new Date().toISOString(),
@@ -113,7 +117,10 @@ export class HealthService {
           },
           apollo: {
             ...apolloStatus,
-            config: await this.apolloConfigService.getApolloConfig(),
+            config: apolloConfigRecord,
+          },
+          database: {
+            status: 'connected',
           },
         },
         system: {
@@ -270,13 +277,9 @@ export class HealthService {
    */
   async getPrometheusMetrics(): Promise<string> {
     try {
-      // 更新一下系统指标
       this.metricsService.updateSystemMemoryMetrics();
-      
       // 设置当前活跃用户数（这里可以从实际业务逻辑中获取）
       // this.metricsService.setActiveUsers(100);
-      
-      // 获取Prometheus格式的指标
       const metrics = await this.metricsService.getMetrics();
       
       return metrics;
@@ -288,18 +291,14 @@ export class HealthService {
   /**
    * 获取Redis性能建议
    */
-  private getRedisRecommendations(connectionStats: any, memoryCacheStats: any): string[] {
+  private getRedisRecommendations(connectionStats: RedisConnectionStats, memoryCacheStats: MemoryCacheStats): string[] {
     const recommendations = [];
-    
-    // 连接池使用率建议
     const poolUtilization = (connectionStats.usedConnections / connectionStats.maxConnections) * 100;
     if (poolUtilization > 80) {
       recommendations.push('连接池使用率过高,建议增加最大连接数');
     } else if (poolUtilization < 20 && connectionStats.maxConnections > connectionStats.minConnections) {
       recommendations.push('连接池使用率较低,可以考虑减少最大连接数以节省资源');
     }
-    
-    // 错误率建议
     const errorRate = connectionStats.commandsProcessed > 0 
       ? (connectionStats.failedCommands / connectionStats.commandsProcessed) * 100 
       : 0;

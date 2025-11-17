@@ -25,6 +25,7 @@ import { Policy } from '@/decorator/policy.decorator';
 import { TokenAuthGuard } from '@/guard/token-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
 import { StatsResponseType } from '@/domain/service/StatsResponseType';
+import { IFmtResponse } from '@/domain/response/response.types';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
@@ -52,7 +53,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(EmailModel.schema))
-  sendEmail(@Body() body: EmailModel): Observable<any> {
+  sendEmail(@Body() body: EmailModel): Observable<IFmtResponse<string>> {
     const observable = from(this.authService.sendEmail(body));
     return throwControllerExceptions(observable);
   }
@@ -63,7 +64,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RegisterModel.schema))
-  register(@Body() body: RegisterModel, @Res() res: Response): Observable<any> {
+  register(@Body() body: RegisterModel, @Res() res: Response): Observable<IFmtResponse<void>> {
     const observable = from(this.authService.register(body, res));
     return throwControllerExceptions(observable);
   }
@@ -78,7 +79,7 @@ export class AuthController {
     @Body() body: LoginModel,
     @Req() req: Request,
     @Res() res: Response,
-  ): Observable<any> {
+  ): Observable<IFmtResponse<void>> {
     const observable = from(this.authService.login(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -93,7 +94,7 @@ export class AuthController {
     @Body() body: EmailLoginModel, 
     @Req() req: Request,
     @Res() res: Response
-  ): Observable<any> {
+  ): Observable<IFmtResponse<void>> {
     const observable = from(this.authService.emailLogin(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -107,7 +108,7 @@ export class AuthController {
   retrievePassword(
     @Body() body: RetrievePasswordModel,
     @Res() res: Response,
-  ): Observable<any> {
+  ): Observable<IFmtResponse<void>> {
     const observable = from(this.authService.retrievePassword(body, res));
     return throwControllerExceptions(observable);
   }
@@ -123,7 +124,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  logout(@Req() req: Request, @Res() res: Response): Observable<any> {
+  logout(@Req() req: Request, @Res() res: Response): Observable<IFmtResponse<void>> {
     const observable = from(this.authService.logout(req, res));
     return throwControllerExceptions(observable);
   }
@@ -139,7 +140,7 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  checkToken(@Req() req: Request, @Res() res: Response): Observable<any> {
+  checkToken(@Req() req: Request, @Res() res: Response): Observable<IFmtResponse<void>> {
     const observable = from(this.jwtAuthService.checkToken(req, res));
     return throwControllerExceptions(observable);
   }
@@ -155,7 +156,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getStats(@Req() request: Request): Observable<any> {
+  getStats(@Req() request: Request): Observable<IFmtResponse<StatsResponseType>> {
     const observable = from(this.statsService.getStats());
     return throwControllerExceptions(observable);
   }
@@ -173,7 +174,7 @@ export class AuthController {
   @CheckPolicies(new ArticlePolicyHandler(Action.ROLE_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  fixRoleConfiguration(@Req() request: Request): Observable<any> {
+  fixRoleConfiguration(@Req() request: Request): Observable<IFmtResponse<{ message: string }>> {
     const observable = from(this.authService.fixRoleConfiguration().then(() => ({ message: '角色配置修复完成' })));
     return throwControllerExceptions(observable);
   }

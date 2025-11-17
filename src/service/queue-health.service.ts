@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConcurrentReviewService } from '@/service/concurrent-review.service';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
-import { QueueHealthCheck, HealthStatus } from '@/domain/queue';
+import { QueueHealthCheck, HealthStatus, QueueStats, PerformanceMetrics } from '@/domain/queue';
 
 /**
  * 队列健康检查服务
@@ -57,7 +57,7 @@ export class QueueHealthService {
   /**
    * 检查队列健康状态
    */
-  private checkQueueHealth(queueStats: any): QueueHealthCheck {
+  private checkQueueHealth(queueStats: QueueStats): QueueHealthCheck {
     const warnings: string[] = [];
     
     // 检查待处理任务是否过多
@@ -84,7 +84,7 @@ export class QueueHealthService {
   /**
    * 检查性能指标
    */
-  private checkPerformance(metrics: any): QueueHealthCheck {
+  private checkPerformance(metrics: PerformanceMetrics): QueueHealthCheck {
     const warnings: string[] = [];
     
     // 检查产品审核平均时间

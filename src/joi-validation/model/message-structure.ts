@@ -61,7 +61,7 @@ export class MessageStructure implements OpenAIChatRequest {
     top_k: Joi.number().integer().min(1).max(100).required(),
   });
 
-  static validate(data: any): OpenAIChatRequest {
+  static validate(data: unknown): OpenAIChatRequest {
     const { error, value } = this.schema.validate(data);
     if (error) {
       throw new Error(`Validation failed: ${error.message}`);

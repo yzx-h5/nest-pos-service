@@ -13,7 +13,7 @@ import {
 export class JoiValidationPipe implements PipeTransform {
   constructor(private readonly schema: ObjectSchema) {}
 
-  transform(value: any, metadata: ArgumentMetadata) {
+  transform(value: unknown, metadata: ArgumentMetadata) {
     // 只验证 body 类型的参数
     if (metadata.type !== 'body') {
       return value;

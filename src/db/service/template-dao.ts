@@ -37,7 +37,7 @@ export class TemplateDAO {
   /**
    * 创建模板
    */
-  async create(params: any): Promise<TemplateModel> {
+  async create(params: Partial<TemplateModel> & { templateData?: string | unknown[] }): Promise<TemplateModel> {
     try {
       if (!params.id) {
         params.id = await this.generateNextId();
@@ -81,7 +81,7 @@ export class TemplateDAO {
   /**
    * 更新模板
    */
-  async update(params: any): Promise<TemplateModel | null> {
+  async update(params: Partial<TemplateModel> & { id: string; templateData?: string | unknown[] }): Promise<TemplateModel | null> {
     try {
       const { id, ...updateData } = params;
 
@@ -150,7 +150,13 @@ export class TemplateDAO {
   /**
    * 查询模板列表(分页)
    */
-  async query(params: any): Promise<{
+  async query(params: {
+    page?: number;
+    pageSize?: number;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+    [key: string]: unknown;
+  }): Promise<{
     total: number;
     page: number;
     pageSize: number;
@@ -164,9 +170,9 @@ export class TemplateDAO {
         sortOrder = 'desc',
         ...filters 
       } = params;
-      const query: any = buildRegexFilters(filters);
+      const query: Record<string, unknown> = buildRegexFilters(filters);
       if (query.uid) {
-        query.uid = new Types.ObjectId(query.uid);
+        query.uid = new Types.ObjectId(query.uid as string);
       }
       const total = await this.templateModel.countDocuments(query).exec();
 
@@ -194,9 +200,9 @@ export class TemplateDAO {
   /**
    * 根据用户ID查询模板
    */
-  async findByUserId(userId: string, filters: any = {}): Promise<TemplateModel[]> {
+  async findByUserId(userId: string, filters: Record<string, unknown> = {}): Promise<TemplateModel[]> {
     try {
-      const query: any = {
+      const query: Record<string, unknown> = {
         uid: new Types.ObjectId(userId),
         ...buildRegexFilters(filters),
       };
@@ -216,7 +222,7 @@ export class TemplateDAO {
   /**
    * 查询所有模板(管理员)
    */
-  async findAll(filters: any = {}): Promise<TemplateModel[]> {
+  async findAll(filters: Record<string, unknown> = {}): Promise<TemplateModel[]> {
     try {
       const query = buildRegexFilters(filters);
 
@@ -296,7 +302,7 @@ export class TemplateDAO {
    */
   async checkNameExists(userId: string, templateName: string, excludeId?: string): Promise<boolean> {
     try {
-      const query: any = {
+      const query: Record<string, unknown> = {
         uid: new Types.ObjectId(userId),
         templateName,
       };

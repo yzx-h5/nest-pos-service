@@ -24,9 +24,11 @@ import {
   MenuItemUpdateModel, 
   GetMenuItemByIdModel, 
   DeleteMenuItemModel, 
-  BatchDeleteMenuItemModel
+  BatchDeleteMenuItemModel,
+  UpdateMenuItemOrderModel,
 } from '@/joi-validation/model/menu-item';
 import { QueryTableModel } from '@/joi-validation/model/query-table';
+import { ExternalMenuData } from '@/domain/menu';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { throwControllerExceptions } from '@/utils/common';
@@ -34,6 +36,18 @@ import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { BaseApiResponse } from '@/domain/swagger/BaseApiResponse';
+import { IFmtResponse } from '@/domain/response/response.types';
+import {
+  CreateMenuItemResponse,
+  GetMenuItemResponse,
+  UpdateMenuItemResponse,
+  DeleteMenuItemResponse,
+  BatchDeleteMenuItemResponse,
+  QueryMenuItemResponse,
+  FindAllMenuItemResponse,
+  GetMenuTreeResponse,
+  GetMenuItemStatsResponse,
+} from '@/domain/menu';
 
 @ApiTags('菜单项管理')
 @ApiHeader({
@@ -57,7 +71,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(MenuItemModel.schema))
-  create(@Body() body: MenuItemModel, @Req() request: Request): Observable<any> {
+  create(@Body() body: MenuItemModel, @Req() request: Request): Observable<IFmtResponse<CreateMenuItemResponse>> {
     const observable = from(this.menuItemService.create(body, request));
     return throwControllerExceptions(observable);
   }
@@ -71,7 +85,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
-  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<any> {
+  query(@Body() body: QueryTableModel, @Req() request: Request): Observable<IFmtResponse<QueryMenuItemResponse>> {
     const observable = from(this.menuItemService.query(body, request));
     return throwControllerExceptions(observable);
   }
@@ -85,7 +99,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(GetMenuItemByIdModel.schema))
-  getById(@Body() body: GetMenuItemByIdModel, @Req() request: Request): Observable<any> {
+  getById(@Body() body: GetMenuItemByIdModel, @Req() request: Request): Observable<IFmtResponse<GetMenuItemResponse>> {
     const observable = from(this.menuItemService.findOne(body, request));
     return throwControllerExceptions(observable);
   }
@@ -99,7 +113,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(MenuItemUpdateModel.schema))
-  update(@Body() body: MenuItemUpdateModel, @Req() request: Request): Observable<any> {
+  update(@Body() body: MenuItemUpdateModel, @Req() request: Request): Observable<IFmtResponse<UpdateMenuItemResponse>> {
     const observable = from(this.menuItemService.update(body, request));
     return throwControllerExceptions(observable);
   }
@@ -113,7 +127,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(DeleteMenuItemModel.schema))
-  delete(@Body() body: DeleteMenuItemModel, @Req() request: Request): Observable<any> {
+  delete(@Body() body: DeleteMenuItemModel, @Req() request: Request): Observable<IFmtResponse<DeleteMenuItemResponse>> {
     const observable = from(this.menuItemService.delete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -127,7 +141,7 @@ export class MenuItemController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(BatchDeleteMenuItemModel.schema))
-  batchDelete(@Body() body: BatchDeleteMenuItemModel, @Req() request: Request): Observable<any> {
+  batchDelete(@Body() body: BatchDeleteMenuItemModel, @Req() request: Request): Observable<IFmtResponse<BatchDeleteMenuItemResponse>> {
     const observable = from(this.menuItemService.batchDelete(body, request));
     return throwControllerExceptions(observable);
   }
@@ -138,7 +152,7 @@ export class MenuItemController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  findAll(@Req() request: Request): Observable<any> {
+  findAll(@Req() request: Request): Observable<IFmtResponse<FindAllMenuItemResponse>> {
     const observable = from(this.menuItemService.findAll(request));
     return throwControllerExceptions(observable);
   }
@@ -149,7 +163,7 @@ export class MenuItemController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getMenuTree(@Req() request: Request): Observable<any> {
+  getMenuTree(@Req() request: Request): Observable<IFmtResponse<GetMenuTreeResponse>> {
     const observable = from(this.menuItemService.getMenuTree(request));
     return throwControllerExceptions(observable);
   }
@@ -162,7 +176,8 @@ export class MenuItemController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MENU_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  updateOrder(@Body() body: { id: string; order: number }, @Req() request: Request): Observable<any> {
+  @UsePipes(new JoiValidationPipe(UpdateMenuItemOrderModel.schema))
+  updateOrder(@Body() body: UpdateMenuItemOrderModel, @Req() request: Request): Observable<IFmtResponse<UpdateMenuItemResponse>> {
     const observable = from(this.menuItemService.updateOrder(body, request));
     return throwControllerExceptions(observable);
   }
@@ -175,7 +190,7 @@ export class MenuItemController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MENU_UPDATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  toggleActive(@Body() body: { id: string }, @Req() request: Request): Observable<any> {
+  toggleActive(@Body() body: { id: string }, @Req() request: Request): Observable<IFmtResponse<UpdateMenuItemResponse>> {
     const observable = from(this.menuItemService.toggleActive(body, request));
     return throwControllerExceptions(observable);
   }
@@ -186,7 +201,7 @@ export class MenuItemController {
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  getStats(@Req() request: Request): Observable<any> {
+  getStats(@Req() request: Request): Observable<IFmtResponse<GetMenuItemStatsResponse>> {
     const observable = from(this.menuItemService.getStats(request));
     return throwControllerExceptions(observable);
   }
@@ -199,7 +214,7 @@ export class MenuItemController {
   @CheckPolicies(new ArticlePolicyHandler(Action.MENU_CREATE))
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
-  seedCustomMenuItems(@Body() body: { menuData: any[] }, @Req() request: Request): Observable<any> {
+  seedCustomMenuItems(@Body() body: { menuData: ExternalMenuData[] }, @Req() request: Request): Observable<IFmtResponse<void>> {
     const { _id: userId } = get(request, 'user');
     const observable = from(this.menuItemSeedService.seedMenuItemsFromData(body.menuData, userId));
     return throwControllerExceptions(observable);

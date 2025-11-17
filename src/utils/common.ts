@@ -10,7 +10,7 @@ import { catchError, map, timeout } from 'rxjs/operators';
 
 import { ApolloConfigService } from '@/service/apollo.service';
 import { RedisService } from '@/service/redis.service';
-import { FmtResponse } from '@/utils/fmt-response';
+import { FmtResponse, IFmtResponse } from '@/utils/fmt-response';
 import {
   ApiTimeoutError,
   CommonError,
@@ -124,11 +124,11 @@ export function handleResponse(param: ResType): void {
  * 处理控制器异常
  * @param {observable} err
  */
-export function throwControllerExceptions(
-  observable: Observable<any>,
+export function throwControllerExceptions<T>(
+  observable: Observable<T>,
   res?: Response,
   type?: string,
-): Observable<any> {
+): Observable<IFmtResponse<T>> {
   const apollo = new ApolloConfigService(new RedisService());
   const config = apollo.getApolloConfig();
   
@@ -259,32 +259,34 @@ export async function processImage(
   }
 }
 
-export const buildRegexFilters = (filters) => {
-  const validFilters = pickBy(filters, (value) =>
+export const buildRegexFilters = (filters: Record<string, unknown> | object): Record<string, unknown> => {
+  // 将 object 转换为 Record<string, unknown>
+  const filtersRecord = filters as Record<string, unknown>;
+  const validFilters = pickBy(filtersRecord, (value) =>
     (isString(value) && value.trim() !== '') || value instanceof Types.ObjectId
-  );
+  ) as Record<string, string | Types.ObjectId>;
 
   if (Object.keys(validFilters).length === 0) {
     return {};
   }
 
-  const query = {};
+  const query: Record<string, unknown> = {};
 
-  if (validFilters._id && Types.ObjectId.isValid(validFilters._id)) {
-    query['_id'] = new Types.ObjectId(validFilters._id);
+  if (validFilters._id && Types.ObjectId.isValid(validFilters._id as string)) {
+    query['_id'] = new Types.ObjectId(validFilters._id as string);
   }
   
-  if (validFilters.uid && Types.ObjectId.isValid(validFilters.uid)) {
-    query['uid'] = new Types.ObjectId(validFilters.uid);
+  if (validFilters.uid && Types.ObjectId.isValid(validFilters.uid as string)) {
+    query['uid'] = new Types.ObjectId(validFilters.uid as string);
   }
 
-  const orFilters = [];
+  const orFilters: Array<Record<string, { $regex: string; $options: string }>> = [];
 
   Object.keys(validFilters).forEach((key) => {
-    if (key !== '_id' && key !== 'uid') {
+    if (key !== '_id' && key !== 'uid' && isString(validFilters[key])) {
       orFilters.push({
         [key]: {
-          $regex: validFilters[key],
+          $regex: validFilters[key] as string,
           $options: 'i',
         },
       });

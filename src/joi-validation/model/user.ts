@@ -63,7 +63,7 @@ export class UserModel {
   static schema = Joi.object({
     _id: Joi.string().custom((value, helpers) => {
       if (value && !ObjectId.isValid(value)) {
-        return helpers.message('Requires ObjectId format' as any);
+        return helpers.message({ custom: 'Requires ObjectId format' });
       }
       return value;
     }).required(),

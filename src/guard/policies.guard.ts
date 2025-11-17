@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
+import { Request } from 'express';
 import { AppAbility } from '@/casl/ability.factory';
 
 import { getJWT } from '@/utils/common';
@@ -39,7 +40,7 @@ export class PoliciesGuard implements CanActivate {
         context.getHandler(),
       ) || [];
 
-    const request = context.switchToHttp().getRequest<any>();
+    const request = context.switchToHttp().getRequest<Request & { requestId?: string }>();
     const token = await getJWT(request);
     const payload = get(this.jwtService.decode(token, { complete: true }), 'payload');
     const ability = this.caslAbilityFactory.createForUser(payload);

@@ -1,7 +1,7 @@
 export interface QueueJob {
   id: string;
   type: string;
-  data: any;
+  data: unknown;
   priority: number;
   attempts: number;
   maxAttempts: number;

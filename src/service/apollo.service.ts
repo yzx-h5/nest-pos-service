@@ -2,12 +2,13 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
 import { configuration } from '@/configuration';
 import { RedisService } from '@/service/redis.service';
+import { IConfiguration } from '@/domain/configuration';
 
 @Injectable()
 export class ApolloConfigService implements OnModuleInit {
   private readonly logger = new Logger(ApolloConfigService.name);
   private readonly http: AxiosInstance;
-  private config: any = configuration; // 默认使用本地配置
+  private config: IConfiguration = configuration; // 默认使用本地配置
   private lastFetchTime: number = 0;
   private isFetching: boolean = false;
   private readonly cacheKey = 'apollo_config';
@@ -200,7 +201,7 @@ export class ApolloConfigService implements OnModuleInit {
     }
   }
 
-  private async loadFromCache(): Promise<any> {
+  private async loadFromCache(): Promise<IConfiguration | null> {
     try {
       const cached = await this.redisService.get(this.cacheKey);
       if (cached) {
@@ -214,7 +215,7 @@ export class ApolloConfigService implements OnModuleInit {
     return null;
   }
 
-  private async saveToCache(config: any) {
+  private async saveToCache(config: IConfiguration) {
     try {
       const cacheData = {
         data: config,

@@ -1,17 +1,75 @@
 import { get } from 'lodash';
-import { Model, Types } from 'mongoose';
+import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
-import { UserModel } from '@/domain/user';
+import { UserModel, CreateUserData } from '@/domain/user';
+import { QueryTableModel } from '@/joi-validation/model';
+// 更新用户参数类型
+interface UpdateUserParams extends Partial<UserModel> {
+  _id: string;
+}
+
+// 根据用户名或邮箱查询参数
+interface GetByAggregateParams {
+  username?: string;
+  email?: string;
+}
+
+// 根据邮箱查询参数
+interface GetByEmailParams {
+  email: string;
+}
+
+// 根据ID查询参数
+interface FindOneByIdParams {
+  id: string;
+}
+
+// 更新密码参数
+interface UpdatePassByEmailParams {
+  email: string;
+  password: string;
+}
+
+// 更新密码返回类型
+interface UpdatePassByEmailResult {
+  matchedCount: number;
+  modifiedCount: number;
+  acknowledged: boolean;
+}
+
+// 删除返回类型
+interface DeleteResult {
+  deletedCount: number;
+  acknowledged: boolean;
+}
+
+// 验证身份参数
+interface VerifyIdentityParams {
+  uid: string;
+  role?: string;
+  id?: string;
+  _id?: string;
+}
+
+// 查询返回类型
+interface QueryResult {
+  total: number;
+  page: number;
+  pageSize: number;
+  records: UserModel[];
+  filters: Record<string, unknown>;
+}
+
 export class UserDAO {
   constructor(
     @InjectModel('User') private readonly userModel: Model<UserModel>,
   ) { }
 
-  async create (body: any): Promise<UserModel> {
+  async create (body: CreateUserData): Promise<UserModel> {
     const { email, username, password } = body;
     const session = await this.userModel.startSession();
     let records;
@@ -30,7 +88,7 @@ export class UserDAO {
     return records.toObject();
   }
 
-  async updateById (body: any): Promise<UserModel> {
+  async updateById (body: UpdateUserParams): Promise<UserModel> {
     const { _id } = body;
     const session = await this.userModel.startSession();
     let records;
@@ -64,7 +122,7 @@ export class UserDAO {
     return records;
   }
 
-  async getByAggregate (body: any): Promise<UserModel> {
+  async getByAggregate (body: GetByAggregateParams): Promise<UserModel> {
     const { username, email } = body;
     const session = await this.userModel.startSession();
     let records;
@@ -100,7 +158,7 @@ export class UserDAO {
     return records;
   }
 
-  async getByEmail (body: any): Promise<UserModel> {
+  async getByEmail (body: GetByEmailParams): Promise<UserModel> {
     const { email } = body;
     const session = await this.userModel.startSession();
 
@@ -118,7 +176,7 @@ export class UserDAO {
     return records;
   }
 
-  async findOneById (body: any): Promise<UserModel> {
+  async findOneById (body: FindOneByIdParams): Promise<UserModel> {
     const { id } = body;
     const session = await this.userModel.startSession();
 
@@ -136,7 +194,7 @@ export class UserDAO {
     return records;
   }
 
-  async upsertByEmail (body: any): Promise<UserModel> {
+  async upsertByEmail (body: CreateUserData): Promise<UserModel> {
     const { username, email, avatar, password, role, realName } = body;
 
     const session = await this.userModel.startSession();
@@ -159,7 +217,7 @@ export class UserDAO {
     return records;
   }
 
-  async updatePassByEmail (body: any): Promise<any> {
+  async updatePassByEmail (body: UpdatePassByEmailParams): Promise<UpdatePassByEmailResult> {
     const { email, password } = body;
     const session = await this.userModel.startSession();
 
@@ -180,22 +238,17 @@ export class UserDAO {
     return records;
   }
 
-  async query (body: any): Promise<{
-    total: number;
-    page: number;
-    pageSize: number;
-    records: UserModel[];
-    filters: object;
-  }> {
+  async query (body: QueryTableModel): Promise<QueryResult> {
     const { page, pageSize, sortBy, sortOrder, filters = {} } = body;
-    if (get(filters, '_id')) {
-      filters['_id'] = new Types.ObjectId(filters['_id']);
+    const processedFilters: Record<string, unknown> = { ...filters } as Record<string, unknown>;
+    if (get(processedFilters, '_id')) {
+      processedFilters['_id'] = new Types.ObjectId(processedFilters['_id'] as string);
     }
     const session = await this.userModel.startSession();
 
     const pipeline = [
       {
-        $match: buildRegexFilters(filters),
+        $match: buildRegexFilters(processedFilters),
       },
       {
         $group: {
@@ -225,7 +278,7 @@ export class UserDAO {
     await execDAOCommand(
       async () => {
         records = await this.userModel
-          .aggregate(pipeline as any)
+          .aggregate(pipeline as PipelineStage[])
           .session(session)
           .exec();
       },
@@ -240,10 +293,10 @@ export class UserDAO {
       '',
       this.userModel,
     );
-    return { total, page, pageSize, records, filters };
+    return { total, page, pageSize, records, filters: processedFilters };
   }
 
-  async deleteById (id: string): Promise<any> {
+  async deleteById (id: string): Promise<DeleteResult> {
     const session = await this.userModel.startSession();
     let records;
     await execDAOCommand(
@@ -259,7 +312,7 @@ export class UserDAO {
     return records;
   }
 
-  async verifyIdentity (body: any) {
+  async verifyIdentity (body: VerifyIdentityParams): Promise<void> {
     const { uid, role } = body;
     if (role === 'admin') return;
 

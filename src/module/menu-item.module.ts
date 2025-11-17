@@ -13,6 +13,7 @@ import { OnModuleInit } from '@nestjs/common/interfaces';
 import { CaslAbilityFactory } from '@/casl/ability.factory';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { MenuItemModel } from '@/domain';
 
 @Module({
   imports: [
@@ -35,7 +36,7 @@ export class MenuItemModule implements OnModuleInit {
   private readonly logger = new Logger(MenuItemModule.name);
 
   constructor(
-    @InjectModel('MenuItem') private readonly menuItemModel: Model<any>,
+    @InjectModel('MenuItem') private readonly menuItemModel: Model<MenuItemModel>,
   ) {}
   
   async onModuleInit() {

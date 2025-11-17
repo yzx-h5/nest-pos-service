@@ -8,6 +8,9 @@ import { ProductService } from '@/service/product.service';
 import { ProductSchema } from '@/db/schema/product.schema';
 import { CollectSchema } from '@/db/schema/collect.schema';
 import { DocumentSchema } from '@/db/schema/file.schema';
+import { ProductModel } from '@/domain/product';
+import { CollectModel } from '@/domain/collect';
+import { DocumentModel } from '@/domain/document';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { RedisService } from '@/service/redis.service';
 import { OnModuleInit } from '@nestjs/common/interfaces';
@@ -44,9 +47,9 @@ export class ProductModule implements OnModuleInit {
   private readonly logger = new Logger(ProductModule.name);
 
   constructor(
-    @InjectModel('Product') private readonly productModel: Model<any>,
-    @InjectModel('Collect') private readonly collectModel: Model<any>,
-    @InjectModel('Document') private readonly documentModel: Model<any>,
+    @InjectModel('Product') private readonly productModel: Model<ProductModel>,
+    @InjectModel('Collect') private readonly collectModel: Model<CollectModel>,
+    @InjectModel('Document') private readonly documentModel: Model<DocumentModel>,
   ) {}
   
   async onModuleInit() {

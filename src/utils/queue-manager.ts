@@ -11,10 +11,10 @@ export class QueueManager {
   /**
    * 添加任务到队列
    */
-  async addJob(
+  async addJob<T = unknown>(
     queueName: string,
     jobType: string,
-    data: any,
+    data: T,
     options: {
       priority?: number;
       delay?: number;

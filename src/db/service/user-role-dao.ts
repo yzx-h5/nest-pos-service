@@ -3,7 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
-import { UserRoleModel } from '@/domain/user-role';
+import { UserRoleModel, UserRoleWithDetails } from '@/domain/user-role';
 import { RoleModel } from '@/domain/role';
 
 @Injectable()
@@ -131,7 +131,7 @@ export class UserRoleDAO {
     }
   }
 
-  async getUserRoles(userId: string): Promise<any[]> {
+  async getUserRoles(userId: string): Promise<UserRoleWithDetails[]> {
     try {
       const baseQuery = {
         status: 'active',
@@ -197,7 +197,7 @@ export class UserRoleDAO {
     }
   }
 
-  async getRoleUsers(roleId: string): Promise<any[]> {
+  async getRoleUsers(roleId: string): Promise<UserRoleWithDetails[]> {
     try {
       const roleUsers = await this.userRoleModel
         .find({ 
@@ -219,7 +219,7 @@ export class UserRoleDAO {
     }
   }
 
-  async getAllUserRoles(userId: string, includeExpired: boolean = true): Promise<any[]> {
+  async getAllUserRoles(userId: string, includeExpired: boolean = true): Promise<UserRoleWithDetails[]> {
     try {
       let userIdCondition;
       if (Types.ObjectId.isValid(userId)) {
@@ -228,7 +228,7 @@ export class UserRoleDAO {
         userIdCondition = userId;
       }
 
-      const baseQuery: any = {
+      const baseQuery: Record<string, unknown> = {
         userId: userIdCondition,
         status: 'active'
       };

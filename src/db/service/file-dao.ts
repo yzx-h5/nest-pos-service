@@ -9,13 +9,14 @@ import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { generatePhotoFileName, processImage, buildRegexFilters } from '@/utils/common';
 import { QueryTableModel } from '@/joi-validation/model';
+import { FileInfo } from '@/domain/file/file-response.types';
 
 export class FileDAO {
   constructor(
     @InjectModel('Document') private readonly fileModel: Model<DocumentModel>,
   ) { }
 
-  async create (body: any): Promise<DocumentModel> {
+  async create (body: { originalname: string; mimetype: string; buffer: Buffer; size: number; uid: string | Types.ObjectId }): Promise<DocumentModel> {
     const { originalname, mimetype, buffer, size, uid } = body;
     const session = await this.fileModel.startSession();
     const docId = uuidv4();
@@ -23,7 +24,7 @@ export class FileDAO {
     let records;
     await execDAOCommand(
       async () => {
-        records = await (this.fileModel as any)
+        records = await this.fileModel
           .findOneAndUpdate(
             { docId },
             {
@@ -94,7 +95,7 @@ export class FileDAO {
     return null;
   }
 
-  async deleteByDocId (docId: string): Promise<any> {
+  async deleteByDocId (docId: string): Promise<DocumentModel | null> {
     let records;
     const session = await this.fileModel.startSession();
 
@@ -118,7 +119,7 @@ export class FileDAO {
     return records;
   }
 
-  async verifyIdentity (body: any) {
+  async verifyIdentity (body: { docId: string; uid: string; role?: string }): Promise<void> {
     const { docId, uid, role } = body;
     if (role === 'admin') return;
 
@@ -149,25 +150,25 @@ export class FileDAO {
     total: number;
     page: number;
     pageSize: number;
-    records: any[];
-    filters: object;
+    records: FileInfo[];
+    filters: Record<string, unknown>;
   }> {
     const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
     
     // 创建过滤条件副本进行处理
-    const processedFilters: any = { ...filters };
+    const processedFilters: Record<string, string | Types.ObjectId> = { ...filters as Record<string, string> };
     if (get(processedFilters, '_id')) {
-      processedFilters['_id'] = new Types.ObjectId(processedFilters['_id']);
+      processedFilters['_id'] = new Types.ObjectId(processedFilters['_id'] as string);
     }
     if (get(processedFilters, 'uid')) {
-      processedFilters['uid'] = new Types.ObjectId(processedFilters['uid']);
+      processedFilters['uid'] = new Types.ObjectId(processedFilters['uid'] as string);
     }
     
     const validPage = Math.max(1, Math.floor(page));
     const validPageSize = Math.max(1, Math.floor(pageSize));
     const skip = (validPage - 1) * validPageSize;
     
-    const filterConditions: any = buildRegexFilters(processedFilters);
+    const filterConditions: Record<string, unknown> = buildRegexFilters(processedFilters);
     
     if (uid) {
       filterConditions.uid = uid;
@@ -195,11 +196,11 @@ export class FileDAO {
       this.fileModel,
     );
 
-    return { total, page: validPage, pageSize: validPageSize, records: records as any, filters };
+    return { total, page: validPage, pageSize: validPageSize, records: records as FileInfo[], filters };
   }
 
   // 批量删除文件
-  async batchDeleteByDocIds(docIds: string[]): Promise<any> {
+  async batchDeleteByDocIds(docIds: string[]): Promise<{ deletedCount: number }> {
     if (!docIds || docIds.length === 0) {
       throw new RegistrationError('No docIds provided for deletion');
     }
@@ -268,7 +269,7 @@ export class FileDAO {
     let records;
     await execDAOCommand(
       async () => {
-        const updateData: any = { 
+        const updateData: { state: DocumentState; updateTime: Date; reviewNote?: string } = { 
           state,
           updateTime: new Date()
         };

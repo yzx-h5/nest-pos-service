@@ -81,7 +81,7 @@ function convertMongoError(ex, model) {
   return new UnknownError(ex.message);
 }
 
-export async function execDAOCommand(fn, message: string, model): Promise<any> {
+export async function execDAOCommand<T>(fn: () => Promise<T>, message: string, model: unknown): Promise<T> {
   try {
     const result = await fn();
     return result;

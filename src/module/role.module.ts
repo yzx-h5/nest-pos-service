@@ -17,6 +17,7 @@ import { RoleDAO } from '@/db/service/role-dao';
 import { MenuItemDAO } from '@/db/service/menu-item-dao';
 import { ApiDAO } from '@/db/service/api-dao';
 import { CacheInterceptor } from '@/interceptors/cache.interceptor';
+import { RoleModel } from '@/domain/role';
 
 @Module({
   imports: [
@@ -44,7 +45,7 @@ export class RoleModule implements OnModuleInit {
   private readonly logger = new Logger(RoleModule.name);
 
   constructor(
-    @InjectModel('Role') private readonly roleModel: Model<any>,
+    @InjectModel('Role') private readonly roleModel: Model<RoleModel>,
     private readonly roleSeedService: RoleSeedService,
   ) {}
   

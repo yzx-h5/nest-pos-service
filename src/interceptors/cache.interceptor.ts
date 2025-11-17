@@ -13,7 +13,7 @@ export class CacheInterceptor implements NestInterceptor {
 
   constructor(private readonly redisService: RedisService) {}
 
-  async intercept(context: ExecutionContext, next: CallHandler): Promise<any> {
+  async intercept<T = unknown>(context: ExecutionContext, next: CallHandler): Promise<Observable<T>> {
     const request = context.switchToHttp().getRequest<Request>();
     const { method, url, query, body } = request;
     if (method !== 'GET') {
@@ -52,7 +52,7 @@ export class CacheInterceptor implements NestInterceptor {
   /**
    * 生成缓存键
    */
-  private generateCacheKey(url: string, query: any): string {
+  private generateCacheKey(url: string, query: Record<string, unknown>): string {
     const queryString = Object.keys(query)
       .sort()
       .map(key => `${key}=${query[key]}`)
