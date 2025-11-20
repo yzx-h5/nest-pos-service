@@ -141,8 +141,6 @@ export class UserRoleDAO {
           { expiryTime: { $gt: new Date() } }
         ]
       };
-
-      // 构建查询条件，支持多种userId格式，但使用$or来避免重复
       const userIdConditions = [];
       
       if (Types.ObjectId.isValid(userId)) {

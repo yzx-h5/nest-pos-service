@@ -7,28 +7,11 @@ import { RegistrationError } from '@/error/common.error';
 import { ApiModel } from '@/domain/api';
 import { QueryTableModel } from '@/joi-validation/model';
 import { buildRegexFilters } from '@/utils/common';
-
-// 创建 API 的参数类型
-type CreateApiParams = Partial<Omit<ApiModel, '_id' | 'createdTime' | 'updateTime'>> & {
-  id?: string;
-  key: string;
-  value: string;
-  method: string;
-  status?: string;
-  uid?: Types.ObjectId | string;
-};
-
-// 更新 API 的参数类型
-type UpdateApiParams = Partial<Omit<ApiModel, '_id' | 'id' | 'createdTime'>>;
-
-// 查询结果类型
-interface QueryResult {
-  total: number;
-  page: number;
-  pageSize: number;
-  records: ApiModel[];
-  filters: Record<string, unknown>;
-}
+import {
+  CreateApiParams,
+  UpdateApiParams,
+  QueryResult,
+} from './api-dao.types';
 
 @Injectable()
 export class ApiDAO {

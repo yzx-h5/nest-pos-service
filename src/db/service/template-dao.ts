@@ -42,8 +42,6 @@ export class TemplateDAO {
       if (!params.id) {
         params.id = await this.generateNextId();
       }
-
-      // 如果 templateData 是对象数组,转换为 JSON 字符串
       if (typeof params.templateData !== 'string') {
         params.templateData = JSON.stringify(params.templateData);
       }

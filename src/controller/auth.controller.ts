@@ -30,6 +30,7 @@ import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { Action } from '@/domain/action';
+import { AuthSuccessResponse, MessageResponse } from '@/domain/auth/auth-response.types';
 
 @ApiTags('注册登录')
 @Controller('auth')
@@ -64,7 +65,10 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(RegisterModel.schema))
-  register(@Body() body: RegisterModel, @Res() res: Response): Observable<IFmtResponse<void>> {
+  register(
+    @Body() body: RegisterModel,
+    @Res({ passthrough: true }) res: Response
+  ): Observable<IFmtResponse<AuthSuccessResponse>> {
     const observable = from(this.authService.register(body, res));
     return throwControllerExceptions(observable);
   }
@@ -78,8 +82,8 @@ export class AuthController {
   login(
     @Body() body: LoginModel,
     @Req() req: Request,
-    @Res() res: Response,
-  ): Observable<IFmtResponse<void>> {
+    @Res({ passthrough: true }) res: Response,
+  ): Observable<IFmtResponse<AuthSuccessResponse>> {
     const observable = from(this.authService.login(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -93,8 +97,8 @@ export class AuthController {
   emailLogin(
     @Body() body: EmailLoginModel, 
     @Req() req: Request,
-    @Res() res: Response
-  ): Observable<IFmtResponse<void>> {
+    @Res({ passthrough: true }) res: Response
+  ): Observable<IFmtResponse<AuthSuccessResponse>> {
     const observable = from(this.authService.emailLogin(body, req, res));
     return throwControllerExceptions(observable);
   }
@@ -107,9 +111,8 @@ export class AuthController {
   @UsePipes(new JoiValidationPipe(RetrievePasswordModel.schema))
   retrievePassword(
     @Body() body: RetrievePasswordModel,
-    @Res() res: Response,
-  ): Observable<IFmtResponse<void>> {
-    const observable = from(this.authService.retrievePassword(body, res));
+  ): Observable<IFmtResponse<MessageResponse>> {
+    const observable = from(this.authService.retrievePassword(body));
     return throwControllerExceptions(observable);
   }
 
@@ -124,8 +127,8 @@ export class AuthController {
   @UseInterceptors(LoggingInterceptor)
   @HttpCode(200)
   @UsePipes(new JoiValidationPipe(LoginModel.schema))
-  logout(@Req() req: Request, @Res() res: Response): Observable<IFmtResponse<void>> {
-    const observable = from(this.authService.logout(req, res));
+  logout(@Req() req: Request): Observable<IFmtResponse<void>> {
+    const observable = from(this.authService.logout(req));
     return throwControllerExceptions(observable);
   }
 

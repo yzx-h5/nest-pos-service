@@ -30,8 +30,6 @@ export class ProductDAO {
 
   async upsertByPid (body: UpsertProductRequest): Promise<ProductModel> {
     const { dbData } = body;
-    
-    // 如果产品是公开的，自动设置状态为UNDER_REVIEW
     if (dbData.isPublic === true) {
       dbData.status = ProductStatus.UNDER_REVIEW;
       dbData.reviewNote = '';
@@ -59,11 +57,10 @@ export class ProductDAO {
           uid: records.uid?.toString() || '',
         };
         
-        await this.autoReviewProcessor.addProductReviewJob(reviewData, 1); // 新产品给予较高优先级
+        await this.autoReviewProcessor.addProductReviewJob(reviewData, 1);
         this.logger.log(`产品 ${records.pid} 已添加到自动审核队列`);
       } catch (error) {
         this.logger.error(`添加产品 ${records.pid} 到审核队列失败:`, error);
-        // 不抛出错误，避免影响产品创建流程
       }
     }
 
@@ -262,7 +259,6 @@ export class ProductDAO {
       {
         $match: {
           ...buildRegexFilters(filters),
-          // 管理员可以查看所有产品，不限制 isPublic 和 status
         },
       },
       {
@@ -341,7 +337,6 @@ export class ProductDAO {
       async () => {
         total = await this.productModel.countDocuments({
           ...buildRegexFilters(filters),
-          // 管理员查询全部产品，不限制条件
         }).session(session);
       },
       '',

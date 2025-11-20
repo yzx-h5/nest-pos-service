@@ -5,17 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { MenuItemModel, MenuTreeItem, QueryMenuItemResponse } from '@/domain/menu';
 import { buildRegexFilters } from '@/utils/common';
 import { QueryTableModel } from '@/joi-validation/model/query-table';
-
-// 扩展 MenuTreeItem 以包含 _id 字段
-interface MenuTreeItemWithId extends MenuTreeItem {
-  _id?: Types.ObjectId;
-  createdTime?: Date;
-  updateTime?: Date;
-  subItems?: MenuTreeItemWithId[];
-}
-
-// 用于从 Mongoose Document 中获取 _id 的类型
-type MenuItemWithId = MenuItemModel & { _id: Types.ObjectId };
+import { MenuTreeItemWithId, MenuItemWithId } from './menu-item-dao.types';
 
 @Injectable()
 export class MenuItemDAO {

@@ -16,7 +16,6 @@ import {
   getJwtUserInfo,
   getJWT,
   hashPassword,
-  handleResponse,
 } from '@/utils/common';
 import { UserDAO } from '@/db/service/user-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
@@ -33,6 +32,7 @@ import { MessageService } from '@/service/message.service';
 import { UserModel as DomainUserModel } from '@/domain/user';
 import { MenuItemModel } from '@/domain/menu';
 import { RouteTreeNode } from '@/domain/role/role-response.types';
+import { AuthSuccessResponse, MessageResponse } from '@/domain/auth/auth-response.types';
 
 @Injectable()
 export class AuthService extends EmailManager {
@@ -56,36 +56,26 @@ export class AuthService extends EmailManager {
     });
   }
 
-  // 修复角色配置的方法
   async fixRoleConfiguration(): Promise<void> {
     try {
-      this.logger.log('开始修复角色配置...');
-      
       for (const defaultRole of DEFAULT_ROLES) {
         const existingRole = await this.roleDAO.findByRoleCode(defaultRole.roleCode);
         
         if (existingRole) {
-          // 更新现有角色的权限配置
           await this.roleDAO.updateById(existingRole.id, {
             apiPermissions: defaultRole.apiPermissions,
             routePermissions: defaultRole.routePermissions,
             updateTime: new Date()
           });
-          
-          this.logger.log(`已更新角色 ${defaultRole.roleName} 的权限配置`);
         } else {
-          // 创建新角色
           await this.roleDAO.create({
             ...defaultRole,
             createdTime: new Date(),
             updateTime: new Date()
           });
-          
-          this.logger.log(`已创建新角色 ${defaultRole.roleName}`);
         }
       }
-      
-      this.logger.log('角色配置修复完成');
+
     } catch (error) {
       this.logger.error('修复角色配置失败:', error.message);
       throw error;
@@ -97,7 +87,6 @@ export class AuthService extends EmailManager {
       const { email } = body;
       const key = uuid.v4();
       const code = Math.floor(100000 + Math.random() * 900000).toString();
-      this.logger.debug(`发送验证码: ${code} 到 ${email}`);
       await this.sendEmailHttp('/sendEmail', { title: 'Verification Code', message: `Your verification code is: ${code}`, email });
       const config = await this.configService.getApolloConfig();
       await this.redisService.setKeyWithExpiration(email + key, code, Number(config.codeTimeout));
@@ -124,201 +113,164 @@ export class AuthService extends EmailManager {
       });
       
       if (result && result._id) {
-        await this.assignDefaultRole(result._id.toString());
+        await this.assignDefaultRole(String(result._id));
       }
       
       return result;
   }
 
-  async register (body: RegisterModel, res: Response): Promise<void> {
+  async register(body: RegisterModel, res: Response): Promise<AuthSuccessResponse> {
     try {
       const { email } = body;
-      const userData = await this.createUser(body);
-      
-      if (!userData._id) {
+      const dbData = await this.createUser(body);
+
+      if (!dbData._id) {
         throw new RegistrationError('User creation failed: missing user ID');
       }
-      
-      const userId = typeof userData._id === 'string' ? userData._id : String(userData._id);
+
+      const userId = String(dbData._id);
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
-        this.getUserRouteTree(userId)
+        this.getUserRouteTree(userId),
       ]);
 
-      const data = {
-        ...userData,
+      const userInfo = {
+        ...dbData,
         email,
         permissions: userPermissions,
-        routes: routeTree
+        routes: routeTree,
       } as unknown as UserModel;
 
-      const token = await this.generateToken(data);
+      const token = await this.generateToken(userInfo);
       res.header('Authorization', `Bearer ${token}`);
-      res.status(200).json({
-        statusCode: 200,
-        message: 'Registration Success',
+
+      return {
         token,
-        data,
-      });
-      return;
+        userInfo,
+      };
     } catch (error) {
-      handleResponse({
-        res,
-        statusCode: 500,
-        message: error instanceof Error ? error.message : 'Registration failed',
-      });
+      this.logger.error(`注册失败: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw this.normalizeAuthError(error, 'Registration failed');
     }
   }
 
-  async emailLogin (body: EmailLoginModel, req: Request, res: Response): Promise<void> {
+  async emailLogin(body: EmailLoginModel, req: Request, res: Response): Promise<AuthSuccessResponse> {
     try {
       const { email, code, sessionID } = body;
       const redisCode = await this.redisService.get(email + sessionID);
       await checkCaptcha(redisCode, code);
       const dbUser = await this.userDAO.getByEmail(body);
       if (!dbUser) {
-        handleResponse({
-          res,
-          statusCode: 401,
-          message: 'Email is not registered, please register.',
-        });
-        return;
+        throw new RegistrationError('Email is not registered, please register.');
       }
       if (get(dbUser, 'status') === 'inactive') {
-        handleResponse({
-          res,
-          statusCode: 401,
-          message: 'Account is inactive, please contact administrator.',
-        });
-        return;
+        throw new RegistrationError('Account is inactive, please contact administrator.');
       }
-      const baseData = pick(dbUser, [
+
+      const dbData = pick(dbUser, [
         '_id',
         'email',
         'role',
         'username',
         'realName',
         'avatar',
-        'status'
+        'status',
       ]);
 
-      if (!baseData._id) {
-        handleResponse({
-          res,
-          statusCode: 401,
-          message: 'User data is invalid.',
-        });
-        return;
+      if (!dbData._id) {
+        throw new RegistrationError('User data is invalid.');
       }
 
-      const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
+      const userId = String(dbData._id);
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
-        this.getUserRouteTree(userId)
+        this.getUserRouteTree(userId),
       ]);
 
-      const data = {
-        ...baseData,
+      const userInfo = {
+        ...dbData,
         permissions: userPermissions,
-        routes: routeTree
+        routes: routeTree,
       } as unknown as UserModel;
 
-      const token = await this.generateToken(data);
+      const token = await this.generateToken(userInfo);
       res.header('Authorization', `Bearer ${token}`);
-      set(req, 'session.user', data);
-      res.status(200).json({
-        statusCode: 200,
-        message: 'Login Success',
+      set(req, 'session.user', userInfo);
+
+      return {
         token,
-        data
-      });
+        userInfo,
+      };
     } catch (error) {
-      handleResponse({
-        res,
-        statusCode: 500,
-        message: error instanceof Error ? error.message : 'Login failed',
-      });
+      this.logger.error(`邮箱验证码登录失败: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw this.normalizeAuthError(error, 'Login failed');
     }
   }
 
-  async retrievePassword (body: RetrievePasswordModel, res: Response): Promise<void> {
+  async retrievePassword(body: RetrievePasswordModel): Promise<MessageResponse> {
     try {
       const { email, code, sessionID, password: bodyPassword } = body;
       const redisCode = await this.redisService.get(email + sessionID);
       await checkCaptcha(redisCode, code);
       const password = await decryptPassword(bodyPassword);
       const dbUser = await this.userDAO.getByEmail(body);
+
       if (!dbUser) {
-        handleResponse({
-          res,
-          statusCode: 401,
-          message: 'Email is not registered, please register.',
-        });
-        return;
+        throw new RegistrationError('Email is not registered, please register.');
       }
       if (get(dbUser, 'status') === 'inactive') {
-        handleResponse({
-          res,
-          statusCode: 401,
-          message: 'Account is inactive, please contact administrator.',
-        });
-        return;
+        throw new RegistrationError('Account is inactive, please contact administrator.');
       }
+
       const result = await this.userDAO.updatePassByEmail({
         email,
         password: await hashPassword(password),
       });
-      if (result.matchedCount) {
-        handleResponse({
-          res,
-          statusCode: 200,
-          message: 'Password changed successfully',
-        });
-        await this.sendEmailHttp('/sendEmail', { title: 'nest', message: 'Your password has been changed, please note that it was done in person.', email });
-        
-        // 发送密码修改消息通知
-        try {
-          if (dbUser._id) {
-            await this.messageService.sendPasswordChangedMessage(dbUser._id.toString());
-            this.logger.log(`密码修改消息已发送给用户: ${dbUser._id}`);
-          }
-        } catch (msgError) {
-          // 消息发送失败不应该影响密码修改流程
-          this.logger.error('发送密码修改消息失败', msgError);
-        }
+
+      if (!result.matchedCount) {
+        throw new RegistrationError('Password change failed');
       }
-    } catch (error) {
-      handleResponse({
-        res,
-        statusCode: 500,
-        message: error instanceof Error ? error.message : 'Password retrieval failed',
+
+      await this.sendEmailHttp('/sendEmail', {
+        title: 'nest',
+        message: 'Your password has been changed, please note that it was done in person.',
+        email,
       });
+
+      try {
+        if (dbUser._id) {
+          await this.messageService.sendPasswordChangedMessage(String(dbUser._id));
+        }
+      } catch (msgError) {
+        this.logger.error('发送密码修改消息失败', msgError instanceof Error ? msgError.stack : msgError);
+      }
+
+      return { message: 'Password has been reset successfully.' };
+    } catch (error) {
+      this.logger.error(`找回密码失败: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw this.normalizeAuthError(error, 'Password retrieval failed');
     }
   }
 
-  async login (body: LoginModel, req: Request, res: Response): Promise<void> {
+  async login(body: LoginModel, req: Request, res: Response): Promise<AuthSuccessResponse> {
     try {
       const { username, email, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
       let dbUser;
+
       if (username) {
         dbUser = await this.checkExistingUser('username', username);
-        if (!dbUser) return;
       }
 
-      if (email) {
+      if (!dbUser && email) {
         dbUser = await this.checkExistingUser('email', email);
-        if (!dbUser) return;
       }
 
       if (!dbUser) {
         throw new RegistrationError('User not found');
       }
 
-      const isPassword = await comparePasswords(
-        password,
-        get(dbUser, 'password'),
-      );
+      const isPassword = await comparePasswords(password, get(dbUser, 'password'));
 
       if (!isPassword) {
         throw new RegistrationError('Incorrect password');
@@ -331,56 +283,47 @@ export class AuthService extends EmailManager {
         'username',
         'realName',
         'avatar',
-        'status'
+        'status',
       ]);
 
       if (!baseData._id) {
         throw new RegistrationError('User data is invalid');
       }
 
-      const userId = typeof baseData._id === 'string' ? baseData._id : baseData._id.toString();
+      const userId = String(baseData._id);
       const [userPermissions, routeTree] = await Promise.all([
         this.getUserPermissions(userId),
-        this.getUserRouteTree(userId)
+        this.getUserRouteTree(userId),
       ]);
 
-      const data = {
+      const userInfo = {
         ...baseData,
         permissions: userPermissions,
-        routes: routeTree
+        routes: routeTree,
       } as unknown as UserModel;
 
-      const token = await this.generateToken(data);
+      const token = await this.generateToken(userInfo);
       res.header('Authorization', `Bearer ${token}`);
-      set(req, 'session.user', data);
-      res.status(200).json({
-        statusCode: 200,
-        message: 'Login Success',
+      set(req, 'session.user', userInfo);
+
+      return {
         token,
-        data,
-      });
+        userInfo,
+      };
     } catch (error) {
-      handleResponse({
-        res,
-        statusCode: 500,
-        message: error instanceof Error ? error.message : 'Login failed',
-      });
+      this.logger.error(`账号/邮箱登录失败: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw this.normalizeAuthError(error, 'Login failed');
     }
   }
 
-  async logout (req: Request, res: Response): Promise<void> {
+  async logout(req: Request): Promise<void> {
     try {
       const token = await getJWT(req);
       await this.jwtAuthService.invalidateToken(token);
       set(req, 'session.user', null);
-      handleResponse({ res, statusCode: 200, message: 'Logout success' });
-      return;
     } catch (error) {
-      handleResponse({
-        res,
-        statusCode: 500,
-        message: error instanceof Error ? error.message : 'Logout failed',
-      });
+      this.logger.error(`退出登录失败: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw this.normalizeAuthError(error, 'Logout failed');
     }
   }
 
@@ -409,6 +352,16 @@ export class AuthService extends EmailManager {
     return token;
   }
 
+  private normalizeAuthError(error: unknown, fallbackMessage: string): RegistrationError {
+    if (error instanceof RegistrationError) {
+      return error;
+    }
+    if (error instanceof Error) {
+      return new RegistrationError(error.message || fallbackMessage);
+    }
+    return new RegistrationError(fallbackMessage);
+  }
+
   private async assignDefaultRole(userId: string): Promise<void> {
     try {
       const defaultRoleId = 'role_003';
@@ -418,7 +371,6 @@ export class AuthService extends EmailManager {
         undefined,
         undefined
       );
-      this.logger.log(`成功为用户 ${userId} 分配默认角色: ${defaultRoleId}`);
     } catch (error) {
       this.logger.error(`为用户 ${userId} 分配默认角色失败:`, error.message);
     }
@@ -437,35 +389,25 @@ export class AuthService extends EmailManager {
 
   private async getUserRouteTree(userId: string): Promise<RouteTreeNode[]> {
     try {
-      // 1. 获取用户所拥有的所有角色
       const userRoles = await this.userRoleDAO.getUserRoles(userId);
-      
       if (userRoles.length === 0) {
         this.logger.warn(`用户 ${userId} 没有任何角色，返回空路由树`);
         return [];
       }
-      
-      // 2. 检查是否为管理员角色
       const isAdmin = userRoles.some(userRole => 
         userRole.roleId && typeof userRole.roleId !== 'string' && (
           userRole.roleId.roleCode === 'SUPER_ADMIN' || 
           userRole.roleId.roleCode === 'ADMIN'
         )
       );
-      
-      // 3. 获取系统所有激活的菜单
       const allMenus = await this.menuItemDAO.findAll();
       const activeMenus = allMenus.filter(menu => menu.isActive);
-      // 4. 管理员直接返回全部菜单树
       if (isAdmin) {
         const routeTree = this.buildRouteTree(activeMenus);
         return routeTree;
       }
-      
-      // 5. 普通用户：收集角色的路由权限
       const allRoutePermissions = new Set<string>();
       const roleNames: string[] = [];
-      
       userRoles.forEach(userRole => {
         if (userRole.roleId && typeof userRole.roleId !== 'string' && userRole.roleId.routePermissions) {
           roleNames.push(userRole.roleId.roleName);
@@ -480,11 +422,8 @@ export class AuthService extends EmailManager {
         this.logger.warn(`用户 ${userId} 的角色没有任何路由权限，返回空路由树`);
         return [];
       }
-      // 6. 根据路由权限筛选菜单
       const allowedMenus = this.filterMenusByPermissions(activeMenus, routePermissions, userId);
-      // 7. 构建路由树
       const routeTree = this.buildRouteTree(allowedMenus);
-      this.logger.debug(`用户 ${userId} 路由树构建完成，根节点数量: ${routeTree.length}`);
       return routeTree;
     } catch (error) {
       this.logger.error(`获取用户 ${userId} 路由树失败:`, error.message, error.stack);
@@ -492,25 +431,13 @@ export class AuthService extends EmailManager {
     }
   }
 
-  /**
-   * 根据路由权限筛选菜单，并自动包含必要的父菜单
-   * @param menus 所有菜单列表
-   * @param routePermissions 路由权限列表
-   * @param userId 用户ID（用于日志）
-   * @returns 筛选后的菜单列表
-   */
   private filterMenusByPermissions(menus: MenuItemModel[], routePermissions: string[], userId: string): MenuItemModel[] {
-    // 1. 精确匹配有权限的菜单
     const directlyAllowedMenus = menus.filter(menu => {
       const exactMatch = routePermissions.includes(menu.path);
       return exactMatch;
     });
-    
-    this.logger.debug(`用户 ${userId} 基于角色权限精确匹配的菜单数量: ${directlyAllowedMenus.length}`);
     const allowedMenuIds = new Set(directlyAllowedMenus.map(menu => menu.id));
     const menuMap = new Map(menus.map(menu => [menu.id, menu]));
-    
-    // 遍历所有有权限的菜单，确保其父级菜单路径也被包含
     directlyAllowedMenus.forEach(menu => {
       let currentParentId = menu.parentId;
       while (currentParentId) {
@@ -518,15 +445,12 @@ export class AuthService extends EmailManager {
           const parentMenu = menuMap.get(currentParentId);
           if (parentMenu) {
             allowedMenuIds.add(currentParentId);
-            this.logger.debug(`自动包含父菜单: ${parentMenu.title} (${parentMenu.path}) - 因为子菜单 ${menu.title} 有权限`);
           }
         }
         const parentMenu = menuMap.get(currentParentId);
         currentParentId = parentMenu?.parentId;
       }
     });
-    
-    // 3. 构建最终的菜单列表
     const finalAllowedMenus = Array.from(allowedMenuIds)
       .map(id => menuMap.get(id))
       .filter(Boolean);
@@ -541,7 +465,6 @@ export class AuthService extends EmailManager {
       const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
       return hasValidLevel && hasValidOrder;
     });
-    // 第一步：创建菜单映射
     filteredMenuItems.forEach(item => {
       menuMap.set(item.id, {
         id: item.id,
@@ -555,7 +478,6 @@ export class AuthService extends EmailManager {
         children: [],
       });
     });
-    // 第二步：构建父子关系
     filteredMenuItems.forEach(item => {
       const menuItem = menuMap.get(item.id);
       if (!item.parentId) {
@@ -569,7 +491,6 @@ export class AuthService extends EmailManager {
         }
       }
     });
-    // 第三步：排序
     const sortMenus = (menus: RouteTreeNode[]) => {
       menus.sort((a, b) => (a.order || 0) - (b.order || 0));
       menus.forEach(menu => {

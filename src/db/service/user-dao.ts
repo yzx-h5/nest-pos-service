@@ -7,62 +7,17 @@ import { execDAOCommand } from '@/utils/mongo-utils';
 import { RegistrationError } from '@/error/common.error';
 import { UserModel, CreateUserData } from '@/domain/user';
 import { QueryTableModel } from '@/joi-validation/model';
-// 更新用户参数类型
-interface UpdateUserParams extends Partial<UserModel> {
-  _id: string;
-}
-
-// 根据用户名或邮箱查询参数
-interface GetByAggregateParams {
-  username?: string;
-  email?: string;
-}
-
-// 根据邮箱查询参数
-interface GetByEmailParams {
-  email: string;
-}
-
-// 根据ID查询参数
-interface FindOneByIdParams {
-  id: string;
-}
-
-// 更新密码参数
-interface UpdatePassByEmailParams {
-  email: string;
-  password: string;
-}
-
-// 更新密码返回类型
-interface UpdatePassByEmailResult {
-  matchedCount: number;
-  modifiedCount: number;
-  acknowledged: boolean;
-}
-
-// 删除返回类型
-interface DeleteResult {
-  deletedCount: number;
-  acknowledged: boolean;
-}
-
-// 验证身份参数
-interface VerifyIdentityParams {
-  uid: string;
-  role?: string;
-  id?: string;
-  _id?: string;
-}
-
-// 查询返回类型
-interface QueryResult {
-  total: number;
-  page: number;
-  pageSize: number;
-  records: UserModel[];
-  filters: Record<string, unknown>;
-}
+import {
+  UpdateUserParams,
+  GetByAggregateParams,
+  GetByEmailParams,
+  FindOneByIdParams,
+  UpdatePassByEmailParams,
+  UpdatePassByEmailResult,
+  DeleteResult,
+  VerifyIdentityParams,
+  QueryResult,
+} from './user-dao.types';
 
 export class UserDAO {
   constructor(
@@ -163,17 +118,35 @@ export class UserDAO {
     const session = await this.userModel.startSession();
 
     let records;
+    const pipeline = [
+      {
+        $project: {
+          _id: '$_id',
+          email: '$email',
+          role: '$role',
+          username: '$username',
+          password: '$password',
+          realName: '$realName',
+          avatar: '$avatar',
+          mobile: '$mobile',
+          shippingAddress: '$shippingAddress',
+          status: '$status',
+          createdTime: '$createdTime',
+          updateTime: '$updateTime',
+        },
+      },
+    ];
     await execDAOCommand(
       async () => {
         records = await this.userModel
-          .findOne({ email })
+          .aggregate([{ $match: { email } }, ...pipeline])
           .session(session)
           .exec();
       },
       '',
       this.userModel,
     );
-    return records;
+    return get(records, '0');
   }
 
   async findOneById (body: FindOneByIdParams): Promise<UserModel> {

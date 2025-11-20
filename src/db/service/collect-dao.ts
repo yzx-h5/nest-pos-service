@@ -1,38 +1,14 @@
-import { ClientSession, Model } from 'mongoose';
+import { Model } from 'mongoose';
 
 import { CollectModel } from '@/domain/collect';
 import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo-utils';
-
-/**
- * 创建收藏请求接口
- */
-export interface CreateCollectRequest {
-  pid: string;
-}
-
-/**
- * 添加用户ID到收藏请求接口
- */
-export interface AddUidToCollectRequest {
-  uid: string;
-  pid: string;
-}
-
-/**
- * 更新收藏请求接口
- */
-export interface UpdateCollectRequest {
-  pid: string;
-  uid: string;
-}
-
-/**
- * 根据PID查询收藏请求接口
- */
-export interface FindCollectByPidRequest {
-  pid: string;
-}
+import {
+  CreateCollectRequest,
+  AddUidToCollectRequest,
+  UpdateCollectRequest,
+  FindCollectByPidRequest,
+} from './collect-dao.types';
 
 export class CollectDAO {
   constructor(
