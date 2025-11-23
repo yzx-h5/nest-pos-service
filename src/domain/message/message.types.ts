@@ -1,4 +1,4 @@
-import { Document, Schema } from 'mongoose';
+import { Document, Schema, Types } from 'mongoose';
 
 // 消息类型枚举
 export enum MessageType {
@@ -25,8 +25,8 @@ export enum MessagePriority {
 }
 
 // 消息模型接口
-export interface MessageModel extends Document {
-  _id: string;
+export interface MessageModel extends Document<Types.ObjectId> {
+  _id: Types.ObjectId;
   uid: Schema.Types.ObjectId; // 接收消息的用户ID
   type: MessageType; // 消息类型
   status: MessageStatus; // 消息状态

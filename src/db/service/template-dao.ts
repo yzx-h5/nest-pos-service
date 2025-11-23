@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { TemplateModel } from '@/domain/template';
 import { buildRegexFilters } from '@/utils/common';
@@ -102,7 +102,7 @@ export class TemplateDAO {
       if (result) {
         this.logger.log(`更新模板成功: ${id}`);
       }
-      return result;
+      return result as unknown as TemplateModel | null;
     } catch (error) {
       this.logger.error(`更新模板失败: ${error.message}`);
       throw error;
@@ -121,7 +121,7 @@ export class TemplateDAO {
       if (result) {
         this.logger.log(`删除模板成功: ${id}`);
       }
-      return result;
+      return result as unknown as TemplateModel | null;
     } catch (error) {
       this.logger.error(`删除模板失败: ${error.message}`);
       throw error;
@@ -168,9 +168,9 @@ export class TemplateDAO {
         sortOrder = 'desc',
         ...filters 
       } = params;
-      const query: Record<string, unknown> = buildRegexFilters(filters);
-      if (query.uid) {
-        query.uid = new Types.ObjectId(query.uid as string);
+      const query: FilterQuery<TemplateModel> = buildRegexFilters(filters) as FilterQuery<TemplateModel>;
+      if (query.uid && typeof query.uid === 'string') {
+        query.uid = new Types.ObjectId(query.uid);
       }
       const total = await this.templateModel.countDocuments(query).exec();
 
@@ -200,9 +200,9 @@ export class TemplateDAO {
    */
   async findByUserId(userId: string, filters: Record<string, unknown> = {}): Promise<TemplateModel[]> {
     try {
-      const query: Record<string, unknown> = {
+      const query: FilterQuery<TemplateModel> = {
         uid: new Types.ObjectId(userId),
-        ...buildRegexFilters(filters),
+        ...(buildRegexFilters(filters) as FilterQuery<TemplateModel>),
       };
 
       const records = await this.templateModel
@@ -222,7 +222,7 @@ export class TemplateDAO {
    */
   async findAll(filters: Record<string, unknown> = {}): Promise<TemplateModel[]> {
     try {
-      const query = buildRegexFilters(filters);
+      const query: FilterQuery<TemplateModel> = buildRegexFilters(filters) as FilterQuery<TemplateModel>;
 
       const records = await this.templateModel
         .find(query)

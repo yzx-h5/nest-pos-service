@@ -1,4 +1,4 @@
-import { Document, Schema } from 'mongoose';
+import { Document, Schema, Types } from 'mongoose';
 
 // 导出响应类型
 export * from './template-response.types';
@@ -10,11 +10,12 @@ export enum TemplateStatus {
 }
 
 // 模板模型接口
-export interface TemplateModel extends Document {
+export interface TemplateModel extends Document<Types.ObjectId> {
+  _id: Types.ObjectId;
   id: string;
   uid: Schema.Types.ObjectId;
   templateName: string;
-  templateData: string; // JSON 字符串
+  templateData: string;
   routeId?: string;
   componentId?: string;
   parentId?: string;

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { FilterQuery, Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { MenuItemModel, MenuTreeItem, QueryMenuItemResponse } from '@/domain/menu';
 import { buildRegexFilters } from '@/utils/common';
@@ -31,7 +31,7 @@ export class MenuItemDAO {
   }
 
   async findAll(userId?: string): Promise<MenuItemModel[]> {
-    const query = userId ? { uid: userId } : {};
+    const query: FilterQuery<MenuItemModel> = userId ? { uid: new Types.ObjectId(userId) } : {};
     return await this.menuItemModel
       .find(query)
       .sort({ level: 1, order: 1 })
@@ -49,8 +49,8 @@ export class MenuItemDAO {
     const { page = 1, pageSize = 10, sortBy = 'updateTime', sortOrder = 'desc', filters = {} } = data;
     const skip = (page - 1) * pageSize;
 
-    const query: Record<string, unknown> = {};
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = {};
+    if (userId) query.uid = new Types.ObjectId(userId);
     const regexFilters = buildRegexFilters(filters);
     Object.assign(query, regexFilters);
 
@@ -78,8 +78,8 @@ export class MenuItemDAO {
   }
 
   async update(_id: string, data: Partial<MenuItemModel>, userId?: string): Promise<MenuItemModel | null> {
-    const query: Record<string, unknown> = { _id };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { _id };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     const updateData = {
       ...data,
@@ -92,8 +92,8 @@ export class MenuItemDAO {
   }
 
   async updateById(_id: string, data: Partial<MenuItemModel>, userId?: string): Promise<MenuItemModel | null> {
-    const query: Record<string, unknown> = { _id };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { _id };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     const updateData = {
       ...data,
@@ -106,24 +106,24 @@ export class MenuItemDAO {
   }
 
   async delete(id: string, userId?: string): Promise<boolean> {
-    const query: Record<string, unknown> = { _id: id };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { _id: id };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     const result = await this.menuItemModel.deleteOne(query).exec();
     return result.deletedCount > 0;
   }
 
   async batchDelete(ids: string[], userId?: string): Promise<number> {
-    const query: Record<string, unknown> = { _id: { $in: ids } };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { _id: { $in: ids } };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     const result = await this.menuItemModel.deleteMany(query).exec();
     return result.deletedCount;
   }
 
   async findMenuTree(userId?: string): Promise<MenuTreeItem[]> {
-    const query: Record<string, unknown> = { isActive: true };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { isActive: true };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     const menuItems = await this.menuItemModel
       .find(query)
@@ -179,13 +179,13 @@ export class MenuItemDAO {
   }
 
   async count(userId?: string): Promise<number> {
-    const query = userId ? { uid: userId } : {};
+    const query: FilterQuery<MenuItemModel> = userId ? { uid: new Types.ObjectId(userId) } : {};
     return await this.menuItemModel.countDocuments(query).exec();
   }
 
   async findByLevel(level: number, userId?: string): Promise<MenuItemModel[]> {
-    const query: Record<string, unknown> = { level };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { level };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     return await this.menuItemModel
       .find(query)
@@ -194,8 +194,8 @@ export class MenuItemDAO {
   }
 
   async updateOrder(id: string, order: number, userId?: string): Promise<MenuItemModel | null> {
-    const query: Record<string, unknown> = { id };
-    if (userId) query.uid = userId;
+    const query: FilterQuery<MenuItemModel> = { id };
+    if (userId) query.uid = new Types.ObjectId(userId);
 
     return await this.menuItemModel
       .findOneAndUpdate(query, { order, updateTime: new Date() }, { new: true })

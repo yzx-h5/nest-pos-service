@@ -3,7 +3,7 @@ import { Schema } from 'mongoose';
 // 菜单项模型接口（用于 Mongoose）
 export interface MenuItemModel {
   id: string;
-  uid?: Schema.Types.ObjectId;
+  uid?: string | Schema.Types.ObjectId;
   title: string;
   path: string;
   componentPath: string;
