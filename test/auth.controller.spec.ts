@@ -1,4 +1,5 @@
-import * as request from 'supertest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import request from 'supertest';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, Logger, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -21,43 +22,43 @@ describe('AuthController Tests', () => {
   let app: INestApplication;
 
   // Mock 服务
-  const mockAuthService = {
-    sendEmail: jest.fn().mockResolvedValue({ statusCode: 200, message: 'Success' }),
-    register: jest.fn().mockImplementation(async (body, res) => {
-      res.json({ statusCode: 200, message: 'Register Success' });
+  const mockAuthService: Record<string, jest.Mock> = {
+    sendEmail: jest.fn(async () => ({ statusCode: 200, message: 'Success' })) as jest.Mock,
+    register: jest.fn().mockImplementation(async (body: any, res: any) => {
+      (res as any).json({ statusCode: 200, message: 'Register Success' });
       return { statusCode: 200, message: 'Register Success' };
-    }),
-    login: jest.fn().mockImplementation(async (body, req, res) => {
-      res.json({ statusCode: 200, message: 'Login Success', data: { token: 'mock.jwt.token' } });
+    }) as jest.Mock,
+    login: jest.fn().mockImplementation(async (body: any, req: any, res: any) => {
+      (res as any).json({ statusCode: 200, message: 'Login Success', data: { token: 'mock.jwt.token' } });
       return { statusCode: 200, message: 'Login Success' };
-    }),
-    emailLogin: jest.fn().mockImplementation(async (body, req, res) => {
-      res.json({ statusCode: 200, message: 'Email Login Success' });
+    }) as jest.Mock,
+    emailLogin: jest.fn().mockImplementation(async (body: any, req: any, res: any) => {
+      (res as any).json({ statusCode: 200, message: 'Email Login Success' });
       return { statusCode: 200, message: 'Email Login Success' };
-    }),
-    retrievePassword: jest.fn().mockImplementation(async (body, res) => {
-      res.json({ statusCode: 200, message: 'Password Retrieved' });
+    }) as jest.Mock,
+    retrievePassword: jest.fn().mockImplementation(async (body: any, res: any) => {
+      (res as any).json({ statusCode: 200, message: 'Password Retrieved' });
       return { statusCode: 200, message: 'Password Retrieved' };
-    }),
-    logout: jest.fn().mockImplementation(async (req, res) => {
-      res.json({ statusCode: 200, message: 'Logout Success' });
+    }) as jest.Mock,
+    logout: jest.fn().mockImplementation(async (req: any, res: any) => {
+      (res as any).json({ statusCode: 200, message: 'Logout Success' });
       return { statusCode: 200, message: 'Logout Success' };
-    }),
+    }) as jest.Mock,
   };
 
-  const mockJwtAuthService = {
-    sign: jest.fn().mockReturnValue('mock.jwt.token'),
-    verify: jest.fn().mockReturnValue({ uid: 'test-user-id' }),
-    checkToken: jest.fn().mockResolvedValue({ statusCode: 200, data: { valid: true } }),
+  const mockJwtAuthService: Record<string, jest.Mock> = {
+    sign: jest.fn().mockReturnValue('mock.jwt.token') as jest.Mock,
+    verify: jest.fn().mockReturnValue({ uid: 'test-user-id' }) as jest.Mock,
+    checkToken: jest.fn(async () => ({ statusCode: 200, data: { valid: true } })) as jest.Mock,
   };
 
-  const mockStatsService = {
-    getStats: jest.fn().mockResolvedValue({ statusCode: 200, data: {} }),
+  const mockStatsService: Record<string, jest.Mock> = {
+    getStats: jest.fn(async () => ({ statusCode: 200, data: {} })) as jest.Mock,
   };
 
   // Mock Guards
   const mockJwtAuthGuard = {
-    canActivate: jest.fn((context) => {
+    canActivate: jest.fn((context: any) => {
       const request = context.switchToHttp().getRequest();
       const authHeader = request.headers['authorization'];
       if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -72,7 +73,7 @@ describe('AuthController Tests', () => {
   };
 
   const mockTokenAuthGuard = {
-    canActivate: jest.fn((context) => {
+    canActivate: jest.fn((context: any) => {
       const request = context.switchToHttp().getRequest();
       const token = request.headers['auth-token'];
       if (!token) {
@@ -109,6 +110,7 @@ describe('AuthController Tests', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    await app.listen(0, '127.0.0.1');
   }, 10000);
 
   afterAll(async () => {
