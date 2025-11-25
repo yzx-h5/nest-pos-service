@@ -220,10 +220,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     
     // 设置连接事件监听器
     this.setupConnectionEventListeners(client);
-    if (this.clients.length <= this.poolOptions.minPoolSize) {
-      this.logger.debug(`创建Redis连接 (${this.clients.length}/${this.poolOptions.maxPoolSize})`);
-    }
-    
     return client;
   }
 

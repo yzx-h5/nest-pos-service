@@ -1,5 +1,5 @@
 import * as bodyParser from 'body-parser';
-import * as session from 'express-session';
+import session from 'express-session';
 import rateLimit from 'express-rate-limit';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
