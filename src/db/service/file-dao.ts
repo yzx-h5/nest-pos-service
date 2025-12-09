@@ -18,7 +18,6 @@ export class FileDAO {
 
   async create (body: { originalname: string; mimetype: string; buffer: Buffer; size: number; uid: string | Types.ObjectId }): Promise<DocumentModel> {
     const { originalname, mimetype, buffer, size, uid } = body;
-    const session = await this.fileModel.startSession();
     const docId = uuidv4();
     const processedBuffer = await processImage(buffer, mimetype);
     let records;
@@ -38,7 +37,6 @@ export class FileDAO {
             },
             { new: true, upsert: true },
           )
-          .session(session)
           .lean()
           .exec();
       },
@@ -49,14 +47,11 @@ export class FileDAO {
   }
 
   async getByToken (docId: string): Promise<DocumentModel> {
-    const session = await this.fileModel.startSession();
-
     let records;
     await execDAOCommand(
       async () => {
         records = await this.fileModel
           .findOne({ docId })
-          .session(session)
           .exec();
       },
       '',
@@ -69,14 +64,11 @@ export class FileDAO {
   }
 
   async getByDocId (docId: string): Promise<DocumentModel | null> {
-    const session = await this.fileModel.startSession();
-
     let records;
     await execDAOCommand(
       async () => {
         records = await this.fileModel
           .findOne({ docId })
-          .session(session)
           .exec();
       },
       '',
@@ -97,19 +89,16 @@ export class FileDAO {
 
   async deleteByDocId (docId: string): Promise<DocumentModel | null> {
     let records;
-    const session = await this.fileModel.startSession();
 
     await execDAOCommand(
       async () => {
         records = await this.fileModel
           .findOne({ docId })
-          .session(session)
           .exec();
 
         if (records) {
           await this.fileModel
             .deleteOne({ docId })
-            .session(session)
             .exec();
         }
       },
@@ -123,13 +112,11 @@ export class FileDAO {
     const { docId, uid, role } = body;
     if (role === 'admin') return;
 
-    const session = await this.fileModel.startSession();
     let dbData;
     await execDAOCommand(
       async () => {
         dbData = await this.fileModel
           .findOne({ docId })
-          .session(session)
           .exec();
       },
       '',
@@ -174,13 +161,11 @@ export class FileDAO {
       filterConditions.uid = uid;
     }
 
-    const session = await this.fileModel.startSession();
-    
     let total, records;
     await execDAOCommand(
       async () => {
         [total, records] = await Promise.all([
-          this.fileModel.countDocuments(filterConditions).session(session),
+          this.fileModel.countDocuments(filterConditions).exec(),
           this.fileModel
             .find(filterConditions)
             .select('-data') // 排除data字段
@@ -188,7 +173,6 @@ export class FileDAO {
             .skip(skip)
             .limit(validPageSize)
             .populate('uid', 'username email realName')
-            .session(session)
             .exec(),
         ]);
       },
@@ -205,14 +189,11 @@ export class FileDAO {
       throw new RegistrationError('No docIds provided for deletion');
     }
 
-    const session = await this.fileModel.startSession();
-    
     let result;
     await execDAOCommand(
       async () => {
         result = await this.fileModel
           .deleteMany({ docId: { $in: docIds } })
-          .session(session)
           .exec();
       },
       '',
@@ -230,13 +211,11 @@ export class FileDAO {
   async verifyBatchIdentity(docIds: string[], uid: string, role: string) {
     if (role === 'admin') return;
 
-    const session = await this.fileModel.startSession();
     let dbDataList;
     await execDAOCommand(
       async () => {
         dbDataList = await this.fileModel
           .find({ docId: { $in: docIds } })
-          .session(session)
           .exec();
       },
       '',
@@ -264,8 +243,6 @@ export class FileDAO {
 
   // 更新文件状态
   async updateFileState(docId: string, state: DocumentState, reviewNote?: string): Promise<DocumentModel> {
-    const session = await this.fileModel.startSession();
-    
     let records;
     await execDAOCommand(
       async () => {
@@ -284,7 +261,6 @@ export class FileDAO {
             { $set: updateData },
             { new: true }
           )
-          .session(session)
           .exec();
       },
       '',

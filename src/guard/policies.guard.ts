@@ -12,6 +12,7 @@ import { Request } from 'express';
 import { AppAbility } from '@/casl/ability.factory';
 
 import { getJWT } from '@/utils/common';
+import { RoleCode } from '@/domain/permissions';
 
 interface IPolicyHandler {
   handle(ability: AppAbility): boolean;
@@ -43,6 +44,12 @@ export class PoliciesGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request & { requestId?: string }>();
     const token = await getJWT(request);
     const payload = get(this.jwtService.decode(token, { complete: true }), 'payload');
+
+    const roles = get(payload, 'role', []);
+    if (Array.isArray(roles) && roles.includes(RoleCode.SUPER_ADMIN)) {
+      return true;
+    }
+
     const ability = this.caslAbilityFactory.createForUser(payload);
     set(request, 'user', payload);
     return policyHandlers.every((handler) =>

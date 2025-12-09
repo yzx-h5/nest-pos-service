@@ -35,12 +35,11 @@ export class ProductDAO {
       dbData.reviewNote = '';
     }
     
-    const session = await this.productModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
         records = new this.productModel(dbData);
-        await records.save({ session });
+        await records.save();
       },
       '',
       this.productModel,
@@ -70,7 +69,6 @@ export class ProductDAO {
   async updateByPid (body: UpdateProductRequest): Promise<ProductModel> {
     const { pid, role, ...updateData } = body;
     let records;
-    const session = await this.productModel.startSession();
     if(get(updateData, 'isPublic') === true ){
       updateData.status = ProductStatus.UNDER_REVIEW;
     } else {
@@ -86,7 +84,6 @@ export class ProductDAO {
             { ...updateData, updateTime: new Date().toISOString() },
             { upsert: true, new: true },
           )
-          .session(session)
           .exec();
       },
       '',
@@ -123,7 +120,6 @@ export class ProductDAO {
     if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
-    const session = await this.productModel.startSession();
 
     const pipeline = [
       {
@@ -205,7 +201,6 @@ export class ProductDAO {
       async () => {
         records = await this.productModel
           .aggregate(pipeline as PipelineStage[])
-          .session(session)
           .exec();
       },
       '',
@@ -223,7 +218,7 @@ export class ProductDAO {
           ...buildRegexFilters(filters),
           isPublic: true,
           status: ProductStatus.APPROVED
-        }).session(session);
+        }).exec();
       },
       '',
       this.productModel,
@@ -239,7 +234,6 @@ export class ProductDAO {
     if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
-    const session = await this.productModel.startSession();
 
     const pipeline = [
       {
@@ -319,7 +313,6 @@ export class ProductDAO {
       async () => {
         records = await this.productModel
           .aggregate(pipeline as PipelineStage[])
-          .session(session)
           .exec();
       },
       '',
@@ -337,7 +330,7 @@ export class ProductDAO {
       async () => {
         total = await this.productModel.countDocuments({
           ...buildRegexFilters(filters),
-        }).session(session);
+        }).exec();
       },
       '',
       this.productModel,
@@ -354,7 +347,6 @@ export class ProductDAO {
     if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
-    const session = await this.productModel.startSession();
 
     const pipeline = [
       {
@@ -449,7 +441,6 @@ export class ProductDAO {
       async () => {
         records = await this.productModel
           .aggregate(pipeline as PipelineStage[])
-          .session(session)
           .exec();
       },
       '',
@@ -503,7 +494,7 @@ export class ProductDAO {
           },
         ];
 
-        const result = await this.productModel.aggregate(pipeline).session(session);
+        const result = await this.productModel.aggregate(pipeline).exec();
 
         total = result.length > 0 ? result[0].total : 0;
       },
@@ -516,7 +507,6 @@ export class ProductDAO {
   async getByPid (body: GetProductByPidRequest): Promise<ProductModel | null> {
     const { pid, uid, role } = body;
     let record;
-    const session = await this.productModel.startSession();
 
     await execDAOCommand(
       async () => {
@@ -589,7 +579,6 @@ export class ProductDAO {
             },
           },
         ])
-          .session(session)
           .exec();
         record = records.length > 0 ? records[0] : null;
       },
@@ -617,13 +606,11 @@ export class ProductDAO {
 
   async delete (pid: string): Promise<ProductModel> {
     let records;
-    const session = await this.productModel.startSession();
 
     await execDAOCommand(
       async () => {
         records = await this.productModel
           .findOneAndDelete({ pid })
-          .session(session)
           .exec();
       },
       '',
@@ -639,13 +626,11 @@ export class ProductDAO {
     const { pid, uid, role } = body;
     if (role === 'admin') return;
 
-    const session = await this.productModel.startSession();
     let dbData;
     await execDAOCommand(
       async () => {
         dbData = await this.productModel
           .findOne({ pid })
-          .session(session)
           .exec();
       },
       '',
@@ -669,8 +654,6 @@ export class ProductDAO {
     if (get(filters, 'uid')) {
       filters['uid'] = new Types.ObjectId(filters['uid']);
     }
-    
-    const session = await this.productModel.startSession();
     
     const pipeline = [
       {
@@ -751,7 +734,6 @@ export class ProductDAO {
       async () => {
         records = await this.productModel
           .aggregate(pipeline as PipelineStage[])
-          .session(session)
           .exec();
       },
       '',
@@ -766,7 +748,7 @@ export class ProductDAO {
     let total;
     await execDAOCommand(
       async () => {
-        total = await this.productModel.countDocuments({ uid: new Types.ObjectId(uid) }).session(session);
+        total = await this.productModel.countDocuments({ uid: new Types.ObjectId(uid) }).exec();
       },
       '',
       this.productModel,
@@ -789,7 +771,6 @@ export class ProductDAO {
     }
 
     let records;
-    const session = await this.productModel.startSession();
 
     // 构建更新数据，只包含状态相关字段
     const updateData: UpdateProductStatusData = { updateTime: new Date().toISOString() };
@@ -804,7 +785,6 @@ export class ProductDAO {
             updateData,
             { new: true },
           )
-          .session(session)
           .exec();
       },
       '',

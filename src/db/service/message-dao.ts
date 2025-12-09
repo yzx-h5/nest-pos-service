@@ -29,7 +29,6 @@ export class MessageDAO {
    * 创建消息
    */
   async createMessage(dto: CreateMessageDto): Promise<MessageModel> {
-    const session = await this.messageModel.startSession();
     let result: MessageModel;
 
     await execDAOCommand(
@@ -49,7 +48,7 @@ export class MessageDAO {
           expiresAt: dto.expiresAt,
         };
 
-        const created = await this.messageModel.create([messageData], { session });
+        const created = await this.messageModel.create([messageData]);
         result = created[0] as unknown as MessageModel;
       },
       '创建消息失败',
@@ -64,7 +63,6 @@ export class MessageDAO {
    * 批量创建消息
    */
   async createMessages(dtos: CreateMessageDto[]): Promise<MessageModel[]> {
-    const session = await this.messageModel.startSession();
     let results: MessageModel[];
 
     await execDAOCommand(
@@ -84,7 +82,7 @@ export class MessageDAO {
           expiresAt: dto.expiresAt,
         }));
 
-        results = (await this.messageModel.create(messagesData, { session })) as unknown as MessageModel[];
+        results = (await this.messageModel.create(messagesData)) as unknown as MessageModel[];
       },
       '批量创建消息失败',
       this.messageModel,
@@ -169,7 +167,6 @@ export class MessageDAO {
    * 标记消息为已读
    */
   async markAsRead(messageId: string): Promise<MessageModel | null> {
-    const session = await this.messageModel.startSession();
     let result: MessageModel | null;
 
     await execDAOCommand(
@@ -182,7 +179,7 @@ export class MessageDAO {
               readTime: new Date(),
               updateTime: new Date(),
             },
-            { new: true, session },
+            { new: true },
           )
           .exec()) as unknown as MessageModel | null;
       },
@@ -198,7 +195,6 @@ export class MessageDAO {
    * 批量标记消息为已读
    */
   async markMultipleAsRead(messageIds: string[]): Promise<number> {
-    const session = await this.messageModel.startSession();
     let result: UpdateResult;
 
     await execDAOCommand(
@@ -211,7 +207,7 @@ export class MessageDAO {
               readTime: new Date(),
               updateTime: new Date(),
             },
-            { session },
+            {},
           )
           .exec()) as UpdateResult;
       },
@@ -227,7 +223,6 @@ export class MessageDAO {
    * 标记用户所有未读消息为已读
    */
   async markAllAsRead(uid: string): Promise<number> {
-    const session = await this.messageModel.startSession();
     let result: UpdateResult;
 
     await execDAOCommand(
@@ -243,7 +238,7 @@ export class MessageDAO {
               readTime: new Date(),
               updateTime: new Date(),
             },
-            { session },
+            {},
           )
           .exec()) as UpdateResult;
       },
@@ -259,7 +254,6 @@ export class MessageDAO {
    * 删除消息（软删除）
    */
   async deleteMessage(messageId: string): Promise<MessageModel | null> {
-    const session = await this.messageModel.startSession();
     let result: MessageModel | null;
 
     await execDAOCommand(
@@ -271,7 +265,7 @@ export class MessageDAO {
               status: MessageStatus.DELETED,
               updateTime: new Date(),
             },
-            { new: true, session },
+            { new: true },
           )
           .exec()) as unknown as MessageModel | null;
       },
@@ -287,7 +281,6 @@ export class MessageDAO {
    * 批量删除消息
    */
   async deleteMultipleMessages(messageIds: string[]): Promise<number> {
-    const session = await this.messageModel.startSession();
     let result: UpdateResult;
 
     await execDAOCommand(
@@ -299,7 +292,7 @@ export class MessageDAO {
               status: MessageStatus.DELETED,
               updateTime: new Date(),
             },
-            { session },
+            {},
           )
           .exec()) as UpdateResult;
       },
@@ -315,13 +308,10 @@ export class MessageDAO {
    * 物理删除消息
    */
   async permanentlyDeleteMessage(messageId: string): Promise<void> {
-    const session = await this.messageModel.startSession();
-
     await execDAOCommand(
       async () => {
         await this.messageModel
           .findByIdAndDelete(messageId)
-          .session(session)
           .exec();
       },
       '物理删除消息失败',
@@ -427,7 +417,6 @@ export class MessageDAO {
    * 清理过期消息（物理删除）
    */
   async cleanupExpiredMessages(): Promise<number> {
-    const session = await this.messageModel.startSession();
     let result: DeleteResult;
 
     await execDAOCommand(
@@ -437,7 +426,7 @@ export class MessageDAO {
             {
               expiresAt: { $lt: new Date() },
             },
-            { session },
+            {},
           )
           .exec()) as DeleteResult;
       },
@@ -468,4 +457,3 @@ export class MessageDAO {
       .exec() as unknown as MessageModel[];
   }
 }
-

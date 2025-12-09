@@ -31,7 +31,6 @@ import { AISessionModule } from './module/ai-session.module';
 import { MessageModule } from './module/message.module';
 import { TemplateModule } from './module/template.module';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
-
 @Module({
   imports: [
     AuthModule,
@@ -41,31 +40,34 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     CaslModule,
     JwtAuthModule,
     StatsModule,
-    MongooseModule.forRoot(`mongodb://${configuration.mongodbUsername}:${configuration.mongodbPassword}@${configuration.mongodbHost}:${configuration.mongodbPort}/${configuration.mongodbDatabase}?authSource=admin`, {
-      maxPoolSize: configuration.mongodbMaxPoolSize,
-      minPoolSize: configuration.mongodbMinPoolSize,
-      maxIdleTimeMS: configuration.mongodbMaxIdleTimeMS,
-      serverSelectionTimeoutMS: configuration.mongodbServerSelectionTimeoutMS,
-      socketTimeoutMS: configuration.mongodbSocketTimeoutMS,
-      connectTimeoutMS: configuration.mongodbConnectTimeoutMS,
-      bufferCommands: configuration.mongodbBufferCommands,
-      retryWrites: configuration.mongodbRetryWrites,
-      retryReads: configuration.mongodbRetryReads,
-      // 连接监控
-      monitorCommands: configuration.mongodbMonitorCommands,
-      heartbeatFrequencyMS: configuration.mongodbHeartbeatFrequencyMS,
-      // 写入关注
-      writeConcern: {
-        w: configuration.mongodbWriteConcernW,
-        j: configuration.mongodbWriteConcernJ,
-        wtimeout: configuration.mongodbWriteConcernWtimeout,
+    MongooseModule.forRoot(
+      `mongodb://${configuration.mongodbUsername}:${configuration.mongodbPassword}`
+      + `@${configuration.mongodbHost}:${configuration.mongodbPort},${configuration.mongodbHost}:${configuration.mongodbPort + 1},${configuration.mongodbHost}:${configuration.mongodbPort + 2}`
+      + `/${configuration.mongodbDatabase}?authSource=myDatabase&replicaSet=rs0`,
+      {
+        maxPoolSize: configuration.mongodbMaxPoolSize,
+        minPoolSize: configuration.mongodbMinPoolSize,
+        maxIdleTimeMS: configuration.mongodbMaxIdleTimeMS,
+        serverSelectionTimeoutMS: configuration.mongodbServerSelectionTimeoutMS,
+        socketTimeoutMS: configuration.mongodbSocketTimeoutMS,
+        connectTimeoutMS: configuration.mongodbConnectTimeoutMS,
+        bufferCommands: configuration.mongodbBufferCommands,
+        retryWrites: configuration.mongodbRetryWrites,
+        retryReads: configuration.mongodbRetryReads,
+        monitorCommands: configuration.mongodbMonitorCommands,
+        heartbeatFrequencyMS: configuration.mongodbHeartbeatFrequencyMS,
+        writeConcern: {
+          w: configuration.mongodbWriteConcernW,
+          j: configuration.mongodbWriteConcernJ,
+          wtimeout: configuration.mongodbWriteConcernWtimeout,
+        },
+        readConcern: {
+          level: configuration.mongodbReadConcernLevel,
+        },
+        compressors: configuration.mongodbCompressors,
+        zlibCompressionLevel: configuration.mongodbZlibCompressionLevel,
       },
-      readConcern: {
-        level: configuration.mongodbReadConcernLevel
-      },
-      compressors: configuration.mongodbCompressors,
-      zlibCompressionLevel: configuration.mongodbZlibCompressionLevel,
-    }),
+    ),    
     OpenaiModule,
     ProductModule,
     PrometheusModule.register({

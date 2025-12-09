@@ -26,7 +26,6 @@ export class UserDAO {
 
   async create (body: CreateUserData): Promise<UserModel> {
     const { email, username, password } = body;
-    const session = await this.userModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
@@ -35,7 +34,7 @@ export class UserDAO {
           username,
           password,
         });
-        await records.save({ session });
+        await records.save();
       },
       '',
       this.userModel,
@@ -45,7 +44,6 @@ export class UserDAO {
 
   async updateById (body: UpdateUserParams): Promise<UserModel> {
     const { _id } = body;
-    const session = await this.userModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
@@ -55,7 +53,6 @@ export class UserDAO {
             { ...body, updateTime: new Date().toISOString() },
             { upsert: true, new: true },
           )
-          .session(session)
           .exec();
       },
       '',
@@ -66,10 +63,9 @@ export class UserDAO {
 
   async getById (id: string): Promise<UserModel> {
     let records;
-    const session = await this.userModel.startSession();
     await execDAOCommand(
       async () => {
-        records = await this.userModel.findById(id).session(session).exec();
+        records = await this.userModel.findById(id).exec();
       },
       '',
       this.userModel,
@@ -79,24 +75,50 @@ export class UserDAO {
 
   async getByAggregate (body: GetByAggregateParams): Promise<UserModel> {
     const { username, email } = body;
-    const session = await this.userModel.startSession();
     let records;
     const match = username ? { username } : { email };
     const pipeline = [
+      { $match: match },
+      {
+        $lookup: {
+          from: 'UserRole',
+          localField: '_id',
+          foreignField: 'userId',
+          as: 'userRoles',
+          pipeline: [
+            { $match: { status: 'active' } },
+            {
+              $lookup: {
+                from: 'Role',
+                localField: 'roleId',
+                foreignField: 'id',
+                as: 'roleDetail',
+              },
+            },
+            { $unwind: { path: '$roleDetail', preserveNullAndEmptyArrays: false } },
+          ],
+        },
+      },
       {
         $project: {
-          _id: '$_id',
-          email: '$email',
-          role: '$role',
-          username: '$username',
-          password: '$password',
-          realName: '$realName',
-          avatar: '$avatar',
-          mobile: '$mobile',
-          shippingAddress: '$shippingAddress',
-          status: '$status',
-          createdTime: '$createdTime',
-          updateTime: '$updateTime',
+          _id: 1,
+          email: 1,
+          username: 1,
+          password: 1,
+          realName: 1,
+          avatar: 1,
+          mobile: 1,
+          shippingAddress: 1,
+          status: 1,
+          createdTime: 1,
+          updateTime: 1,
+          role: {
+            $map: {
+              input: '$userRoles.roleDetail',
+              as: 'role',
+              in: '$$role.roleCode',
+            },
+          },
         },
       },
     ];
@@ -104,7 +126,6 @@ export class UserDAO {
       async () => {
         records = await this.userModel
           .aggregate([{ $match: match }, ...pipeline])
-          .session(session)
           .exec();
       },
       '',
@@ -115,7 +136,6 @@ export class UserDAO {
 
   async getByEmail (body: GetByEmailParams): Promise<UserModel> {
     const { email } = body;
-    const session = await this.userModel.startSession();
 
     let records;
     const pipeline = [
@@ -140,7 +160,6 @@ export class UserDAO {
       async () => {
         records = await this.userModel
           .aggregate([{ $match: { email } }, ...pipeline])
-          .session(session)
           .exec();
       },
       '',
@@ -151,14 +170,12 @@ export class UserDAO {
 
   async findOneById (body: FindOneByIdParams): Promise<UserModel> {
     const { id } = body;
-    const session = await this.userModel.startSession();
 
     let records;
     await execDAOCommand(
       async () => {
         records = await this.userModel
           .findOne({ _id: id })
-          .session(session)
           .exec();
       },
       '',
@@ -170,8 +187,6 @@ export class UserDAO {
   async upsertByEmail (body: CreateUserData): Promise<UserModel> {
     const { username, email, avatar, password, role, realName } = body;
 
-    const session = await this.userModel.startSession();
-
     let records;
     await execDAOCommand(
       async () => {
@@ -181,7 +196,6 @@ export class UserDAO {
             { $set: { username, avatar, password, role, realName } },
             { new: true, upsert: true },
           )
-          .session(session)
           .exec();
       },
       '',
@@ -192,7 +206,6 @@ export class UserDAO {
 
   async updatePassByEmail (body: UpdatePassByEmailParams): Promise<UpdatePassByEmailResult> {
     const { email, password } = body;
-    const session = await this.userModel.startSession();
 
     let records;
     await execDAOCommand(
@@ -202,7 +215,6 @@ export class UserDAO {
             { email },
             { $set: { password } }
           )
-          .session(session)
           .exec();
       },
       '',
@@ -217,7 +229,6 @@ export class UserDAO {
     if (get(processedFilters, '_id')) {
       processedFilters['_id'] = new Types.ObjectId(processedFilters['_id'] as string);
     }
-    const session = await this.userModel.startSession();
 
     const pipeline = [
       {
@@ -252,7 +263,6 @@ export class UserDAO {
       async () => {
         records = await this.userModel
           .aggregate(pipeline as PipelineStage[])
-          .session(session)
           .exec();
       },
       '',
@@ -261,7 +271,7 @@ export class UserDAO {
     let total;
     await execDAOCommand(
       async () => {
-        total = await this.userModel.countDocuments().session(session);
+        total = await this.userModel.countDocuments().exec();
       },
       '',
       this.userModel,
@@ -270,13 +280,11 @@ export class UserDAO {
   }
 
   async deleteById (id: string): Promise<DeleteResult> {
-    const session = await this.userModel.startSession();
     let records;
     await execDAOCommand(
       async () => {
         records = await this.userModel
           .deleteOne({ _id: id })
-          .session(session)
           .exec();
       },
       '',
@@ -289,13 +297,11 @@ export class UserDAO {
     const { uid, role } = body;
     if (role === 'admin') return;
 
-    const session = await this.userModel.startSession();
     let dbData;
     await execDAOCommand(
       async () => {
         dbData = await this.userModel
           .findOne({ _id: get(body, 'id') || get(body, '_id') })
-          .session(session)
           .exec();
       },
       '',

@@ -257,25 +257,19 @@ export class AuthService extends EmailManager {
       const { username, email, password: bodyPassword } = body;
       const password = await decryptPassword(bodyPassword);
       let dbUser;
-
       if (username) {
         dbUser = await this.checkExistingUser('username', username);
       }
-
       if (!dbUser && email) {
         dbUser = await this.checkExistingUser('email', email);
       }
-
       if (!dbUser) {
         throw new RegistrationError('User not found');
       }
-
       const isPassword = await comparePasswords(password, get(dbUser, 'password'));
-
       if (!isPassword) {
         throw new RegistrationError('Incorrect password');
       }
-
       const baseData = pick(dbUser, [
         '_id',
         'email',
@@ -304,7 +298,7 @@ export class AuthService extends EmailManager {
 
       const token = await this.generateToken(userInfo);
       res.header('Authorization', `Bearer ${token}`);
-      set(req, 'session.user', userInfo);
+      set(req, 'session.user', userInfo); 
 
       return {
         token,

@@ -11,7 +11,7 @@ export const CollectSchema = new Schema<CollectModel>(
       required: true,
     },
     uid: {
-      type: [],
+      type: [String],
       required: true,
       default: [],
     },
