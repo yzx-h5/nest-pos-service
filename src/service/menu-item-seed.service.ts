@@ -12,19 +12,54 @@ export class MenuItemSeedService {
 
   async seedMenuItemsFromData(menuData: ExternalMenuData[], userId: string): Promise<void> {
     try {
-      this.logger.log('开始从数据创建菜单项');
-
       const menuItems = MenuUtils.generateMenuItemsFromData(menuData);
-
-      // 创建菜单项
       for (const menuItem of menuItems) {
         await this.menuItemDAO.create(menuItem, userId);
-        this.logger.log(`创建菜单项: ${menuItem.title}`);
       }
     } catch (error) {
       this.logger.error('从数据创建菜单项失败:', error);
       throw error;
     }
+  }
+
+  async seedDefaultRoute(): Promise<void> {
+    try {
+      const dashboardPath = 'dashboard';
+      const defaultPath = 'dashboard/route-management';
+      const dashboardExisting = await this.menuItemDAO.findByPath(dashboardPath);
+      if (!dashboardExisting) {
+        await this.menuItemDAO.create({
+          id: 'menu_dashboard',
+          title: '仪表盘',
+          path: dashboardPath,
+          componentPath: '/dashboard',
+          icon: 'DashboardOutlined',
+          parentId: null,
+          level: 1,
+          order: 1,
+          isActive: true,
+          status: 'active',
+        });
+      }
+      const routeManagementExisting = await this.menuItemDAO.findByPath(defaultPath);
+      if (!routeManagementExisting) {
+        await this.menuItemDAO.create(
+          {
+            id: 'menu_route_management',
+            title: '路由管理',
+            path: defaultPath,
+            componentPath: '/components/route-management',
+            icon: 'ClusterOutlined',
+            parentId: 'menu_dashboard',
+            level: 2,
+            order: 1,
+            isActive: true,
+            status: 'active',
+          },
+          undefined,
+        );
+      }
+    } catch (error) {}
   }
 
   async clearAllMenuItems(userId: string): Promise<void> {

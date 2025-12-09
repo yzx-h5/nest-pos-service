@@ -37,6 +37,7 @@ export class MenuItemModule implements OnModuleInit {
 
   constructor(
     @InjectModel('MenuItem') private readonly menuItemModel: Model<MenuItemModel>,
+    private readonly menuItemSeedService: MenuItemSeedService,
   ) {}
   
   async onModuleInit() {
@@ -79,5 +80,7 @@ export class MenuItemModule implements OnModuleInit {
     } catch (error) {
       this.logger.error('菜单项模块索引创建失败:', error);
     }
+
+    await this.menuItemSeedService.seedDefaultRoute();
   }
 } 
