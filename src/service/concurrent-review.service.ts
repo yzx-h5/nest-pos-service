@@ -28,13 +28,12 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
   private cleanupInterval?: NodeJS.Timeout;
   private isProcessing = false;
 
-  // 并发配置
   private readonly config: QueueConcurrencyConfig = {
-    maxConcurrency: 5, // 最大并发数：同时处理5个任务
-    enableWorkerThreads: false, // 暂时不启用 Worker Threads（可选功能）
+    maxConcurrency: 5,
+    enableWorkerThreads: false,
     workerPoolSize: 3,
-    taskTimeout: 300000, // 5分钟超时
-    pollInterval: 3000, // 3秒轮询一次
+    taskTimeout: 300000,
+    pollInterval: 3000,
   };
 
   constructor(
@@ -52,14 +51,11 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit() {
-    this.logger.log('并发审核处理器服务启动');
-    this.logger.log(`并发配置: 最大并发数=${this.config.maxConcurrency}, 轮询间隔=${this.config.pollInterval}ms`);
     this.startProcessing();
     this.startCleanup();
   }
 
   async onModuleDestroy() {
-    this.logger.log('并发审核处理器服务停止');
     this.stopProcessing();
   }
 
@@ -110,21 +106,17 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
    * 开始处理队列
    */
   private startProcessing(): void {
-    // 定期检查队列并处理任务
     this.processingInterval = setInterval(async () => {
       if (!this.isProcessing) {
         await this.processQueues();
       }
     }, this.config.pollInterval);
-
-    this.logger.log(`队列处理器已启动，每${this.config.pollInterval}ms检查一次队列`);
   }
 
   /**
    * 开始清理任务
    */
   private startCleanup(): void {
-    // 每分钟清理一次超时任务
     this.cleanupInterval = setInterval(async () => {
       await this.cleanupTimeoutTasks();
       await this.cleanupOldJobs();
@@ -152,22 +144,18 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
     this.isProcessing = true;
 
     try {
-      // 计算可用并发槽位
       const activeTaskCount = this.queueManager.getActiveTaskCount();
       const availableSlots = this.config.maxConcurrency - activeTaskCount;
 
       if (availableSlots <= 0) {
-        this.logger.debug(`已达到最大并发数 ${this.config.maxConcurrency}，等待任务完成`);
         return;
       }
 
-      // 分配并发槽位：优先处理产品审核，剩余处理文件审核
-      const productSlots = Math.ceil(availableSlots * 0.6); // 60% 用于产品审核
-      const fileSlots = availableSlots - productSlots; // 40% 用于文件审核
+      const productSlots = Math.ceil(availableSlots * 0.6);
+      const fileSlots = availableSlots - productSlots;
 
       const tasks: Promise<void>[] = [];
 
-      // 并发处理产品审核任务
       if (productSlots > 0) {
         const productJobs = await this.queueManager.getNextJobs(this.productQueueName, productSlots);
         for (const job of productJobs) {
@@ -175,7 +163,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      // 并发处理文件审核任务
       if (fileSlots > 0) {
         const fileJobs = await this.queueManager.getNextJobs(this.fileQueueName, fileSlots);
         for (const job of fileJobs) {
@@ -184,9 +171,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       }
 
       if (tasks.length > 0) {
-        this.logger.log(`开始并发处理 ${tasks.length} 个任务 (产品:${productSlots}, 文件:${fileSlots})`);
-        // 并发执行所有任务，但不等待它们完成
-        // 使用 Promise.allSettled 确保即使某些任务失败，其他任务也能继续
         await Promise.allSettled(tasks);
       }
 
@@ -201,9 +185,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
    * 处理单个任务
    */
   private async processJob(job: QueueJob, queueName: string): Promise<void> {
-    this.logger.log(`[并发] 开始处理任务: ${job.id}, 类型: ${job.type}`);
-    const startTime = Date.now();
-
     try {
       switch (job.type) {
         case 'product-review':
@@ -219,15 +200,8 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       }
 
       await this.queueManager.completeJob(queueName, job.id);
-      const duration = Date.now() - startTime;
-      this.logger.log(`[并发] 任务处理完成: ${job.id}, 耗时: ${duration}ms`);
     } catch (error) {
-      const errorInfo = {
-        message: error.message,
-        name: error.name,
-        status: error.response?.status
-      };
-      this.logger.error(`[并发] 任务处理失败: ${job.id}`, errorInfo);
+      this.logger.error(`任务处理失败: ${job.id}`, error);
       await this.queueManager.failJob(queueName, job.id, error.message);
     }
   }
@@ -237,17 +211,11 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
    */
   private async processProductReview(job: QueueJob): Promise<void> {
     const productData = job.data as ProductReviewData;
-    
-    this.logger.log(`开始审核产品: ${productData.pid}`);
 
     try {
-      // 执行自动审核
       const reviewResult: ReviewResult = await this.autoReviewUtils.reviewProduct(productData);
-
-      // 根据审核结果更新产品状态
       const newStatus = this.autoReviewUtils.getProductStatusFromReview(reviewResult);
       
-      // 更新产品状态
       const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: newStatus,
@@ -264,16 +232,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       }
 
       await this.productDAO.updateProductStatus(updateData);
-      
-      this.logger.log(`产品 ${productData.pid} 审核完成`, {
-        pid: productData.pid,
-        score: reviewResult.score,
-        approved: reviewResult.approved,
-        status: newStatus,
-        riskLevel: reviewResult.riskLevel
-      });
-
-      // 发送审核结果通知
       await this.sendReviewNotificationMessage(productData, newStatus, reviewResult);
 
       if (newStatus === ProductStatus.UNDER_REVIEW) {
@@ -283,7 +241,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
     } catch (error) {
       this.logger.error(`产品审核失败: ${productData.pid}`, error);
       
-      // AI接口挂了，设置产品状态为需要人工审核
       const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: ProductStatus.UNDER_REVIEW,
@@ -293,9 +250,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       
       try {
         await this.productDAO.updateProductStatus(updateData);
-        this.logger.log(`产品 ${productData.pid} 已设置为需要人工审核（AI服务不可用）`);
-        
-        // 通知管理员 AI 服务不可用
         await this.notifyAdminAIServiceUnavailable('product', productData.pid, error.message);
       } catch (updateError) {
         this.logger.error(`更新产品状态失败: ${productData.pid}`, updateError);
@@ -310,8 +264,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
    */
   private async processFileReview(job: QueueJob): Promise<void> {
     const fileData = job.data as FileReviewData;
-    
-    this.logger.log(`开始审核文件: ${fileData.docId}`);
 
     try {
       const reviewResult: FileReviewResult = await this.fileReviewUtils.reviewFile(fileData);
@@ -330,27 +282,15 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       }
 
       await this.fileDAO.updateFileState(fileData.docId, newState, reviewNote);
-
-      this.logger.log(`文件 ${fileData.docId} 审核完成`, {
-        docId: fileData.docId,
-        approved: reviewResult.approved,
-        state: newState,
-        riskLevel: reviewResult.riskLevel
-      });
-
       await this.sendFileReviewNotificationMessage(fileData, newState, reviewResult);
 
     } catch (error) {
       this.logger.error(`文件审核失败: ${fileData.docId}`, error);
 
-      // AI接口挂了，直接通过文件审核
       const reviewNote = `AI审核服务暂时不可用，文件已自动通过。错误信息: ${error.message}`;
       
       try {
         await this.fileDAO.updateFileState(fileData.docId, DocumentState.APPROVED, reviewNote);
-        this.logger.log(`文件 ${fileData.docId} 已自动通过（AI服务不可用）`);
-        
-        // 通知管理员 AI 服务不可用
         await this.notifyAdminAIServiceUnavailable('file', fileData.docId, error.message);
       } catch (updateError) {
         this.logger.error(`更新文件状态失败: ${fileData.docId}`, updateError);
@@ -488,7 +428,6 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      this.logger.debug(`找到 ${adminUserIds.length} 个管理员用户`);
       return adminUserIds;
     } catch (error) {
       this.logger.error('获取管理员用户失败', error);
@@ -533,10 +472,8 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       }));
 
       await this.messageService.createMessages(messages);
-      this.logger.log(`已向 ${adminUserIds.length} 个管理员发送 AI 服务不可用通知`);
     } catch (error) {
       this.logger.error('发送 AI 服务不可用通知失败', error);
     }
   }
 }
-

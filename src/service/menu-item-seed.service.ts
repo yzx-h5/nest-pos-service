@@ -64,14 +64,10 @@ export class MenuItemSeedService {
 
   async clearAllMenuItems(userId: string): Promise<void> {
     try {
-      this.logger.log('开始清除所有菜单项');
-
       const allMenus = await this.menuItemDAO.findAll(userId);
       const allIds = allMenus.map(menu => menu.id);
-
       if (allIds.length > 0) {
         await this.menuItemDAO.batchDelete(allIds, userId);
-        this.logger.log(`清除了 ${allIds.length} 个菜单项`);
       }
     } catch (error) {
       this.logger.error('清除所有菜单项失败:', error);

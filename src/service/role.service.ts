@@ -44,15 +44,12 @@ export class RoleService {
     try {
       const { _id: uid } = get(request, 'user');
       const { roleName, roleCode, description, apiPermissions, routePermissions, status } = body;
-
-      // 检查角色代码是否已存在
       const existingRoleCode = await this.roleDAO.checkRoleCodeExists(roleCode);
       if (existingRoleCode) {
         throw new RegistrationError('角色代码已存在');
       }
 
       const roleData = {
-        // id 将由 DAO 自动生成
         roleName,
         roleCode,
         description,
@@ -108,8 +105,6 @@ export class RoleService {
       if (!existingRole) {
         throw new RegistrationError('角色不存在');
       }
-
-      // 构建更新数据
       const updateData: RoleUpdateData = { ...otherUpdateData };
       if (roleCode && roleCode !== existingRole.roleCode) {
         const existingRoleCode = await this.roleDAO.checkRoleCodeExists(roleCode, id);
@@ -130,8 +125,6 @@ export class RoleService {
   async deleteById(body: DeleteRoleModel, request: Request): Promise<DeleteRoleResponse> {
     try {
       const { id } = body;
-
-      // 检查角色是否存在
       const existingRole = await this.roleDAO.findById(id);
       if (!existingRole) {
         throw new RegistrationError('角色不存在');
@@ -192,42 +185,24 @@ export class RoleService {
   async getRolePermissionsAndRouteTree(body: GetRoleByIdModel, request: Request): Promise<GetRolePermissionsAndRouteTreeResponse> {
     try {
       const { id } = body;
-      
-      // 1. 获取角色信息
       const role = await this.roleDAO.findById(id);
       if (!role) {
         throw new RegistrationError('角色不存在');
       }
 
       this.logger.log(`获取角色 ${role.roleName} (${id}) 的权限和路由树`);
-
-      // 2. 获取 API 权限
       const apiPermissions = role.apiPermissions || [];
-
-      // 3. 获取路由权限
       const routePermissions = role.routePermissions || [];
-
-      // 4. 检查是否为管理员角色
       const isAdmin = role.roleCode === 'SUPER_ADMIN' || role.roleCode === 'ADMIN';
-
-      // 5. 获取系统所有激活的菜单
       const allMenus = await this.menuItemDAO.findAll();
       const activeMenus = allMenus.filter(menu => menu.isActive);
 
       let routeTree: RouteTreeNode[] = [];
-
-      // 6. 根据角色类型构建路由树
       if (isAdmin) {
-        // 管理员返回全部菜单树
         routeTree = this.buildRouteTree(activeMenus);
-        this.logger.log(`管理员角色，返回全部菜单树，根节点数量: ${routeTree.length}`);
       } else if (routePermissions.length > 0) {
-        // 普通角色：根据路由权限筛选菜单
         const allowedMenus = this.filterMenusByPermissions(activeMenus, routePermissions);
         routeTree = this.buildRouteTree(allowedMenus);
-        this.logger.log(`普通角色，筛选后的路由树根节点数量: ${routeTree.length}`);
-      } else {
-        this.logger.warn(`角色 ${role.roleName} 没有任何路由权限`);
       }
 
       return {
@@ -253,18 +228,11 @@ export class RoleService {
    * 根据路由权限筛选菜单，并自动包含必要的父菜单
    */
   private filterMenusByPermissions(menus: MenuItemModel[], routePermissions: string[]): MenuItemModel[] {
-    // 1. 精确匹配有权限的菜单
     const directlyAllowedMenus = menus.filter(menu => {
       return routePermissions.includes(menu.path);
     });
-    
-    this.logger.debug(`基于角色权限精确匹配的菜单数量: ${directlyAllowedMenus.length}`);
-    
-    // 2. 自动包含必要的父菜单
     const allowedMenuIds = new Set(directlyAllowedMenus.map(menu => menu.id));
     const menuMap = new Map(menus.map(menu => [menu.id, menu]));
-    
-    // 遍历所有有权限的菜单，确保其父级菜单也被包含
     directlyAllowedMenus.forEach(menu => {
       let currentParentId = menu.parentId;
       while (currentParentId) {
@@ -272,15 +240,12 @@ export class RoleService {
           const parentMenu = menuMap.get(currentParentId);
           if (parentMenu) {
             allowedMenuIds.add(currentParentId);
-            this.logger.debug(`自动包含父菜单: ${parentMenu.title} (${parentMenu.path})`);
           }
         }
         const parentMenu = menuMap.get(currentParentId);
         currentParentId = parentMenu?.parentId;
       }
     });
-    
-    // 3. 构建最终的菜单列表
     const finalAllowedMenus = Array.from(allowedMenuIds)
       .map(id => menuMap.get(id))
       .filter(Boolean);
@@ -294,8 +259,6 @@ export class RoleService {
   private buildRouteTree(menuItems: MenuItemModel[]): RouteTreeNode[] {
     const menuMap = new Map<string, RouteTreeNode>();
     const rootMenus: RouteTreeNode[] = [];
-
-    // 过滤掉层级和排序为空、null 或 0 的菜单项
     const filteredMenuItems = menuItems.filter(item => {
       const hasValidLevel = item.level !== null && item.level !== undefined && item.level !== 0;
       const hasValidOrder = item.order !== null && item.order !== undefined && item.order !== 0;
@@ -349,22 +312,12 @@ export class RoleService {
   // 获取所有API权限和完整路由树
   async getAllPermissionsAndRouteTree(request: Request): Promise<GetAllPermissionsAndRouteTreeResponse> {
     try {
-      // 1. 直接从 API 表获取所有激活的 API 权限
       const allApis = await this.apiDAO.findAll();
       const allApiPermissions = allApis.map(api => api.key);
-
-      // 2. 获取所有激活的菜单
       const allMenus = await this.menuItemDAO.findAll();
       const activeMenus = allMenus.filter(menu => menu.isActive);
-
-      // 3. 构建完整路由树
       const routeTree = this.buildRouteTree(activeMenus);
-
-      // 4. 收集所有路由权限（从菜单路径中提取）
       const allRoutePermissions = activeMenus.map(menu => menu.path);
-
-      this.logger.log(`获取到 ${allApiPermissions.length} 个API权限，${routeTree.length} 个路由根节点`);
-
       return {
         apiPermissions: allApiPermissions,
         routePermissions: allRoutePermissions,

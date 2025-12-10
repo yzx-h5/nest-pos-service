@@ -101,7 +101,6 @@ export class MessageService {
   async markAllAsRead(req: AuthenticatedRequest): Promise<{ modifiedCount: number }> {
     const uid = req.user._id.toString();
     const count = await this.messageDAO.markAllAsRead(uid);
-    // 清除该用户的未读消息数缓存
     await this.clearUnreadCountCache(uid);
     return { modifiedCount: count };
   }
@@ -112,7 +111,6 @@ export class MessageService {
   async deleteMessage(messageId: string): Promise<MessageModel> {
     const message = await this.getMessageById(messageId);
     const result = await this.messageDAO.deleteMessage(messageId);
-    // 清除该用户的未读消息数缓存
     await this.clearUnreadCountCache(message.uid.toString());
     return result;
   }
@@ -143,7 +141,6 @@ export class MessageService {
       // 1. 先尝试从 Redis 获取缓存
       const cachedCount = await this.redisService.get(cacheKey);
       if (cachedCount !== null) {
-        this.logger.debug(`从缓存获取未读消息数: uid=${uid}, count=${cachedCount}`);
         return { unreadCount: parseInt(cachedCount, 10) };
       }
 
@@ -161,7 +158,6 @@ export class MessageService {
       this.logger.debug(`从数据库查询未读消息数并缓存: uid=${uid}, count=${unreadCount}`);
       return { unreadCount };
     } catch (error) {
-      // Redis 异常时降级到直接查询数据库
       this.logger.warn(`Redis获取未读消息数失败，降级查询数据库: ${error.message}`);
       const stats = await this.messageDAO.getMessageStats(uid);
       return { unreadCount: stats.unreadCount };
@@ -175,7 +171,6 @@ export class MessageService {
     try {
       const cacheKey = `${this.UNREAD_COUNT_CACHE_PREFIX}${uid}`;
       await this.redisService.del(cacheKey);
-      this.logger.debug(`清除未读消息数缓存: uid=${uid}`);
     } catch (error) {
       this.logger.warn(`清除未读消息数缓存失败: ${error.message}`);
     }
@@ -236,9 +231,7 @@ export class MessageService {
     if (suggestions && suggestions.length > 0) {
       content += `\n\n改进建议：\n${suggestions.map((s, i) => `${i + 1}. ${s}`).join('\n')}`;
     }
-
     content += '\n\n请根据反馈修改后重新提交。';
-
     const messageDto: CreateMessageDto = {
       uid,
       type: MessageType.REVIEW_REJECTED,
@@ -270,14 +263,12 @@ export class MessageService {
     productName: string,
     reason: string,
   ): Promise<MessageModel> {
-    const content = `您的产品"${productName}"需要人工审核。\n\n原因：${reason}\n\n我们会尽快完成审核，请耐心等待。`;
-
     const messageDto: CreateMessageDto = {
       uid,
       type: MessageType.REVIEW_PENDING,
       priority: MessagePriority.NORMAL,
       title: '产品待人工审核',
-      content,
+      content: `您的产品"${productName}"需要人工审核。\n\n原因：${reason}\n\n我们会尽快完成审核，请耐心等待。`,
       relatedId: productId,
       relatedType: 'product',
       metadata: {
@@ -387,14 +378,12 @@ export class MessageService {
     reason: string,
     fileName?: string,
   ): Promise<MessageModel> {
-    const content = `很抱歉，您上传的${fileName ? `文件"${fileName}"` : '文件'}未通过审核。\n\n拒绝原因：${reason}\n\n请重新上传符合规范的文件。`;
-
     const messageDto: CreateMessageDto = {
       uid,
       type: MessageType.REVIEW_REJECTED,
       priority: MessagePriority.HIGH,
       title: '文件审核未通过',
-      content,
+      content: `很抱歉，您上传的${fileName ? `文件"${fileName}"` : '文件'}未通过审核。\n\n拒绝原因：${reason}\n\n请重新上传符合规范的文件。`,
       relatedId: fileId,
       relatedType: 'file',
       metadata: {
@@ -403,7 +392,6 @@ export class MessageService {
         reason,
       },
     };
-
     const message = await this.createMessage(messageDto);
     this.logger.log(`文件审核拒绝消息已发送: 用户 ${uid}, 文件 ${fileId}`);
     return message;
@@ -426,7 +414,6 @@ export class MessageService {
     });
 
     const content = `您的账户密码已于 ${timeStr} 成功修改。\n\n如果这不是您本人的操作，请立即联系客服或重置密码以保护账户安全。`;
-
     const messageDto: CreateMessageDto = {
       uid,
       type: MessageType.SYSTEM,
@@ -463,7 +450,6 @@ export class MessageService {
         timestamp: new Date(),
       },
     };
-
     const message = await this.createMessage(messageDto);
     this.logger.log(`安全提醒消息已发送: 用户 ${uid}, 类型 ${alertType}`);
     return message;

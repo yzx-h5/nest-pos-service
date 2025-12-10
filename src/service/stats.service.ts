@@ -24,7 +24,6 @@ export class StatsService {
   }
 
   async getStats(): Promise<StatsResponseType> {
-    // 使用计时器记录数据库查询时间
     const timer = this.metricsService.createTimer();
     
     try {
@@ -42,8 +41,6 @@ export class StatsService {
         this.measureDbQuery('count', 'products', () => this.productDAO.count()),
         this.measureDbQuery('count', 'roles', () => this.roleDAO.count()),
       ]);
-
-      // 计算活跃用户数（这里可以根据实际业务逻辑调整）
       const activeUsers = totalUsers;
       const totalRoutes = totalMenuItems;
       this.metricsService.setActiveUsers(activeUsers);

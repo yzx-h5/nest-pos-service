@@ -39,25 +39,19 @@ export class TemplateService {
 
   /**
    * 从模板的 uid 字段中提取用户 ID 字符串
-   * uid 可能是 Types.ObjectId 或 populated 的 PopulatedUserInfo 对象
    */
   private extractUserId(uid: Types.ObjectId | PopulatedUserInfo | unknown): string {
-    // 检查是否是 ObjectId 实例
     if (uid instanceof Types.ObjectId) {
       return uid.toString();
     }
-    // 检查是否是 populated 的对象（有 _id 属性）
-    if (
-      typeof uid === 'object' && 
-      uid !== null && 
-      '_id' in uid
-    ) {
-      const populatedUid = uid as { _id: string | Types.ObjectId };
-      const id = populatedUid._id;
-      return typeof id === 'string' ? id : id.toString();
+    if (typeof uid === 'object' && uid !== null && '_id' in uid) {
+      const populatedUid = uid as PopulatedUserInfo;
+      return populatedUid._id;
     }
-    // 否则尝试转换为 ObjectId 并转换为字符串
-    return (uid as Types.ObjectId).toString();
+    if (typeof uid === 'string') {
+      return uid;
+    }
+    throw new Error(`无法提取用户 ID: 不支持的 uid 类型 ${typeof uid}`);
   }
 
   /**
@@ -84,8 +78,6 @@ export class TemplateService {
   async create(body: CreateTemplateModel, request: Request): Promise<CreateTemplateResponse> {
     try {
       const { _id: uid } = get(request, 'user');
-
-      // 检查模板名称是否已存在
       const nameExists = await this.templateDAO.checkNameExists(
         uid.toString(),
         body.templateName
@@ -119,8 +111,6 @@ export class TemplateService {
       if (!template) {
         throw new NotFoundException('模板不存在');
       }
-
-      // 检查权限: 管理员或模板所有者可以查看
       const isAdminUser = await this.isAdmin(uid.toString());
       const templateUid = this.extractUserId(template.uid);
       if (!isAdminUser && templateUid !== uid.toString()) {
@@ -147,13 +137,10 @@ export class TemplateService {
         throw new NotFoundException('模板不存在');
       }
 
-      // 检查权限: 只有模板所有者可以更新
       const templateUid = this.extractUserId(template.uid);
       if (templateUid !== uid.toString()) {
         throw new RegistrationError('无权修改此模板');
       }
-
-      // 如果更新了模板名称,检查是否重复
       if (body.templateName && body.templateName !== template.templateName) {
         const nameExists = await this.templateDAO.checkNameExists(
           uid.toString(),
@@ -185,8 +172,6 @@ export class TemplateService {
       if (!template) {
         throw new NotFoundException('模板不存在');
       }
-
-      // 检查权限: 只有模板所有者可以删除
       const templateUid = this.extractUserId(template.uid);
       if (templateUid !== uid.toString()) {
         throw new RegistrationError('无权删除此模板');
@@ -207,12 +192,10 @@ export class TemplateService {
     try {
       const { _id: uid } = get(request, 'user');
       const { ids } = body;
-
-      // 检查所有模板是否都属于当前用户
       for (const id of ids) {
         const template = await this.templateDAO.findById(id);
         if (!template) {
-          continue; // 跳过不存在的模板
+          continue;
         }
         const templateUid = this.extractUserId(template.uid);
         if (templateUid !== uid.toString()) {
@@ -235,28 +218,20 @@ export class TemplateService {
     try {
       const { _id: uid } = get(request, 'user');
       const { id, templateName } = body;
-
       const template = await this.templateDAO.findById(id);
       if (!template) {
         throw new NotFoundException('模板不存在');
       }
-
-      // 检查权限: 管理员或模板所有者可以克隆
       const isAdminUser = await this.isAdmin(uid.toString());
       const templateUid = this.extractUserId(template.uid);
       if (!isAdminUser && templateUid !== uid.toString()) {
         throw new RegistrationError('无权克隆此模板');
       }
-
-      // 生成新模板名称
       const newName = templateName || `${template.templateName} (副本)`;
-
-      // 检查新名称是否重复
       const nameExists = await this.templateDAO.checkNameExists(uid.toString(), newName);
       if (nameExists) {
         throw new RegistrationError('模板名称已存在');
       }
-
       const result = await this.templateDAO.clone(id, newName, uid.toString());
       return result;
     } catch (error) {
@@ -271,14 +246,8 @@ export class TemplateService {
   async query(body: QueryTemplateModel, request: Request): Promise<QueryTemplateResponse> {
     try {
       const { _id: uid } = get(request, 'user');
-
-      // 检查是否是管理员
       const isAdminUser = await this.isAdmin(uid.toString());
-
-      // 过滤掉无效的查询条件
       const filters = this.cleanQueryFilters(body);
-
-      // 确保 sortOrder 是正确的类型
       const queryParams = {
         ...filters,
         sortOrder: (filters.sortOrder === 'asc' || filters.sortOrder === 'desc') ? filters.sortOrder : 'desc' as 'asc' | 'desc',
@@ -286,10 +255,8 @@ export class TemplateService {
 
       let result;
       if (isAdminUser) {
-        // 管理员分页查询所有模板
         result = await this.templateDAO.query(queryParams);
       } else {
-        // 普通用户只分页查询自己的模板
         result = await this.templateDAO.query({
           ...queryParams,
           uid: uid.toString(),
@@ -309,19 +276,13 @@ export class TemplateService {
   async findAll(body: QueryTemplateModel, request: Request): Promise<FindAllTemplateResponse> {
     try {
       const { _id: uid } = get(request, 'user');
-
-      // 检查是否是管理员
       const isAdminUser = await this.isAdmin(uid.toString());
-
-      // 过滤掉无效的查询条件
       const filters = this.cleanQueryFilters(body);
 
       let result;
       if (isAdminUser) {
-        // 管理员查询所有模板
         result = await this.templateDAO.findAll(filters);
       } else {
-        // 普通用户只查询自己的模板
         result = await this.templateDAO.findByUserId(uid.toString(), filters);
       }
 
@@ -338,17 +299,9 @@ export class TemplateService {
    */
   private cleanQueryFilters(filters: QueryTemplateModel): Partial<QueryTemplateModel> {
     const cleaned = { ...filters };
-
-    // 需要清理的字段列表
     const fieldsToClean = ['templateName', 'routeId', 'componentId', 'parentId', 'channel', 'status'];
-
     fieldsToClean.forEach(field => {
       const value = cleaned[field];
-      
-      // 移除以下情况的过滤条件:
-      // 1. 空字符串
-      // 2. 包含"全部"的字符串
-      // 3. undefined 或 null
       if (
         value === '' || 
         value === undefined || 

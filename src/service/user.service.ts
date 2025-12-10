@@ -53,7 +53,6 @@ export class UserService {
     try {
       const { _id: uid, role } = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
-
       const { id } = body;
       const result = await this.userDAO.getById(id);
       return { user: result };
@@ -64,7 +63,6 @@ export class UserService {
 
   async query(body: QueryTableModel): Promise<QueryUserResponse> {
     try {
-      // 首先查询用户基本信息
       const result = await this.userDAO.query(body);
       if (result && result.records && Array.isArray(result.records)) {
         const usersWithRoles = await Promise.all(

@@ -311,7 +311,6 @@ export class ConcurrentQueueManager {
     const tempKey = `${queueName}:processing:temp`;
     
     try {
-      // 将除了要删除的jobId之外的所有任务移到临时队列
       let item;
       while ((item = await this.redisService.rpop(processingKey)) !== null) {
         if (item !== jobId) {

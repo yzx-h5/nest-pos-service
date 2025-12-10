@@ -34,14 +34,9 @@ export class AISessionService {
   async createSession(body: CreateAISessionModel, request: Request): Promise<CreateSessionResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      
-      // 验证用户ID是否匹配
       if (body.userId !== userId) {
         throw new Error('用户ID不匹配');
       }
-
-      this.logger.log(`创建AI会话: ${body.title} for user: ${userId}`);
-      
       const session = await this.aiSessionDAO.create({
         title: body.title,
         userId: body.userId,
@@ -108,15 +103,10 @@ export class AISessionService {
   ): Promise<GetSessionMessagesResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      
-      // 验证会话是否属于当前用户
       const isOwner = await this.aiSessionDAO.checkSessionOwnership(sessionId, userId);
       if (!isOwner) {
         throw new Error('无权访问该会话');
       }
-
-      this.logger.log(`获取会话消息: ${sessionId}, page: ${query.page}, limit: ${query.limit}`);
-      
       const result = await this.aiSessionMessageDAO.findBySessionId(
         sessionId,
         query.page || 1,

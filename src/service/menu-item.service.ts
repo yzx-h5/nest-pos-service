@@ -45,8 +45,6 @@ export class MenuItemService {
   async findOne(data: GetMenuItemByIdModel, request: Request): Promise<GetMenuItemResponse> {
     try {
       const { id } = data;
-      
-      this.logger.log(`查询菜单项: ${id}`);
       const menuItem = await this.menuItemDAO.findById(id);
       
       if (!menuItem) {
@@ -62,7 +60,6 @@ export class MenuItemService {
   async findAll(request: Request): Promise<FindAllMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      this.logger.log('查询所有菜单项');
       const menuItems = await this.menuItemDAO.findAll(userId);
       return menuItems;
     } catch (error) {
@@ -74,7 +71,6 @@ export class MenuItemService {
   async query(data: QueryTableModel, request: Request): Promise<QueryMenuItemResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      this.logger.log(`分页查询菜单项: ${JSON.stringify(data)}`);
       const result = await this.menuItemDAO.query(data, userId);
       return result;
     } catch (error) {

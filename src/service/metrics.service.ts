@@ -9,7 +9,6 @@ import {
 
 @Injectable()
 export class MetricsService implements OnModuleInit {
-  // Counter: 计数器指标 - 只能增加
   private readonly httpRequestsTotal = new Counter({
     name: 'http_requests_total',
     help: 'HTTP请求总数',
@@ -22,7 +21,6 @@ export class MetricsService implements OnModuleInit {
     labelNames: ['operation', 'user_id'],
   });
 
-  // Gauge: 仪表盘指标 - 可增可减
   private readonly activeUsersGauge = new Gauge({
     name: 'active_users_current',
     help: '当前活跃用户数',
@@ -45,7 +43,7 @@ export class MetricsService implements OnModuleInit {
     name: 'http_request_duration_seconds',
     help: 'HTTP请求持续时间（秒）',
     labelNames: ['method', 'route'],
-    buckets: [0.1, 0.5, 1, 2, 5, 10], // 自定义桶
+    buckets: [0.1, 0.5, 1, 2, 5, 10],
   });
 
   private readonly dbQueryDuration = new Histogram({
@@ -193,7 +191,6 @@ export class MetricsService implements OnModuleInit {
         } catch (error) {
           const duration = (Date.now() - start) / 1000;
           console.log(`方法 ${propertyName} 执行失败，耗时: ${duration}秒`);
-          
           throw error;
         }
       };

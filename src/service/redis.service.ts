@@ -13,15 +13,12 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private memoryCache: Map<string, RedisCacheItem> = new Map();
   private readonly maxMemoryCacheSize = 1000;
   
-  // 单例检查
   private static instance: RedisService | null = null;
   private initialized = false;
   
-  // 连接池配置
   private readonly poolOptions: RedisPoolOptions;
   private readonly redisOptions: RedisOptions;
   
-  // 统计信息
   private stats = {
     connectionsCreated: 0,
     connectionsDestroyed: 0,
@@ -32,26 +29,23 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     lastHealthCheck: Date.now(),
   };
 
-  // 健康检查和维护
   private healthCheckInterval?: NodeJS.Timeout;
   private memoryCleanupInterval?: NodeJS.Timeout;
   private poolMaintenanceInterval?: NodeJS.Timeout;
 
   constructor() {
-    // 检查是否已经有实例
     if (RedisService.instance) {
       return RedisService.instance;
     }
     
     RedisService.instance = this;
     
-    // 配置连接池选项
     this.poolOptions = {
       maxPoolSize: configuration.redisMaxPoolSize,
       minPoolSize: configuration.redisMinPoolSize,
       acquireTimeoutMillis: configuration.redisConnectTimeout,
       idleTimeoutMillis: configuration.redisIdleTimeout,
-      evictionRunIntervalMillis: 30000, // 30秒
+      evictionRunIntervalMillis: 30000,
       numTestsPerEvictionRun: 3,
       softIdleTimeoutMillis: configuration.redisIdleTimeout / 2,
       testOnBorrow: true,
@@ -59,7 +53,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       testWhileIdle: true,
     };
 
-    // 配置Redis选项
     this.redisOptions = {
       host: configuration.redisHost,
       port: configuration.redisPort,
@@ -73,17 +66,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       connectionName: configuration.redisConnectionName,
       keepAlive: configuration.redisKeepAlive ? 30000 : 0,
       family: 4,
-      // 连接池相关配置
       enableReadyCheck: true,
-      // 重试策略
       retryStrategy: (times: number) => {
         const delay = Math.min(times * 50, 2000);
-        if (times <= 3) { // 只在前3次重试时记录日志
+        if (times <= 3) {
           this.logger.warn(`Redis重试第${times}次，延迟${delay}ms`);
         }
         return delay;
       },
-      // 重连策略
       reconnectOnError: (err: Error) => {
         this.logger.error('Redis连接错误，尝试重连', err.message);
         return err.message.includes('READONLY') || err.message.includes('ETIMEDOUT');
@@ -92,7 +82,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit() {
-    // 防止重复初始化
     if (this.initialized) {
       this.logger.log('Redis连接池初始化完成');
       return;
@@ -101,13 +90,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     this.logger.log('正在初始化Redis连接池...');
     
     try {
-      // 创建最小连接数的连接
       await this.createMinimumConnections();
-      
-      // 设置事件监听器
       this.setupEventListeners();
-      
-      // 启动定期任务
       this.startPeriodicTasks();
       
       this.initialized = true;
@@ -122,10 +106,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     if (!this.initialized) {
       return;
     }
+
     
-    this.logger.log('正在关闭Redis连接池...');
-    
-    // 清理定期任务
     if (this.healthCheckInterval) {
       clearInterval(this.healthCheckInterval);
     }
@@ -136,7 +118,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       clearInterval(this.poolMaintenanceInterval);
     }
     
-    // 关闭所有连接
     const closePromises = this.clients.map(client => {
       return client.quit().catch(err => {
         this.logger.warn('关闭Redis连接时出错', err);
@@ -160,11 +141,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private async createMinimumConnections(): Promise<void> {
     const createPromises = [];
     for (let i = 0; i < this.poolOptions.minPoolSize; i++) {
-      // 添加延迟避免并发问题
       createPromises.push(
         new Promise(async (resolve, reject) => {
           try {
-            // 添加随机延迟 0-500ms
             await new Promise(r => setTimeout(r, Math.random() * 500));
             const client = await this.createConnection();
             resolve(client);
@@ -188,28 +167,24 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         reject(new Error('Redis连接超时'));
       }, this.redisOptions.connectTimeout);
 
-      // 如果连接已经就绪，直接resolve
       if (client.status === 'ready') {
         clearTimeout(timeout);
         resolve();
         return;
       }
 
-      // 连接就绪事件
       const onReady = () => {
         clearTimeout(timeout);
         client.removeListener('error', onError);
         resolve();
       };
 
-      // 连接错误事件
       const onError = (err: Error) => {
         clearTimeout(timeout);
         client.removeListener('ready', onReady);
         reject(err);
       };
 
-      // 监听就绪和错误事件
       client.on('ready', onReady);
       client.on('error', onError);
     });
@@ -218,7 +193,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     this.availableClients.push(client);
     this.stats.connectionsCreated++;
     
-    // 设置连接事件监听器
     this.setupConnectionEventListeners(client);
     return client;
   }
@@ -246,35 +220,23 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn('Redis连接已结束');
       this.removeConnection(client);
     });
-    
-    // 移除connect和ready事件的日志，减少噪音
   }
 
-  /**
-   * 设置事件监听器
-   */
   private setupEventListeners(): void {
-    // 事件监听器已在创建连接时设置
   }
 
-  /**
-   * 启动定期任务
-   */
   private startPeriodicTasks(): void {
-    // 健康检查
     this.healthCheckInterval = setInterval(() => {
       this.performHealthCheck();
-    }, 30000); // 每30秒检查一次
+    }, 30000);
 
-    // 内存缓存清理
     this.memoryCleanupInterval = setInterval(() => {
       this.cleanupExpiredMemoryCache();
-    }, 60000); // 每分钟清理一次
+    }, 60000);
 
-    // 连接池维护
     this.poolMaintenanceInterval = setInterval(() => {
       this.maintainConnectionPool();
-    }, 30000); // 每30秒维护一次
+    }, 30000);
   }
 
   /**
@@ -284,13 +246,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const startTime = Date.now();
     
     try {
-      // 检查是否有可用连接
       if (this.availableClients.length > 0) {
         const client = this.availableClients.shift()!;
         
-        // 确保连接是就绪状态
         if (client.status !== 'ready') {
-          // 如果连接不是就绪状态，尝试重新连接
           try {
             await client.connect();
             await new Promise<void>((resolve, reject) => {
@@ -320,7 +279,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
               client.on('error', onError);
             });
           } catch (error) {
-            // 连接失败，移除这个连接并重新获取
             this.removeConnection(client);
             return await this.acquireConnection();
           }
@@ -330,11 +288,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         return client;
       }
 
-      // 如果没有可用连接且未达到最大连接数，创建新连接
       if (this.clients.length < this.poolOptions.maxPoolSize) {
         const client = await this.createConnection();
         this.busyClients.add(client);
-        // 从可用连接列表中移除（因为刚创建时会加入）
         const index = this.availableClients.indexOf(client);
         if (index > -1) {
           this.availableClients.splice(index, 1);
@@ -342,7 +298,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         return client;
       }
 
-      // 等待连接可用
       return await this.waitForAvailableConnection();
     } catch (error) {
       this.logger.error('获取Redis连接失败', error);
@@ -417,15 +372,12 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const startTime = Date.now();
     let lastError: Error | null = null;
 
-    // 实现重试机制
     for (let attempt = 1; attempt <= this.redisOptions.maxRetriesPerRequest + 1; attempt++) {
       try {
         client = await this.acquireConnection();
         
-        // 对于重要的操作，增加超时时间
         const extendedTimeout = this.shouldExtendTimeout(operationName);
         if (extendedTimeout) {
-          // 为关键操作增加超时时间
           const result = await Promise.race([
             operation(client),
             new Promise<T>((_, reject) => {
@@ -445,24 +397,19 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         lastError = error as Error;
         this.stats.failedCommands++;
         
-        // 如果是最后一次尝试，或者是不可重试的错误，直接抛出
         if (attempt > this.redisOptions.maxRetriesPerRequest || !this.shouldRetry(error as Error)) {
-          // 只在最后一次尝试失败时记录错误日志
           if (attempt > this.redisOptions.maxRetriesPerRequest) {
             this.logger.error(`Redis命令执行失败: ${operationName} (尝试 ${attempt}/${this.redisOptions.maxRetriesPerRequest + 1})`, error);
           }
           throw error;
         }
 
-        // 如果连接有问题，移除并获取新连接
         if (client && this.isConnectionError(error as Error)) {
           this.removeConnection(client);
           client = null;
         }
 
-        // 等待一段时间后重试
-        const delay = Math.min(attempt * 1000, 3000); // 最多等待3秒
-        // 只在前3次重试时记录警告日志
+        const delay = Math.min(attempt * 1000, 3000);
         if (attempt <= 3) {
           this.logger.warn(`Redis命令重试: ${operationName} (尝试 ${attempt}/${this.redisOptions.maxRetriesPerRequest + 1})，${delay}ms后重试`);
         }
@@ -475,7 +422,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    // 如果所有重试都失败了，抛出最后的错误
     const duration = Date.now() - startTime;
     this.stats.totalResponseTime += duration;
     throw lastError || new Error(`Redis命令执行失败: ${operationName}`);
@@ -485,19 +431,17 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * 判断是否应该为特定操作扩展超时时间
    */
   private shouldExtendTimeout(operationName: string): number | null {
-    // 为关键操作增加超时时间
     const criticalOperations = ['set', 'get', 'setKeyWithExpiration', 'hset', 'hget'];
     if (criticalOperations.includes(operationName)) {
-      return 15000; // 15秒超时
+      return 15000;
     }
     
-    // 为复杂操作增加更长的超时时间
     const complexOperations = ['getMemoryInfo', 'getKeysByPattern'];
     if (complexOperations.includes(operationName)) {
-      return 30000; // 30秒超时
+      return 30000;
     }
     
-    return null; // 使用默认超时
+    return null;
   }
 
   /**
@@ -543,7 +487,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       
       this.stats.isHealthy = true;
       this.stats.lastHealthCheck = Date.now();
-      // 移除健康检查成功的日志，减少噪音
     } catch (error) {
       this.stats.isHealthy = false;
       this.logger.warn('Redis健康检查失败', error);
@@ -555,33 +498,18 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   private async maintainConnectionPool(): Promise<void> {
     try {
-      // 移除空闲超时的连接
-      const now = Date.now();
-      const idleTimeout = this.poolOptions.idleTimeoutMillis;
-      let removedCount = 0;
-      
       for (const client of this.availableClients) {
-        // 检查连接是否空闲太久
         if (this.clients.length > this.poolOptions.minPoolSize) {
-          // 简单的空闲检查，实际应该记录每个连接的最后使用时间
           if (this.availableClients.length > this.poolOptions.minPoolSize) {
             const index = this.availableClients.indexOf(client);
             if (index > -1) {
               this.availableClients.splice(index, 1);
               this.removeConnection(client);
               await client.quit();
-              removedCount++;
             }
           }
         }
       }
-
-      // 只在移除连接时记录日志
-      if (removedCount > 0) {
-        this.logger.debug(`移除 ${removedCount} 个空闲连接`);
-      }
-
-      // 确保最小连接数
       let createdCount = 0;
       while (this.clients.length < this.poolOptions.minPoolSize) {
         try {
@@ -593,7 +521,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
         }
       }
 
-      // 只在创建连接时记录日志
       if (createdCount > 0) {
         this.logger.debug(`创建 ${createdCount} 个连接以满足最小连接数`);
       }
@@ -741,11 +668,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * 清除内存缓存
    */
   clearMemoryCache(): void {
-    const beforeSize = this.memoryCache.size;
     this.memoryCache.clear();
-    if (beforeSize > 0) {
-      this.logger.log(`内存缓存已清理，清理前条目数: ${beforeSize}`);
-    }
   }
 
   /**
@@ -767,18 +690,11 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   private cleanupExpiredMemoryCache(): void {
     const now = Date.now();
-    let cleanedCount = 0;
 
     for (const [key, data] of this.memoryCache.entries()) {
       if (data.expiry <= now) {
         this.memoryCache.delete(key);
-        cleanedCount++;
       }
-    }
-
-    // 只在清理了较多条目时记录日志
-    if (cleanedCount > 10) {
-      this.logger.debug(`清理了 ${cleanedCount} 个过期的内存缓存条目`);
     }
   }
 
@@ -786,7 +702,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    * 设置内存缓存
    */
   setMemoryCache<T = unknown>(key: string, value: T, ttlSeconds: number = 300): void {
-    // 如果缓存已满，清理最旧的条目
     if (this.memoryCache.size >= this.maxMemoryCacheSize) {
       const firstKey = this.memoryCache.keys().next().value;
       if (firstKey) {
@@ -902,7 +817,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * 列表右侧推入
+   * 列表左侧推入
    */
   async lpush(key: string, ...values: string[]): Promise<number> {
     return await this.executeCommand(async (client) => {

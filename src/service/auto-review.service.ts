@@ -38,12 +38,10 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
   ) {}
 
   async onModuleInit() {
-    this.logger.log('自动审核处理器服务启动');
     this.startProcessing();
   }
 
   async onModuleDestroy() {
-    this.logger.log('自动审核处理器服务停止');
     this.stopProcessing();
   }
 
@@ -51,14 +49,11 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 开始处理队列
    */
   private startProcessing(): void {
-    // 每5秒检查一次队列
     this.processingInterval = setInterval(async () => {
       if (!this.isProcessing) {
         await this.processQueue();
       }
     }, 5000);
-
-    this.logger.log('队列处理器已启动，每5秒检查一次队列');
   }
 
   /**
@@ -78,20 +73,18 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     this.isProcessing = true;
 
     try {
-      // 处理产品审核队列
       while (true) {
         const job = await this.queueManager.getNextJob(this.productQueueName);
         if (!job) {
-          break; // 没有待处理的任务
+          break;
         }
         await this.processJob(job, this.productQueueName);
       }
 
-      // 处理文件审核队列
       while (true) {
         const job = await this.queueManager.getNextJob(this.fileQueueName);
         if (!job) {
-          break; // 没有待处理的任务
+          break;
         }
         await this.processJob(job, this.fileQueueName);
       }
@@ -106,8 +99,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 处理单个任务
    */
   private async processJob(job: QueueJob, queueName: string): Promise<void> {
-    this.logger.log(`开始处理任务: ${job.id}, 类型: ${job.type}`);
-
     try {
       switch (job.type) {
         case 'product-review':
@@ -123,9 +114,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       }
 
       await this.queueManager.completeJob(queueName, job.id);
-      this.logger.log(`任务处理完成: ${job.id}`);
     } catch (error) {
-      // 安全的错误日志记录，避免循环引用
       const errorInfo = {
         message: error.message,
         name: error.name,
@@ -141,24 +130,17 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    */
   private async processProductReview(job: QueueJob): Promise<void> {
     const productData = job.data as ProductReviewData;
-    
-    this.logger.log(`开始审核产品: ${productData.pid}`);
 
     try {
-      // 执行自动审核
       const reviewResult: ReviewResult = await this.autoReviewUtils.reviewProduct(productData);
-
-      // 根据审核结果更新产品状态
       const newStatus = this.autoReviewUtils.getProductStatusFromReview(reviewResult);
       
-      // 更新产品状态
       const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: newStatus,
-        role: 'admin' // 系统自动审核使用管理员权限
+        role: 'admin'
       };
 
-      // 如果审核不通过或需要人工审核，添加审核备注
       if (!reviewResult.approved || newStatus === ProductStatus.UNDER_REVIEW) {
         updateData.reviewNote = reviewResult.reason;
         if (reviewResult.suggestions && reviewResult.suggestions.length > 0) {
@@ -169,19 +151,8 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       }
 
       await this.productDAO.updateProductStatus(updateData);
-      this.logger.log(`产品 ${productData.pid} 审核完成`, {
-        pid: productData.pid,
-        score: reviewResult.score,
-        approved: reviewResult.approved,
-        status: newStatus,
-        reason: reviewResult.reason,
-        riskLevel: reviewResult.riskLevel
-      });
-
-      // 根据审核结果发送消息通知
       await this.sendReviewNotificationMessage(productData, newStatus, reviewResult);
 
-      // 如果需要人工审核，发送通知
       if (newStatus === ProductStatus.UNDER_REVIEW) {
         await this.notifyManualReview(productData, reviewResult);
       }
@@ -189,7 +160,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
     } catch (error) {
       this.logger.error(`产品审核失败: ${productData.pid}`, error);
       
-      // AI接口挂了，设置产品状态为需要人工审核
       const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: ProductStatus.UNDER_REVIEW,
@@ -199,9 +169,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       
       try {
         await this.productDAO.updateProductStatus(updateData);
-        this.logger.log(`产品 ${productData.pid} 已设置为需要人工审核（AI服务不可用）`);
-        
-        // 通知管理员 AI 服务不可用
         await this.notifyAdminAIServiceUnavailable('product', productData.pid, error.message);
       } catch (updateError) {
         this.logger.error(`更新产品状态失败: ${productData.pid}`, updateError);
@@ -217,21 +184,14 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    */
   private async processFileReview(job: QueueJob): Promise<void> {
     const fileData = job.data as FileReviewData;
-    
-    this.logger.log(`开始审核文件: ${fileData.docId}`);
 
     try {
-      // 执行AI文件审核
       const reviewResult: FileReviewResult = await this.fileReviewUtils.reviewFile(fileData);
-
-      // 根据审核结果更新文件状态
       const newState = this.fileReviewUtils.getFileStateFromReview(reviewResult);
       
-      // 准备审核备注
       let reviewNote = reviewResult.reason;
       if (!reviewResult.approved) {
         reviewNote += ` (风险等级: ${reviewResult.riskLevel})`;
-        // 添加详细的分类得分信息
         const scores = Object.entries(reviewResult.categoryScores)
           .filter(([key, score]) => score > 0.1 && key !== 'neutral')
           .map(([key, score]) => `${key}: ${(score * 100).toFixed(1)}%`)
@@ -241,24 +201,10 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         }
       }
 
-      // 更新文件状态
       await this.fileDAO.updateFileState(fileData.docId, newState, reviewNote);
-
-      // 记录审核结果
-      this.logger.log(`文件 ${fileData.docId} 审核完成`, {
-        docId: fileData.docId,
-        approved: reviewResult.approved,
-        flagged: reviewResult.flagged,
-        state: newState,
-        reason: reviewResult.reason,
-        riskLevel: reviewResult.riskLevel
-      });
-
-      // 发送文件审核结果消息通知
       await this.sendFileReviewNotificationMessage(fileData, newState, reviewResult);
 
     } catch (error) {
-      // 安全的错误日志记录，避免循环引用
       const errorInfo = {
         message: error.message,
         status: error.response?.status,
@@ -266,14 +212,10 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       };
       this.logger.error(`文件审核失败: ${fileData.docId}`, errorInfo);
       
-      // AI接口挂了，直接通过文件审核
       const reviewNote = `AI审核服务暂时不可用，文件已自动通过。错误信息: ${error.message}`;
       
       try {
         await this.fileDAO.updateFileState(fileData.docId, DocumentState.APPROVED, reviewNote);
-        this.logger.log(`文件 ${fileData.docId} 已自动通过（AI服务不可用）`);
-        
-        // 通知管理员 AI 服务不可用
         await this.notifyAdminAIServiceUnavailable('file', fileData.docId, error.message);
       } catch (updateError) {
         const updateErrorInfo = {
@@ -305,7 +247,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
 
       switch (status) {
         case ProductStatus.APPROVED:
-          // 审核通过
           await this.messageService.sendProductApprovedMessage(
             uid,
             productData.pid,
@@ -314,7 +255,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           break;
 
         case ProductStatus.REJECTED:
-          // 审核拒绝
           await this.messageService.sendProductRejectedMessage(
             uid,
             productData.pid,
@@ -325,7 +265,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           break;
 
         case ProductStatus.UNDER_REVIEW:
-          // 待人工审核
           await this.messageService.sendProductPendingReviewMessage(
             uid,
             productData.pid,
@@ -337,10 +276,7 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
         default:
           this.logger.warn(`未处理的产品状态: ${status}`);
       }
-
-      this.logger.log(`产品审核结果消息已发送: 用户 ${uid}, 产品 ${productData.pid}, 状态 ${status}`);
     } catch (error) {
-      // 消息发送失败不应该影响审核流程
       this.logger.error(`发送产品审核消息失败: ${productData.pid}`, error);
     }
   }
@@ -362,7 +298,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
 
       switch (state) {
         case DocumentState.APPROVED:
-          // 审核通过
           await this.messageService.sendFileApprovedMessage(
             uid,
             fileData.docId,
@@ -371,7 +306,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           break;
 
         case DocumentState.REJECTED:
-          // 审核拒绝
           await this.messageService.sendFileRejectedMessage(
             uid,
             fileData.docId,
@@ -381,19 +315,12 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
           break;
 
         case DocumentState.PENDING:
-          // 待审核状态，通常不需要发消息
-          this.logger.log(`文件 ${fileData.docId} 处于待审核状态，跳过消息通知`);
           break;
 
         default:
           this.logger.warn(`未处理的文件状态: ${state}`);
       }
-
-      if (state === DocumentState.APPROVED || state === DocumentState.REJECTED) {
-        this.logger.log(`文件审核结果消息已发送: 用户 ${uid}, 文件 ${fileData.docId}, 状态 ${state}`);
-      }
     } catch (error) {
-      // 消息发送失败不应该影响审核流程
       this.logger.error(`发送文件审核消息失败: ${fileData.docId}`, error);
     }
   }
@@ -402,7 +329,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
    * 发送人工审核通知
    */
   private async notifyManualReview(productData: ProductReviewData, reviewResult: ReviewResult): Promise<void> {
-    // 这里可以实现发送邮件、消息等通知逻辑
     this.logger.warn(`产品需要人工审核: ${productData.pid}`, {
       pid: productData.pid,
       productName: productData.productName,
@@ -410,9 +336,6 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       reason: reviewResult.reason,
       suggestions: reviewResult.suggestions
     });
-
-    // TODO: 集成邮件或消息通知系统
-    // await this.emailService.sendManualReviewNotification(productData, reviewResult);
   }
 
   /**
@@ -553,15 +476,12 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
   ): Promise<void> {
     try {
       const adminUserIds = await this.getAdminUserIds();
-      
       if (adminUserIds.length === 0) {
         this.logger.warn('未找到管理员用户，无法发送 AI 服务不可用通知');
         return;
       }
-
       const typeText = reviewType === 'product' ? '产品' : '文件';
       const actionText = reviewType === 'product' ? '需要人工审核' : '已自动通过';
-      
       const messages = adminUserIds.map(uid => ({
         uid,
         type: MessageType.SYSTEM,
@@ -580,9 +500,8 @@ export class AutoReviewProcessorService implements OnModuleInit, OnModuleDestroy
       }));
 
       await this.messageService.createMessages(messages);
-      this.logger.log(`已向 ${adminUserIds.length} 个管理员发送 AI 服务不可用通知`);
     } catch (error) {
       this.logger.error('发送 AI 服务不可用通知失败', error);
     }
   }
-} 
+}

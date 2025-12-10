@@ -74,7 +74,6 @@ export class UserRoleService {
   async getUserRoles(body: GetUserRolesModel, request: Request): Promise<GetUserRolesResponse> {
     try {
       const { userId } = body;
-
       const userRoles = await this.userRoleDAO.getUserRoles(userId);
       const userPermissions = await this.userRoleDAO.getUserPermissions(userId);
 
@@ -219,7 +218,6 @@ export class UserRoleService {
   // 获取所有权限列表（用于前端选择）
   async getAllPermissions(request: Request): Promise<GetAllPermissionsResponse> {
     try {
-      // 从数据库获取所有活跃角色
       const allRoles = await this.roleDAO.findAllActive();
       const apiPermissionsSet = new Set<string>();
       const routePermissionsSet = new Set<string>();
@@ -230,8 +228,6 @@ export class UserRoleService {
             apiPermissionsSet.add(permission);
           });
         }
-        
-        // 收集路由权限
         if (role.routePermissions && Array.isArray(role.routePermissions)) {
           role.routePermissions.forEach(route => {
             routePermissionsSet.add(route);

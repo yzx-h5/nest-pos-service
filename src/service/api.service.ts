@@ -34,15 +34,12 @@ export class ApiService {
     try {
       const { _id: uid } = get(request, 'user');
       const { key, value, method, status = 'active' } = body;
-
-      // 检查 key 是否已存在
       const existingKey = await this.apiDAO.checkKeyExists(key);
       if (existingKey) {
         throw new RegistrationError('API key already exists');
       }
 
       const apiData = {
-        // id 将由 DAO 自动生成
         key,
         value,
         method,
@@ -73,7 +70,6 @@ export class ApiService {
   // 分页查询 API
   async query(body: QueryTableModel, request: Request): Promise<QueryApiResponse> {
     try {
-      // 所有用户都看到相同的 API 列表
       const result = await this.apiDAO.query(body);
       return result;
     } catch (error) {
@@ -86,11 +82,7 @@ export class ApiService {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { id, key, value, method, status } = body;
-
-      // 验证用户权限
       await this.apiDAO.verifyIdentity({ id, uid, role });
-
-      // 如果要更新 key，检查新的 key 是否已存在
       if (key) {
         const existingKey = await this.apiDAO.checkKeyExists(key, id);
         if (existingKey) {
@@ -120,10 +112,7 @@ export class ApiService {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { id } = body;
-
-      // 验证用户权限
       await this.apiDAO.verifyIdentity({ id, uid, role });
-
       const result = await this.apiDAO.deleteById(id);
       return { id: result.id };
     } catch (error) {
@@ -136,12 +125,9 @@ export class ApiService {
     try {
       const { _id: uid, role } = get(request, 'user');
       const { ids } = body;
-
-      // 验证每个 API 的权限
       for (const id of ids) {
         await this.apiDAO.verifyIdentity({ id, uid, role });
       }
-
       const result = await this.apiDAO.deleteMany(ids);
       return { 
         deletedCount: result.deletedCount

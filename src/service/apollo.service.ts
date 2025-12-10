@@ -31,7 +31,7 @@ export class ApolloConfigService implements OnModuleInit {
 
   private readonly errorLogInterval = 300000;
   private lastLoggedErrors = new Map<string, number>();
-  private isConfigServiceAvailable = true; // 配置服务可用性状态
+  private isConfigServiceAvailable = true;
 
   constructor(
     private readonly redisService: RedisService,
@@ -53,11 +53,10 @@ export class ApolloConfigService implements OnModuleInit {
     // 启动错误日志清理定时器
     setInterval(() => {
       this.cleanupErrorLogs();
-    }, 300000); // 每5分钟清理错误日志计数
+    }, 300000);
   }
 
   async onModuleInit() {
-    // 异步初始化，不阻塞应用启动
     this.initializeConfigAsync().catch(error => {
       this.logControlledError('Apollo初始化', `Apollo config initialization failed, using defaults: ${error.message}`);
     });
@@ -117,11 +116,9 @@ export class ApolloConfigService implements OnModuleInit {
   private async initializeConfigAsync() {
     try {
       await this.initializeConfig();
-      // 启动定时任务，定期更新配置
       this.startConfigRefreshTask();
     } catch (error) {
       this.logControlledError('Apollo配置初始化', `Failed to initialize Apollo config: ${error.message}`);
-      // 使用默认配置确保应用可以启动
       this.config = configuration;
     }
   }
@@ -194,11 +191,9 @@ export class ApolloConfigService implements OnModuleInit {
       await this.redisService.set(
         this.circuitBreakerKey,
         JSON.stringify(this.circuitBreakerState),
-        3600 // 1小时过期时间
+        3600
       );
-    } catch (error) {
-      // 静默处理保存失败，不记录错误，确保不影响主逻辑
-    }
+    } catch (error) {}
   }
 
   private async loadFromCache(): Promise<IConfiguration | null> {
@@ -221,7 +216,7 @@ export class ApolloConfigService implements OnModuleInit {
         data: config,
         timestamp: Date.now(),
       };
-      await this.redisService.set(this.cacheKey, JSON.stringify(cacheData), 7200); // 2小时过期时间
+      await this.redisService.set(this.cacheKey, JSON.stringify(cacheData), 7200);
     } catch (error) {
     }
   }
@@ -264,7 +259,6 @@ export class ApolloConfigService implements OnModuleInit {
           if (retryCount === this.maxRetries) {
             throw error;
           }
-          // 减少重试延迟
           await new Promise(resolve => setTimeout(resolve, retryCount * 500));
         }
       }
@@ -272,8 +266,6 @@ export class ApolloConfigService implements OnModuleInit {
       // 更新熔断器状态
       this.circuitBreakerState.failureCount++;
       this.circuitBreakerState.lastFailureTime = Date.now();
-      
-      // 如果连续失败次数达到阈值，打开熔断器
       if (this.circuitBreakerState.failureCount >= this.failureThreshold) {
         if (!this.circuitBreakerState.isOpen) {
           this.circuitBreakerState.isOpen = true;
@@ -286,7 +278,6 @@ export class ApolloConfigService implements OnModuleInit {
       if (cachedConfig) {
         this.config = cachedConfig;
       } else {
-        // 如果缓存也没有，使用默认配置
         this.config = configuration;
       }
       
