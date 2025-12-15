@@ -1,12 +1,12 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ConcurrentQueueManager } from '@/utils/concurrent-queue-manager';
+import { ConcurrentQueueManager } from '@/utils/queue';
 import { ConcurrentReviewService } from '@/service/concurrent-review.service';
 import { QueueHealthService } from '@/service/queue-health.service';
 import { QueueMonitorController } from '@/controller/queue-monitor.controller';
 import { RedisModule } from './redis.module';
-import { AutoReviewUtils } from '@/utils/auto-review.utils';
-import { FileReviewUtils } from '@/utils/file-review.utils';
+import { AutoReviewUtils } from '@/utils/auto-review';
+import { FileReviewUtils } from '@/utils/file-review';
 import { ProductModule } from './product.module';
 import { MessageModule } from './message.module';
 import { AutoReviewModule } from './auto-review.module';

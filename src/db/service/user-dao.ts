@@ -3,7 +3,7 @@ import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
 import { buildRegexFilters } from '@/utils/common';
-import { execDAOCommand } from '@/utils/mongo-utils';
+import { execDAOCommand } from '@/utils/mongo';
 import { RegistrationError } from '@/error/common.error';
 import { UserModel, CreateUserData } from '@/domain/user';
 import { QueryTableModel } from '@/joi-validation/model';

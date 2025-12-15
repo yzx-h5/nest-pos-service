@@ -3,29 +3,7 @@ import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { DocumentState } from '@/domain/document';
 import { FileReviewData, FileReviewResult } from '@/domain/file-review';
-
-/**
- * AI moderation 响应接口
- */
-interface AIModerationResponse {
-  results: Array<{
-    flagged: boolean;
-    categories: {
-      neutral: boolean;
-      drawings: boolean;
-      sexy: boolean;
-      hentai: boolean;
-      porn: boolean;
-    };
-    category_scores: {
-      neutral: number;
-      drawings: number;
-      sexy: number;
-      hentai: number;
-      porn: number;
-    };
-  }>;
-}
+import { AIModerationResponse } from '@/types/ai-moderation.types';
 
 @Injectable()
 export class FileReviewUtils {

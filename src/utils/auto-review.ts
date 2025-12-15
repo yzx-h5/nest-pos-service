@@ -46,9 +46,7 @@ export class AutoReviewUtils extends AiManager {
 
     const aiReview = await this.performAIReview(productData);
     const finalResult = this.calculateFinalScore(basicCheck, aiReview);
-
     this.logger.log(`产品 ${productData.pid} 审核完成, 分数: ${finalResult.score}, 结果: ${finalResult.approved ? '通过' : '拒绝'}`);
-
     return finalResult;
   }
 
@@ -100,13 +98,10 @@ export class AutoReviewUtils extends AiManager {
         top_k: 50,
         frequency_penalty: 1
       });
-      this.logger.log(`AI服务调用成功，开始解析响应`);
       const result = this.parseAIResponse(response as OpenAICompletionsResponse);
       this.logger.log(`AI审核解析完成: ${JSON.stringify(result)}`);
       return result;
     } catch (error) {
-      this.logger.error(`AI审核服务调用失败: ${error.message}`);
-      this.logger.error(`完整错误信息: ${error.stack}`);
       throw new Error(`AI审核服务不可用: ${error.message}`);
     }
   }

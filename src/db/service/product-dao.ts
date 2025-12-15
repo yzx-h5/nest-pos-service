@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Inject, forwardRef, Logger } from '@nestjs/common';
 
 import { buildRegexFilters } from '@/utils/common';
-import { execDAOCommand } from '@/utils/mongo-utils';
+import { execDAOCommand } from '@/utils/mongo';
 import { RegistrationError } from '@/error/common.error';
 import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';

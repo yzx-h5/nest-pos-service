@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 
 import { CollectModel } from '@/domain/collect';
 import { InjectModel } from '@nestjs/mongoose';
-import { execDAOCommand } from '@/utils/mongo-utils';
+import { execDAOCommand } from '@/utils/mongo';
 import {
   CreateCollectRequest,
   AddUidToCollectRequest,

@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { DocumentModel, DocumentState } from '@/domain/document';
 import { InjectModel } from '@nestjs/mongoose';
-import { execDAOCommand } from '@/utils/mongo-utils';
+import { execDAOCommand } from '@/utils/mongo';
 import { RegistrationError } from '@/error/common.error';
 import { generatePhotoFileName, processImage, buildRegexFilters } from '@/utils/common';
 import { QueryTableModel } from '@/joi-validation/model';

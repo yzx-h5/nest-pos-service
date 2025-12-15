@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '@/service/redis.service';
-import { QueueJob, QueueConcurrencyConfig, QueueStats, TaskContext } from '@/domain/queue';
+import { QueueJob, QueueStats, TaskContext } from '@/domain/queue';
+import { QueueMetrics } from '@/types/queue-metrics.types';
 
 /**
  * 并发队列管理器
@@ -10,8 +11,7 @@ import { QueueJob, QueueConcurrencyConfig, QueueStats, TaskContext } from '@/dom
 export class ConcurrentQueueManager {
   private readonly logger = new Logger(ConcurrentQueueManager.name);
   private processingTasks: Map<string, TaskContext> = new Map();
-  private taskMetrics: Map<string, number[]> = new Map(); // 存储任务处理时间
-  
+  private taskMetrics: Map<string, number[]> = new Map();
   constructor(private readonly redisService: RedisService) {}
 
   /**
@@ -39,11 +39,7 @@ export class ConcurrentQueueManager {
       processAfter: options.delay ? Date.now() + options.delay : undefined,
     };
 
-    // 存储任务数据
     await this.redisService.hset(`${queueName}:jobs`, jobId, JSON.stringify(job));
-    
-    // 根据优先级添加到队列
-    // 高优先级任务添加到队列头部
     if (options.priority && options.priority > 0) {
       await this.redisService.lpush(`${queueName}:waiting`, jobId);
     } else {
@@ -63,7 +59,7 @@ export class ConcurrentQueueManager {
     for (let i = 0; i < count; i++) {
       const job = await this.getNextJob(queueName);
       if (!job) {
-        break; // 没有更多任务
+        break;
       }
       jobs.push(job);
     }
@@ -75,39 +71,29 @@ export class ConcurrentQueueManager {
    * 获取下一个要处理的任务
    */
   async getNextJob(queueName: string): Promise<QueueJob | null> {
-    // 从待处理队列中获取任务（从队列头部获取，保证高优先级任务先处理）
     const jobId = await this.redisService.lpop(`${queueName}:waiting`);
     if (!jobId) {
       return null;
     }
 
-    // 添加到处理中队列
     await this.redisService.lpush(`${queueName}:processing`, jobId);
     
-    // 获取任务数据
     const jobData = await this.redisService.hget(`${queueName}:jobs`, jobId);
     if (!jobData) {
-      // 任务数据不存在，清理
       await this.removeFromProcessing(queueName, jobId);
       return null;
     }
 
     const job: QueueJob = JSON.parse(jobData);
     
-    // 检查是否需要延迟处理
     if (job.processAfter && job.processAfter > Date.now()) {
-      // 重新放回队列尾部
       await this.removeFromProcessing(queueName, jobId);
       await this.redisService.rpush(`${queueName}:waiting`, jobId);
       return null;
     }
     
     job.attempts++;
-    
-    // 更新任务数据
     await this.redisService.hset(`${queueName}:jobs`, jobId, JSON.stringify(job));
-    
-    // 记录任务开始处理
     this.processingTasks.set(jobId, {
       jobId,
       jobType: job.type,
@@ -121,7 +107,6 @@ export class ConcurrentQueueManager {
    * 完成任务
    */
   async completeJob(queueName: string, jobId: string): Promise<void> {
-    // 记录任务处理时间
     const taskContext = this.processingTasks.get(jobId);
     if (taskContext) {
       const processingTime = Date.now() - taskContext.startTime;
@@ -129,13 +114,9 @@ export class ConcurrentQueueManager {
       this.processingTasks.delete(jobId);
     }
     
-    // 从处理中队列移除
     await this.removeFromProcessing(queueName, jobId);
-    // 添加到已完成队列
     await this.redisService.lpush(`${queueName}:completed`, jobId);
-    // 删除任务数据
     await this.redisService.hdel(`${queueName}:jobs`, jobId);
-
     this.logger.debug(`任务已完成: ${jobId}`);
   }
 
@@ -143,13 +124,8 @@ export class ConcurrentQueueManager {
    * 任务失败，重新加入队列或标记为失败
    */
   async failJob(queueName: string, jobId: string, error: string): Promise<void> {
-    // 清理处理中的任务记录
     this.processingTasks.delete(jobId);
-    
-    // 从处理中队列移除
     await this.removeFromProcessing(queueName, jobId);
-    
-    // 获取任务数据
     const jobData = await this.redisService.hget(`${queueName}:jobs`, jobId);
     if (!jobData) {
       return;
@@ -158,11 +134,9 @@ export class ConcurrentQueueManager {
     const job: QueueJob = JSON.parse(jobData);
     
     if (job.attempts >= job.maxAttempts) {
-      // 超过最大重试次数，标记为失败
       await this.redisService.lpush(`${queueName}:failed`, jobId);
       this.logger.error(`任务失败，超过最大重试次数: ${jobId}, 错误: ${error}`);
     } else {
-      // 重新加入队列尾部（降低优先级）
       await this.redisService.rpush(`${queueName}:waiting`, jobId);
       await this.redisService.hset(`${queueName}:jobs`, jobId, JSON.stringify(job));
       this.logger.warn(`任务重新加入队列: ${jobId}, 尝试次数: ${job.attempts}/${job.maxAttempts}`);
@@ -180,7 +154,6 @@ export class ConcurrentQueueManager {
       this.redisService.llen(`${queueName}:failed`),
     ]);
 
-    // 计算平均处理时间
     const allMetrics = Array.from(this.taskMetrics.values()).flat();
     const averageProcessingTime = allMetrics.length > 0
       ? allMetrics.reduce((a, b) => a + b, 0) / allMetrics.length
@@ -208,7 +181,6 @@ export class ConcurrentQueueManager {
    */
   async cleanOldJobs(queueName: string, keepCount: number = 1000): Promise<void> {
     try {
-      // 清理已完成的任务
       const completedCount = await this.redisService.llen(`${queueName}:completed`);
       if (completedCount > keepCount) {
         const removeCount = completedCount - keepCount;
@@ -220,7 +192,6 @@ export class ConcurrentQueueManager {
         }
       }
 
-      // 清理失败的任务
       const failedCount = await this.redisService.llen(`${queueName}:failed`);
       if (failedCount > keepCount) {
         const removeCount = failedCount - keepCount;
@@ -245,14 +216,12 @@ export class ConcurrentQueueManager {
     const now = Date.now();
     const timeoutTasks: string[] = [];
     
-    // 检查超时任务
     this.processingTasks.forEach((context, jobId) => {
       if (now - context.startTime > timeoutMs) {
         timeoutTasks.push(jobId);
       }
     });
 
-    // 处理超时任务
     for (const jobId of timeoutTasks) {
       this.logger.warn(`检测到超时任务，将重新加入队列: ${jobId}`);
       await this.failJob(queueName, jobId, '任务处理超时');
@@ -274,7 +243,6 @@ export class ConcurrentQueueManager {
     const metrics = this.taskMetrics.get(jobType);
     metrics.push(processingTime);
     
-    // 只保留最近100条记录
     if (metrics.length > 100) {
       metrics.shift();
     }
@@ -283,11 +251,9 @@ export class ConcurrentQueueManager {
   /**
    * 获取性能指标
    */
-  getMetrics(jobType?: string): Record<string, { avg: number; min: number; max: number; count: number }> {
-    const result: Record<string, { avg: number; min: number; max: number; count: number }> = {};
-    
+  getMetrics(jobType?: string): Record<string, QueueMetrics> {
+    const result: Record<string, QueueMetrics> = {};
     const types = jobType ? [jobType] : Array.from(this.taskMetrics.keys());
-    
     for (const type of types) {
       const metrics = this.taskMetrics.get(type) || [];
       if (metrics.length > 0) {
@@ -309,7 +275,6 @@ export class ConcurrentQueueManager {
   private async removeFromProcessing(queueName: string, jobId: string): Promise<void> {
     const processingKey = `${queueName}:processing`;
     const tempKey = `${queueName}:processing:temp`;
-    
     try {
       let item;
       while ((item = await this.redisService.rpop(processingKey)) !== null) {
@@ -317,8 +282,6 @@ export class ConcurrentQueueManager {
           await this.redisService.lpush(tempKey, item);
         }
       }
-      
-      // 将临时队列的内容移回原队列
       while ((item = await this.redisService.rpop(tempKey)) !== null) {
         await this.redisService.lpush(processingKey, item);
       }

@@ -14,7 +14,7 @@ import {
   UpdateResult,
   DeleteResult,
 } from '@/domain/message';
-import { execDAOCommand } from '@/utils/mongo-utils';
+import { execDAOCommand } from '@/utils/mongo';
 
 @Injectable()
 export class MessageDAO {

@@ -1,8 +1,8 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { QueueManager } from '@/utils/queue-manager';
-import { AutoReviewUtils } from '@/utils/auto-review.utils';
-import { FileReviewUtils } from '@/utils/file-review.utils';
+import { AutoReviewUtils } from '@/utils/auto-review';
+import { FileReviewUtils } from '@/utils/file-review';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { RedisModule } from './redis.module';
 import { ApolloModule } from './apollo.module';
