@@ -14,6 +14,7 @@ import {
   DeleteUserResponse,
   CreateUserData,
   UserModel,
+  UserWithRoles,
 } from '@/domain/user';
 
 @Injectable()
@@ -68,21 +69,21 @@ export class UserService {
         const usersWithRoles = await Promise.all(
           result.records.map(async (user) => {
             try {
-              const userRoles = await this.userRoleDAO.getUserRoles(user._id);
+              const userRoles = await this.userRoleDAO.getUserRoles(user._id.toString());
               const simplifiedRoles = userRoles?.map(role => ({
                 roleName: get(role, 'roleId.roleName') || role.roleName,
                 id: get(role, 'roleId.id') || role.id
               })) || [];
               return {
-                ...user,
+                ...user.toObject(),
                 roles: simplifiedRoles
-              };
+              } as UserWithRoles;
             } catch (roleError) {
-              console.error(`获取用户 ${user._id} 的角色信息失败:`, roleError);
+              console.error(`获取用户 ${user._id.toString()} 的角色信息失败:`, roleError);
               return {
-                ...user,
+                ...user.toObject(),
                 roles: []
-              };
+              } as UserWithRoles;
             }
           })
         );

@@ -3,7 +3,7 @@ import { UserModel } from '../../domain/user';
 
 const USER_NAME = 'User';
 
-export const UserSchema = new Schema(
+export const UserSchema = new Schema<UserModel>(
   {
     username: {
       type: String,
@@ -50,4 +50,4 @@ export const UserSchema = new Schema(
   },
 );
 
-export default model(USER_NAME, UserSchema);
+export default model<UserModel>(USER_NAME, UserSchema);

@@ -1,7 +1,8 @@
+import { Schema } from 'mongoose';
 import { UserModel } from '@/domain/user';
 
-export interface UpdateUserParams extends Partial<UserModel> {
-  _id: string;
+export interface UpdateUserParams extends Omit<Partial<UserModel>, '_id'> {
+  _id: string | Schema.Types.ObjectId;
 }
 
 export interface GetByAggregateParams {
