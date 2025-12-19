@@ -1,4 +1,4 @@
-import { get } from 'lodash';
+import { get, toString } from 'lodash';
 import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Inject, forwardRef, Logger } from '@nestjs/common';
@@ -43,6 +43,7 @@ export class ProductDAO {
       },
       '',
       this.productModel,
+      true,
     );
 
     // 如果产品是公开的，添加到自动审核队列
@@ -53,7 +54,7 @@ export class ProductDAO {
           productName: records.productName,
           describe: records.describe || '',
           isPublic: records.isPublic,
-          uid: records.uid?.toString() || '',
+          uid: toString(records.uid) || '',
         };
         
         await this.autoReviewProcessor.addProductReviewJob(reviewData, 1);
@@ -88,6 +89,7 @@ export class ProductDAO {
       },
       '',
       this.productModel,
+      true,
     );
 
     // 如果产品是公开的，添加到自动审核队列
@@ -98,7 +100,7 @@ export class ProductDAO {
           productName: records.productName,
           describe: records.describe || '',
           isPublic: records.isPublic,
-          uid: records.uid?.toString() || '',
+          uid: toString(records.uid) || '',
         };
         
         await this.autoReviewProcessor.addProductReviewJob(reviewData, 0); // 更新产品使用普通优先级
@@ -592,7 +594,7 @@ export class ProductDAO {
     // 3. 当前用户是管理员
     if (record) {
       const isAdmin = role === 'admin';
-      const isOwner = record.uid && record.uid.toString() === uid.toString();
+      const isOwner = record.uid && toString(record.uid) === toString(uid);
       const isPublicAndApproved = record.isPublic && record.status === ProductStatus.APPROVED;
       
       if (!isAdmin && !isOwner && !isPublicAndApproved) {
@@ -615,6 +617,7 @@ export class ProductDAO {
       },
       '',
       this.productModel,
+      true,
     );
     if (!records) {
       throw new RegistrationError(`Product with pid: ${pid} not found or already deleted.`);
@@ -637,7 +640,7 @@ export class ProductDAO {
       this.productModel,
     );
 
-    const dbUid = get(dbData, 'uid', '').toString();
+    const dbUid = toString(get(dbData, 'uid', ''));
     if (!dbUid) {
       throw new RegistrationError('There is no such user');
     }
@@ -789,6 +792,7 @@ export class ProductDAO {
       },
       '',
       this.productModel,
+      true,
     );
 
     if (!records) {

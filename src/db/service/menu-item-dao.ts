@@ -6,6 +6,7 @@ import { MenuItemModel, MenuTreeItem, QueryMenuItemResponse } from '@/domain/men
 import { buildRegexFilters } from '@/utils/common';
 import { QueryTableModel } from '@/joi-validation/model/query-table';
 import { MenuTreeItemWithId, MenuItemWithId } from './menu-item-dao.types';
+import { execDAOCommand } from '@/utils/mongo';
 
 @Injectable()
 export class MenuItemDAO {
@@ -22,30 +23,71 @@ export class MenuItemDAO {
       updateTime: new Date(),
     };
 
-    const menuItem = new this.menuItemModel(menuItemData);
-    return await menuItem.save();
+    let result: MenuItemModel;
+    await execDAOCommand(
+      async () => {
+        const menuItem = new this.menuItemModel(menuItemData);
+        result = await menuItem.save();
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return result;
   }
 
   async findById(id: string): Promise<MenuItemModel | null> {
-    return await this.menuItemModel.findOne({ id }).exec();
+    let result: MenuItemModel | null;
+    await execDAOCommand(
+      async () => {
+        result = await this.menuItemModel.findOne({ id }).exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return result;
   }
 
   async findAll(_userId?: string): Promise<MenuItemModel[]> {
-    return await this.menuItemModel
-      .find({})
-      .sort({ level: 1, order: 1 })
-      .exec();
+    let records: MenuItemModel[] = [];
+    await execDAOCommand(
+      async () => {
+        records = await this.menuItemModel
+          .find({})
+          .sort({ level: 1, order: 1 })
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return records;
   }
 
   async findByParentId(parentId: string): Promise<MenuItemModel[]> {
-    return await this.menuItemModel
-      .find({ parentId })
-      .sort({ order: 1 })
-      .exec();
+    let records: MenuItemModel[] = [];
+    await execDAOCommand(
+      async () => {
+        records = await this.menuItemModel
+          .find({ parentId })
+          .sort({ order: 1 })
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return records;
   }
 
   async findByPath(path: string, _userId?: string): Promise<MenuItemModel | null> {
-    return await this.menuItemModel.findOne({ path }).exec();
+    let result: MenuItemModel | null;
+    await execDAOCommand(
+      async () => {
+        result = await this.menuItemModel.findOne({ path }).exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return result;
   }
 
   async query(data: QueryTableModel, _userId?: string): Promise<QueryMenuItemResponse> {
@@ -66,27 +108,44 @@ export class MenuItemDAO {
       sortOptions.order = 1;
     }
 
-    const [records, total] = await Promise.all([
-      this.menuItemModel
-        .find(query)
-        .sort(sortOptions)
-        .skip(skip)
-        .limit(pageSize)
-        .exec(),
-      this.menuItemModel.countDocuments(query).exec(),
-    ]);
+    let records: MenuItemModel[] = [];
+    let total = 0;
+    await execDAOCommand(
+      async () => {
+        [records, total] = await Promise.all([
+          this.menuItemModel
+            .find(query)
+            .sort(sortOptions)
+            .skip(skip)
+            .limit(pageSize)
+            .exec(),
+          this.menuItemModel.countDocuments(query).exec(),
+        ]);
+      },
+      '',
+      this.menuItemModel,
+    );
 
     return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 
   async update(_id: string, data: Partial<MenuItemModel>, _userId?: string): Promise<MenuItemModel | null> {
-    return await this.menuItemModel
-      .findOneAndUpdate(
-        { _id },
-        { ...data, updateTime: new Date() },
-        { new: true },
-      )
-      .exec();
+    let result: MenuItemModel | null;
+    await execDAOCommand(
+      async () => {
+        result = await this.menuItemModel
+          .findOneAndUpdate(
+            { _id },
+            { ...data, updateTime: new Date() },
+            { new: true },
+          )
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return result;
   }
 
   async updateById(_id: string, data: Partial<MenuItemModel>, _userId?: string): Promise<MenuItemModel | null> {
@@ -94,20 +153,45 @@ export class MenuItemDAO {
   }
 
   async delete(id: string, _userId?: string): Promise<boolean> {
-    const result = await this.menuItemModel.deleteOne({ _id: id }).exec();
-    return result.deletedCount > 0;
+    let deleted = 0;
+    await execDAOCommand(
+      async () => {
+        const result = await this.menuItemModel.deleteOne({ _id: id }).exec();
+        deleted = result.deletedCount || 0;
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return deleted > 0;
   }
 
   async batchDelete(ids: string[], _userId?: string): Promise<number> {
-    const result = await this.menuItemModel.deleteMany({ _id: { $in: ids } }).exec();
-    return result.deletedCount;
+    let deleted = 0;
+    await execDAOCommand(
+      async () => {
+        const result = await this.menuItemModel.deleteMany({ _id: { $in: ids } }).exec();
+        deleted = result.deletedCount || 0;
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return deleted;
   }
 
   async findMenuTree(_userId?: string): Promise<MenuTreeItem[]> {
-    const menuItems = await this.menuItemModel
-      .find({ isActive: true })
-      .sort({ level: 1, order: 1 })
-      .exec();
+    let menuItems: MenuItemModel[] = [];
+    await execDAOCommand(
+      async () => {
+        menuItems = await this.menuItemModel
+          .find({ isActive: true })
+          .sort({ level: 1, order: 1 })
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+    );
 
     return this.buildMenuTree(menuItems);
   }
@@ -158,33 +242,71 @@ export class MenuItemDAO {
   }
 
   async count(_userId?: string): Promise<number> {
-    return await this.menuItemModel.countDocuments({}).exec();
+    let total = 0;
+    await execDAOCommand(
+      async () => {
+        total = await this.menuItemModel.countDocuments({}).exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return total;
   }
 
   async findByLevel(level: number, _userId?: string): Promise<MenuItemModel[]> {
-    return await this.menuItemModel
-      .find({ level })
-      .sort({ order: 1 })
-      .exec();
+    let records: MenuItemModel[] = [];
+    await execDAOCommand(
+      async () => {
+        records = await this.menuItemModel
+          .find({ level })
+          .sort({ order: 1 })
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+    );
+    return records;
   }
 
   async updateOrder(id: string, order: number, _userId?: string): Promise<MenuItemModel | null> {
-    return await this.menuItemModel
-      .findOneAndUpdate({ id }, { order, updateTime: new Date() }, { new: true })
-      .exec();
+    let result: MenuItemModel | null;
+    await execDAOCommand(
+      async () => {
+        result = await this.menuItemModel
+          .findOneAndUpdate({ id }, { order, updateTime: new Date() }, { new: true })
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return result;
   }
 
   async toggleActive(id: string, _userId?: string): Promise<MenuItemModel | null> {
     const query: Record<string, unknown> = { id };
-    const menuItem = await this.menuItemModel.findOne(query).exec();
-    if (!menuItem) return null;
+    let menuItem: MenuItemModel | null;
+    let result: MenuItemModel | null = null;
+    await execDAOCommand(
+      async () => {
+        menuItem = await this.menuItemModel.findOne(query).exec();
+        if (!menuItem) {
+          result = null;
+          return;
+        }
 
-    return await this.menuItemModel
-      .findOneAndUpdate(
-        query,
-        { isActive: !menuItem.isActive, updateTime: new Date() },
-        { new: true }
-      )
-      .exec();
+        result = await this.menuItemModel
+          .findOneAndUpdate(
+            query,
+            { isActive: !menuItem.isActive, updateTime: new Date() },
+            { new: true }
+          )
+          .exec();
+      },
+      '',
+      this.menuItemModel,
+      true,
+    );
+    return result;
   }
 } 

@@ -408,17 +408,27 @@ export class UserRoleDAO {
         userIdCondition = userId;
       }
       
-      const result = await this.userRoleModel.updateMany(
-        { userId: userIdCondition },
-        { 
-          $set: { 
-            status: 'inactive',
-            updateTime: new Date()
-          }
-        }
+      let modified = 0;
+      await execDAOCommand(
+        async () => {
+          const result = await this.userRoleModel.updateMany(
+            { userId: userIdCondition },
+            { 
+              $set: { 
+                status: 'inactive',
+                updateTime: new Date()
+              }
+            }
+          ).exec();
+          
+          modified = result.modifiedCount || 0;
+        },
+        '',
+        this.userRoleModel,
+        true,
       );
       
-      return result.modifiedCount;
+      return modified;
     } catch (error) {
       throw error;
     }
@@ -426,17 +436,27 @@ export class UserRoleDAO {
 
   async removeAllRoleUsers(roleId: string): Promise<number> {
     try {
-      const result = await this.userRoleModel.updateMany(
-        { roleId },
-        { 
-          $set: { 
-            status: 'inactive',
-            updateTime: new Date()
-          }
-        }
+      let modified = 0;
+      await execDAOCommand(
+        async () => {
+          const result = await this.userRoleModel.updateMany(
+            { roleId },
+            { 
+              $set: { 
+                status: 'inactive',
+                updateTime: new Date()
+              }
+            }
+          ).exec();
+          
+          modified = result.modifiedCount || 0;
+        },
+        '',
+        this.userRoleModel,
+        true,
       );
       
-      return result.modifiedCount;
+      return modified;
     } catch (error) {
       throw error;
     }
@@ -448,33 +468,40 @@ export class UserRoleDAO {
       
       const newExpiryTime = new Date('2026-12-31T23:59:59.000Z');
       
-      const result = await this.userRoleModel.updateMany(
-        { 
-          userId: new Types.ObjectId(userId),
-          status: 'active'
+      await execDAOCommand(
+        async () => {
+          const result = await this.userRoleModel.updateMany(
+            { 
+              userId: new Types.ObjectId(userId),
+              status: 'active'
+            },
+            { 
+              $set: { 
+                expiryTime: newExpiryTime,
+                updateTime: new Date()
+              }
+            }
+          ).exec();
+          
+          this.logger.log(`Quick fix completed: ${result.modifiedCount} records updated`);
+          
+          const updatedRoles = await this.userRoleModel.find({ 
+            userId: new Types.ObjectId(userId),
+            status: 'active'
+          }).exec();
+          
+          this.logger.debug(`Fixed role data:`, updatedRoles.map(ur => ({
+            id: ur.id,
+            roleId: ur.roleId,
+            status: ur.status,
+            expiryTime: ur.expiryTime,
+            isExpired: ur.expiryTime && ur.expiryTime <= new Date()
+          })));
         },
-        { 
-          $set: { 
-            expiryTime: newExpiryTime,
-            updateTime: new Date()
-          }
-        }
+        '',
+        this.userRoleModel,
+        true,
       );
-      
-      this.logger.log(`Quick fix completed: ${result.modifiedCount} records updated`);
-      
-      const updatedRoles = await this.userRoleModel.find({ 
-        userId: new Types.ObjectId(userId),
-        status: 'active'
-      }).exec();
-      
-      this.logger.debug(`Fixed role data:`, updatedRoles.map(ur => ({
-        id: ur.id,
-        roleId: ur.roleId,
-        status: ur.status,
-        expiryTime: ur.expiryTime,
-        isExpired: ur.expiryTime && ur.expiryTime <= new Date()
-      })));
       
     } catch (error) {
       this.logger.error(`Quick fix failed:`, error);

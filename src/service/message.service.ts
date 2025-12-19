@@ -83,7 +83,6 @@ export class MessageService {
       return message;
     }
     const result = await this.messageDAO.markAsRead(messageId);
-    // 清除该用户的未读消息数缓存
     await this.clearUnreadCountCache(message.uid.toString());
     return result;
   }

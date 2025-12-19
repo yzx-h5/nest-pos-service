@@ -42,6 +42,7 @@ export class FileDAO {
       },
       '',
       this.fileModel,
+      true,
     );
     return records;
   }
@@ -104,6 +105,7 @@ export class FileDAO {
       },
       '',
       this.fileModel,
+      true,
     );
     return records;
   }
@@ -141,8 +143,6 @@ export class FileDAO {
     filters: Record<string, unknown>;
   }> {
     const { page = 1, pageSize = 10, sortBy = 'createdTime', sortOrder = 'desc', filters = {}, uid } = params;
-    
-    // 创建过滤条件副本进行处理
     const processedFilters: Record<string, string | Types.ObjectId> = { ...filters as Record<string, string> };
     if (get(processedFilters, '_id')) {
       processedFilters['_id'] = new Types.ObjectId(processedFilters['_id'] as string);
@@ -198,6 +198,7 @@ export class FileDAO {
       },
       '',
       this.fileModel,
+      true,
     );
 
     if (result.deletedCount === 0) {
@@ -265,6 +266,7 @@ export class FileDAO {
       },
       '',
       this.fileModel,
+      true,
     );
 
     if (!records) {

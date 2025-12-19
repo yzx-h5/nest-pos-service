@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Request } from 'express';
-import { get } from 'lodash';
+import { get, toString } from 'lodash';
 import { Types } from 'mongoose';
 import { TemplateDAO } from '@/db/service/template-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
@@ -42,7 +42,7 @@ export class TemplateService {
    */
   private extractUserId(uid: Types.ObjectId | PopulatedUserInfo | unknown): string {
     if (uid instanceof Types.ObjectId) {
-      return uid.toString();
+      return toString(uid);
     }
     if (typeof uid === 'object' && uid !== null && '_id' in uid) {
       const populatedUid = uid as PopulatedUserInfo;
@@ -79,7 +79,7 @@ export class TemplateService {
     try {
       const { _id: uid } = get(request, 'user');
       const nameExists = await this.templateDAO.checkNameExists(
-        uid.toString(),
+        toString(uid),
         body.templateName
       );
       if (nameExists) {
@@ -111,9 +111,9 @@ export class TemplateService {
       if (!template) {
         throw new NotFoundException('模板不存在');
       }
-      const isAdminUser = await this.isAdmin(uid.toString());
+      const isAdminUser = await this.isAdmin(toString(uid));
       const templateUid = this.extractUserId(template.uid);
-      if (!isAdminUser && templateUid !== uid.toString()) {
+      if (!isAdminUser && templateUid !== toString(uid)) {
         throw new RegistrationError('无权访问此模板');
       }
 
@@ -138,12 +138,12 @@ export class TemplateService {
       }
 
       const templateUid = this.extractUserId(template.uid);
-      if (templateUid !== uid.toString()) {
+      if (templateUid !== toString(uid)) {
         throw new RegistrationError('无权修改此模板');
       }
       if (body.templateName && body.templateName !== template.templateName) {
         const nameExists = await this.templateDAO.checkNameExists(
-          uid.toString(),
+          toString(uid),
           body.templateName,
           id
         );
@@ -173,7 +173,7 @@ export class TemplateService {
         throw new NotFoundException('模板不存在');
       }
       const templateUid = this.extractUserId(template.uid);
-      if (templateUid !== uid.toString()) {
+      if (templateUid !== toString(uid)) {
         throw new RegistrationError('无权删除此模板');
       }
 
@@ -198,7 +198,7 @@ export class TemplateService {
           continue;
         }
         const templateUid = this.extractUserId(template.uid);
-        if (templateUid !== uid.toString()) {
+        if (templateUid !== toString(uid)) {
           throw new RegistrationError(`无权删除模板: ${id}`);
         }
       }
@@ -222,17 +222,17 @@ export class TemplateService {
       if (!template) {
         throw new NotFoundException('模板不存在');
       }
-      const isAdminUser = await this.isAdmin(uid.toString());
+      const isAdminUser = await this.isAdmin(toString(uid));
       const templateUid = this.extractUserId(template.uid);
-      if (!isAdminUser && templateUid !== uid.toString()) {
+      if (!isAdminUser && templateUid !== toString(uid)) {
         throw new RegistrationError('无权克隆此模板');
       }
       const newName = templateName || `${template.templateName} (副本)`;
-      const nameExists = await this.templateDAO.checkNameExists(uid.toString(), newName);
+      const nameExists = await this.templateDAO.checkNameExists(toString(uid), newName);
       if (nameExists) {
         throw new RegistrationError('模板名称已存在');
       }
-      const result = await this.templateDAO.clone(id, newName, uid.toString());
+      const result = await this.templateDAO.clone(id, newName, toString(uid));
       return result;
     } catch (error) {
       this.logger.error(`克隆模板失败: ${error.message}`);
@@ -246,7 +246,7 @@ export class TemplateService {
   async query(body: QueryTemplateModel, request: Request): Promise<QueryTemplateResponse> {
     try {
       const { _id: uid } = get(request, 'user');
-      const isAdminUser = await this.isAdmin(uid.toString());
+      const isAdminUser = await this.isAdmin(toString(uid));
       const filters = this.cleanQueryFilters(body);
       const queryParams = {
         ...filters,
@@ -259,7 +259,7 @@ export class TemplateService {
       } else {
         result = await this.templateDAO.query({
           ...queryParams,
-          uid: uid.toString(),
+          uid: toString(uid),
         });
       }
 
@@ -276,14 +276,14 @@ export class TemplateService {
   async findAll(body: QueryTemplateModel, request: Request): Promise<FindAllTemplateResponse> {
     try {
       const { _id: uid } = get(request, 'user');
-      const isAdminUser = await this.isAdmin(uid.toString());
+      const isAdminUser = await this.isAdmin(toString(uid));
       const filters = this.cleanQueryFilters(body);
 
       let result;
       if (isAdminUser) {
         result = await this.templateDAO.findAll(filters);
       } else {
-        result = await this.templateDAO.findByUserId(uid.toString(), filters);
+        result = await this.templateDAO.findByUserId(toString(uid), filters);
       }
 
       return result;
@@ -322,8 +322,8 @@ export class TemplateService {
     try {
       const { _id: uid } = get(request, 'user');
 
-      const total = await this.templateDAO.countByUserId(uid.toString());
-      const templates = await this.templateDAO.findByUserId(uid.toString());
+      const total = await this.templateDAO.countByUserId(toString(uid));
+      const templates = await this.templateDAO.findByUserId(toString(uid));
 
       const activeCount = templates.filter(t => t.status === 'active').length;
       const inactiveCount = templates.filter(t => t.status === 'inactive').length;

@@ -1,5 +1,5 @@
 import { forEach } from 'lodash';
-import { Error as MongooseError } from 'mongoose';
+import { Error as MongooseError, ClientSession, Model } from 'mongoose';
 const { CastError, ValidationError } = MongooseError;
 
 import { UnknownError } from '@/error/common.error';
@@ -81,7 +81,40 @@ function convertMongoError(ex, model) {
   return new UnknownError(ex.message);
 }
 
-export async function execDAOCommand<T>(fn: () => Promise<T>, message: string, model: unknown): Promise<T> {
+export async function execDAOCommand<T>(
+  fn: () => Promise<T>,
+  message: string,
+  model: Model<unknown> | any,
+  useTransaction = false,
+): Promise<T> {
+  const hasTransactionSupport = !!model && !!model.db && typeof model.db.startSession === 'function';
+
+  if (useTransaction && hasTransactionSupport) {
+    let session: ClientSession | null = null;
+    try {
+      session = await model.db.startSession();
+      if (typeof model.$session === 'function') {
+        model.$session(session);
+      }
+
+      let result: T;
+      await session.withTransaction(async () => {
+        result = await fn();
+      });
+
+      return result!;
+    } catch (ex) {
+      throw convertMongoError(ex, model);
+    } finally {
+      if (typeof model.$session === 'function') {
+        model.$session(null);
+      }
+      if (session) {
+        await session.endSession();
+      }
+    }
+  }
+  
   try {
     const result = await fn();
     return result;

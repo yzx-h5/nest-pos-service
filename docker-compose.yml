@@ -19,14 +19,28 @@ services:
     networks:
       - monitoring
 
-  nestjs:
-    image: 填写这里
-    container_name: nestjs-app
-    ports:
-      - "4000:4000"
+  nestjs-app1:
+    image: 5faf913cba24
+    container_name: nestjs-app1
+    expose:
+      - "4000"
     networks:
       - monitoring
+      - mynet
+
+  nestjs-app2:
+    image: 5faf913cba24
+    container_name: nestjs-app2
+    expose:
+      - "4000"
+    networks:
+      - monitoring
+      - mynet
 
 networks:
   monitoring:
-    driver: bridge
+    external: true
+    name: monitoring
+  mynet:
+    external: true
+    name: mynet

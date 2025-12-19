@@ -43,9 +43,7 @@ export async function generateUniqueAccount(): Promise<string> {
  */
 export async function hashPassword(password: string): Promise<string> {
   try {
-    // 生成 salt (随机值)
     const result = await genSalt(10);
-    // 使用 salt 对密码进行哈希
     return await hash(password, result);
   } catch (error) {
     throw error;
@@ -260,7 +258,6 @@ export async function processImage(
 }
 
 export const buildRegexFilters = (filters: Record<string, unknown> | object): Record<string, unknown> => {
-  // 将 object 转换为 Record<string, unknown>
   const filtersRecord = filters as Record<string, unknown>;
   const validFilters = pickBy(filtersRecord, (value) =>
     (isString(value) && value.trim() !== '') || value instanceof Types.ObjectId
@@ -275,7 +272,6 @@ export const buildRegexFilters = (filters: Record<string, unknown> | object): Re
   if (validFilters._id && Types.ObjectId.isValid(validFilters._id as string)) {
     query['_id'] = new Types.ObjectId(validFilters._id as string);
   }
-  
   if (validFilters.uid && Types.ObjectId.isValid(validFilters.uid as string)) {
     query['uid'] = new Types.ObjectId(validFilters.uid as string);
   }

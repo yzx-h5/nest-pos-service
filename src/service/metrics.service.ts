@@ -143,7 +143,6 @@ export class MetricsService implements OnModuleInit {
    * 启动指标收集定时任务
    */
   private startMetricsCollection() {
-    // 每30秒更新一次系统指标
     setInterval(() => {
       this.updateSystemMemoryMetrics();
     }, 30000);

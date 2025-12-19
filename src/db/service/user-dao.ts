@@ -38,6 +38,7 @@ export class UserDAO {
       },
       '',
       this.userModel,
+      true,
     );
     return records.toObject();
   }
@@ -57,6 +58,7 @@ export class UserDAO {
       },
       '',
       this.userModel,
+      true,
     );
     return records;
   }
@@ -200,6 +202,7 @@ export class UserDAO {
       },
       '',
       this.userModel,
+      true,
     );
     return records;
   }
@@ -219,6 +222,7 @@ export class UserDAO {
       },
       '',
       this.userModel,
+      true,
     );
     return records;
   }
@@ -289,6 +293,7 @@ export class UserDAO {
       },
       '',
       this.userModel,
+      true,
     );
     return records;
   }

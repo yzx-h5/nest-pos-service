@@ -1,4 +1,4 @@
-import { get } from 'lodash';
+import { get, isEmpty, toString } from 'lodash';
 import { Injectable } from '@nestjs/common';
 import { Request } from 'express';
 
@@ -65,33 +65,38 @@ export class UserService {
   async query(body: QueryTableModel): Promise<QueryUserResponse> {
     try {
       const result = await this.userDAO.query(body);
-      if (result && result.records && Array.isArray(result.records)) {
+      if (result && result.records && !isEmpty(result.records)) {
         const usersWithRoles = await Promise.all(
           result.records.map(async (user) => {
+            const plainUser = typeof (user as any).toObject === 'function'
+              ? (user as any).toObject()
+              : user;
             try {
-              const userRoles = await this.userRoleDAO.getUserRoles(user._id.toString());
-              const simplifiedRoles = userRoles?.map(role => ({
-                roleName: get(role, 'roleId.roleName') || role.roleName,
-                id: get(role, 'roleId.id') || role.id
-              })) || [];
+              const userRoles = await this.userRoleDAO.getUserRoles(toString(user._id));
+              const simplifiedRoles =
+                userRoles?.map((role) => ({
+                  roleName: get(role, 'roleId.roleName'),
+                  id: get(role, 'roleId.id'),
+                })) || [];
+
               return {
-                ...user.toObject(),
-                roles: simplifiedRoles
+                ...plainUser,
+                roles: simplifiedRoles,
               } as UserWithRoles;
             } catch (roleError) {
-              console.error(`获取用户 ${user._id.toString()} 的角色信息失败:`, roleError);
+              console.error(`获取用户 ${toString(user._id)} 的角色信息失败:`, roleError);
               return {
-                ...user.toObject(),
-                roles: []
+                ...plainUser,
+                roles: [],
               } as UserWithRoles;
             }
-          })
+          }),
         );
-        
+
         return {
           ...result,
           records: usersWithRoles,
-          filters: result.filters as Record<string, unknown>
+          filters: result.filters as Record<string, unknown>,
         };
       }
       
@@ -113,7 +118,7 @@ export class UserService {
       await this.userDAO.verifyIdentity({...body, uid, role});
       
       const { uid: _, ...bodyWithoutUid } = body as any;
-      const result = await this.userDAO.updateById({...bodyWithoutUid, _id: uid.toString()});
+      const result = await this.userDAO.updateById({...bodyWithoutUid, _id: toString(uid)});
       return { user: result };
     } catch (error) {
       return error;

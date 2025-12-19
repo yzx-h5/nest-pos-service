@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { AISessionModel } from '@/domain/ai-session';
+import { execDAOCommand } from '@/utils/mongo';
 
 @Injectable()
 export class AISessionDAO {
@@ -24,8 +25,17 @@ export class AISessionDAO {
         updatedAt: new Date(),
       };
 
-      const session = new this.aiSessionModel(sessionData);
-      return await session.save();
+      let result: AISessionModel;
+      await execDAOCommand(
+        async () => {
+          const session = new this.aiSessionModel(sessionData);
+          result = await session.save();
+        },
+        '',
+        this.aiSessionModel,
+        true,
+      );
+      return result;
     } catch (error) {
       this.logger.error(`创建AI会话失败: ${error.message}`);
       throw error;
@@ -35,7 +45,15 @@ export class AISessionDAO {
   // 根据ID查找会话
   async findById(id: string): Promise<AISessionModel | null> {
     try {
-      return await this.aiSessionModel.findOne({ id }).exec();
+      let result: AISessionModel | null;
+      await execDAOCommand(
+        async () => {
+          result = await this.aiSessionModel.findOne({ id }).exec();
+        },
+        '',
+        this.aiSessionModel,
+      );
+      return result;
     } catch (error) {
       this.logger.error(`查找AI会话失败: ${error.message}`);
       throw error;
@@ -55,16 +73,24 @@ export class AISessionDAO {
   }> {
     try {
       const skip = (page - 1) * limit;
-      
-      const [sessions, total] = await Promise.all([
-        this.aiSessionModel
-          .find({ userId })
-          .sort({ updatedAt: -1 }) // 按更新时间倒序
-          .skip(skip)
-          .limit(limit)
-          .exec(),
-        this.aiSessionModel.countDocuments({ userId }).exec(),
-      ]);
+      let sessions: AISessionModel[] = [];
+      let total = 0;
+
+      await execDAOCommand(
+        async () => {
+          [sessions, total] = await Promise.all([
+            this.aiSessionModel
+              .find({ userId })
+              .sort({ updatedAt: -1 })
+              .skip(skip)
+              .limit(limit)
+              .exec(),
+            this.aiSessionModel.countDocuments({ userId }).exec(),
+          ]);
+        },
+        '',
+        this.aiSessionModel,
+      );
 
       return { sessions, total, page, limit };
     } catch (error) {
@@ -88,9 +114,18 @@ export class AISessionDAO {
         updatedAt: new Date(),
       };
 
-      return await this.aiSessionModel
-        .findOneAndUpdate({ id }, { $set: updateFields }, { new: true })
-        .exec();
+      let result: AISessionModel | null;
+      await execDAOCommand(
+        async () => {
+          result = await this.aiSessionModel
+            .findOneAndUpdate({ id }, { $set: updateFields }, { new: true })
+            .exec();
+        },
+        '',
+        this.aiSessionModel,
+        true,
+      );
+      return result;
     } catch (error) {
       this.logger.error(`更新AI会话失败: ${error.message}`);
       throw error;
@@ -100,8 +135,17 @@ export class AISessionDAO {
   // 删除会话
   async deleteById(id: string): Promise<boolean> {
     try {
-      const result = await this.aiSessionModel.deleteOne({ id }).exec();
-      return result.deletedCount > 0;
+      let deleted = 0;
+      await execDAOCommand(
+        async () => {
+          const result = await this.aiSessionModel.deleteOne({ id }).exec();
+          deleted = result.deletedCount || 0;
+        },
+        '',
+        this.aiSessionModel,
+        true,
+      );
+      return deleted > 0;
     } catch (error) {
       this.logger.error(`删除AI会话失败: ${error.message}`);
       throw error;
@@ -111,8 +155,17 @@ export class AISessionDAO {
   // 批量删除会话
   async batchDelete(ids: string[]): Promise<number> {
     try {
-      const result = await this.aiSessionModel.deleteMany({ id: { $in: ids } }).exec();
-      return result.deletedCount;
+      let deleted = 0;
+      await execDAOCommand(
+        async () => {
+          const result = await this.aiSessionModel.deleteMany({ id: { $in: ids } }).exec();
+          deleted = result.deletedCount || 0;
+        },
+        '',
+        this.aiSessionModel,
+        true,
+      );
+      return deleted;
     } catch (error) {
       this.logger.error(`批量删除AI会话失败: ${error.message}`);
       throw error;
@@ -122,7 +175,14 @@ export class AISessionDAO {
   // 检查会话是否属于用户
   async checkSessionOwnership(sessionId: string, userId: string): Promise<boolean> {
     try {
-      const session = await this.aiSessionModel.findOne({ id: sessionId, userId }).exec();
+      let session: AISessionModel | null;
+      await execDAOCommand(
+        async () => {
+          session = await this.aiSessionModel.findOne({ id: sessionId, userId }).exec();
+        },
+        '',
+        this.aiSessionModel,
+      );
       return !!session;
     } catch (error) {
       this.logger.error(`检查会话所有权失败: ${error.message}`);
@@ -133,15 +193,22 @@ export class AISessionDAO {
   // 增加消息计数
   async incrementMessageCount(sessionId: string): Promise<void> {
     try {
-      await this.aiSessionModel
-        .findOneAndUpdate(
-          { id: sessionId },
-          { 
-            $inc: { messageCount: 1 },
-            $set: { updatedAt: new Date() }
-          }
-        )
-        .exec();
+      await execDAOCommand(
+        async () => {
+          await this.aiSessionModel
+            .findOneAndUpdate(
+              { id: sessionId },
+              { 
+                $inc: { messageCount: 1 },
+                $set: { updatedAt: new Date() }
+              }
+            )
+            .exec();
+        },
+        '',
+        this.aiSessionModel,
+        true,
+      );
     } catch (error) {
       this.logger.error(`增加消息计数失败: ${error.message}`);
       throw error;
