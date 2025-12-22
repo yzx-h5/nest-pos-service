@@ -138,23 +138,48 @@ export class UserDAO {
 
   async getByEmail (body: GetByEmailParams): Promise<UserModel> {
     const { email } = body;
-
     let records;
     const pipeline = [
       {
+        $lookup: {
+          from: 'UserRole',
+          localField: '_id',
+          foreignField: 'userId',
+          as: 'userRoles',
+          pipeline: [
+            { $match: { status: 'active' } },
+            {
+              $lookup: {
+                from: 'Role',
+                localField: 'roleId',
+                foreignField: 'id',
+                as: 'roleDetail',
+              },
+            },
+            { $unwind: { path: '$roleDetail', preserveNullAndEmptyArrays: false } },
+          ],
+        },
+      },
+      {
         $project: {
-          _id: '$_id',
-          email: '$email',
-          role: '$role',
-          username: '$username',
-          password: '$password',
-          realName: '$realName',
-          avatar: '$avatar',
-          mobile: '$mobile',
-          shippingAddress: '$shippingAddress',
-          status: '$status',
-          createdTime: '$createdTime',
-          updateTime: '$updateTime',
+          _id: 1,
+          email: 1,
+          username: 1,
+          password: 1,
+          realName: 1,
+          avatar: 1,
+          mobile: 1,
+          shippingAddress: 1,
+          status: 1,
+          createdTime: 1,
+          updateTime: 1,
+          role: {
+            $map: {
+              input: '$userRoles.roleDetail',
+              as: 'role',
+              in: '$$role.roleCode',
+            },
+          },
         },
       },
     ];
