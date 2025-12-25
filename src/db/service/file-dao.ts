@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { get } from 'lodash';
+import { get, isArray } from 'lodash';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { execDAOCommand } from '@/utils/mongo';
 import { RegistrationError } from '@/error/common.error';
 import { generatePhotoFileName, processImage, buildRegexFilters } from '@/utils/common';
+import { RoleCode } from '@/domain/permissions';
 import { QueryTableModel } from '@/joi-validation/model';
 import { FileInfo } from '@/domain/file/file-response.types';
 
@@ -112,7 +113,8 @@ export class FileDAO {
 
   async verifyIdentity (body: { docId: string; uid: string; role?: string }): Promise<void> {
     const { docId, uid, role } = body;
-    if (role === 'admin') return;
+    const roles = isArray(role) ? role : [role];
+    if (roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN)) return;
 
     let dbData;
     await execDAOCommand(
@@ -210,7 +212,8 @@ export class FileDAO {
 
   // 批量验证用户权限
   async verifyBatchIdentity(docIds: string[], uid: string, role: string) {
-    if (role === 'admin') return;
+    const roles = isArray(role) ? role : [role];
+    if (roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN)) return;
 
     let dbDataList;
     await execDAOCommand(

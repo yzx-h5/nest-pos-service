@@ -1,4 +1,4 @@
-import { get, toString } from 'lodash';
+import { get, toString, isArray } from 'lodash';
 import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Inject, forwardRef, Logger } from '@nestjs/common';
@@ -10,6 +10,7 @@ import { ProductModel } from '@/joi-validation/model';
 import { ProductStatus } from '@/domain/product/product.types';
 import { AutoReviewProcessorService } from '@/service/auto-review.service';
 import { ProductReviewData } from '@/domain/review';
+import { RoleCode } from '@/domain/permissions';
 import {
   UpsertProductRequest,
   UpdateProductRequest,
@@ -593,7 +594,8 @@ export class ProductDAO {
     // 2. 当前用户是产品所有者
     // 3. 当前用户是管理员
     if (record) {
-      const isAdmin = role === 'admin';
+      const roles = isArray(role) ? role : [role];
+      const isAdmin = roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN);
       const isOwner = record.uid && toString(record.uid) === toString(uid);
       const isPublicAndApproved = record.isPublic && record.status === ProductStatus.APPROVED;
       
@@ -627,7 +629,8 @@ export class ProductDAO {
 
   async verifyIdentity (body: VerifyIdentityRequest): Promise<void> {
     const { pid, uid, role } = body;
-    if (role === 'admin') return;
+    const roles = isArray(role) ? role : [role];
+    if (roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN)) return;
 
     let dbData;
     await execDAOCommand(
@@ -769,7 +772,8 @@ export class ProductDAO {
     const { pid, status, role, reviewNote } = body;
     
     // 只有管理员才能使用此方法
-    if (role !== 'admin') {
+    const roles = isArray(role) ? role : [role];
+    if (!roles.includes(RoleCode.SUPER_ADMIN) && !roles.includes(RoleCode.ADMIN)) {
       throw new RegistrationError('Only administrators can update product status');
     }
 

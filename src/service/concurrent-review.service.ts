@@ -10,6 +10,7 @@ import { FileDAO } from '@/db/service/file-dao';
 import { ProductStatus } from '@/domain/product/product.types';
 import { UpdateProductStatusRequest } from '@/domain/product/product-dao-request.types';
 import { DocumentState } from '@/domain/document';
+import { RoleCode } from '@/domain/permissions';
 import { MessageService } from '@/service/message.service';
 import { RoleDAO } from '@/db/service/role-dao';
 import { UserRoleDAO } from '@/db/service/user-role-dao';
@@ -219,7 +220,7 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
       const updateData: UpdateProductStatusRequest = {
         pid: productData.pid,
         status: newStatus,
-        role: 'admin'
+        role: RoleCode.ADMIN
       };
 
       if (!reviewResult.approved || newStatus === ProductStatus.UNDER_REVIEW) {
@@ -245,7 +246,7 @@ export class ConcurrentReviewService implements OnModuleInit, OnModuleDestroy {
         pid: productData.pid,
         status: ProductStatus.UNDER_REVIEW,
         reviewNote: `AI审核服务暂时不可用，需要人工审核。错误信息: ${error.message}`,
-        role: 'admin'
+        role: RoleCode.ADMIN
       };
       
       try {

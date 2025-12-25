@@ -1,4 +1,4 @@
-import { get } from 'lodash';
+import { get, isArray } from 'lodash';
 import { Model, Types, PipelineStage } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 
@@ -6,6 +6,7 @@ import { buildRegexFilters } from '@/utils/common';
 import { execDAOCommand } from '@/utils/mongo';
 import { RegistrationError } from '@/error/common.error';
 import { UserModel, CreateUserData } from '@/domain/user';
+import { RoleCode } from '@/domain/permissions';
 import { QueryTableModel } from '@/joi-validation/model';
 import {
   UpdateUserParams,
@@ -325,7 +326,8 @@ export class UserDAO {
 
   async verifyIdentity (body: VerifyIdentityParams): Promise<void> {
     const { uid, role } = body;
-    if (role === 'admin') return;
+    const roles = isArray(role) ? role : [role];
+    if (roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN)) return;
 
     let dbData;
     await execDAOCommand(

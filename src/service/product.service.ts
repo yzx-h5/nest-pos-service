@@ -1,4 +1,4 @@
-import { get } from 'lodash';
+import { get, isArray} from 'lodash';
 import { Request } from 'express';
 import { Injectable } from '@nestjs/common';
 
@@ -17,6 +17,7 @@ import {
   QueryProductResponse,
   UpdateProductStatusResponse,
 } from '@/domain/product';
+import { RoleCode } from '@/domain/permissions';
 
 @Injectable()
 export class ProductService {
@@ -134,7 +135,8 @@ export class ProductService {
   async updateProductStatus(body: { pid: string; status?: string; reviewNote?: string }, request: Request): Promise<UpdateProductStatusResponse> {
     try {
       const { role } = get(request, 'user');
-      if (role !== 'admin') {
+      const roles = isArray(role) ? role : [role];
+      if (!roles.includes(RoleCode.SUPER_ADMIN) && !roles.includes(RoleCode.ADMIN)) {
         throw new RegistrationError('Only administrators can update product status');
       }
 
@@ -148,7 +150,8 @@ export class ProductService {
   async adminQueryAll(body: QueryTableModel, request: Request): Promise<QueryProductResponse> {
     try {
       const { _id: uid, role } = get(request, 'user');
-      if (role !== 'admin') {
+      const roles = isArray(role) ? role : [role];
+      if (!roles.includes(RoleCode.SUPER_ADMIN) && !roles.includes(RoleCode.ADMIN)) {
         throw new RegistrationError('Only administrators can query all products');
       }
 
