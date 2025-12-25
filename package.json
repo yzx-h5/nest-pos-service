@@ -9,7 +9,6 @@
     "build:dev": "set NODE_ENV=development&& nest build",
     "build:sit": "set NODE_ENV=production&& nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start": "set NODE_ENV=production&&node --inspect-brk ./node_modules/.bin/nest start",
     "start:dev": "set NODE_ENV=development&& nest start --watch && node --inspect",
     "start:sit": "set NODE_ENV=production&& nest start --watch && node --inspect",
     "start:debug": "nest start --debug --watch",
