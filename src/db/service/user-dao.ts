@@ -18,7 +18,7 @@ import {
   DeleteResult,
   VerifyIdentityParams,
   QueryResult,
-} from './user-dao.types';
+} from '../../types/user-dao.types';
 
 export class UserDAO {
   constructor(

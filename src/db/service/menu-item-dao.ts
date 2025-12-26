@@ -5,7 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { MenuItemModel, MenuTreeItem, QueryMenuItemResponse } from '@/domain/menu';
 import { buildRegexFilters } from '@/utils/common';
 import { QueryTableModel } from '@/joi-validation/model/query-table';
-import { MenuTreeItemWithId, MenuItemWithId } from './menu-item-dao.types';
+import { MenuTreeItemWithId, MenuItemWithId } from '../../types/menu-item-dao.types';
 import { execDAOCommand } from '@/utils/mongo';
 
 @Injectable()

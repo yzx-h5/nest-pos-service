@@ -9,7 +9,7 @@ import {
   AddUidToCollectRequest,
   UpdateCollectRequest,
   FindCollectByPidRequest,
-} from './collect-dao.types';
+} from '../../types/collect-dao.types';
 
 @Injectable()
 export class CollectDAO {

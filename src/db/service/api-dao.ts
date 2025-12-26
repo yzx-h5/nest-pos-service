@@ -13,7 +13,7 @@ import {
   CreateApiParams,
   UpdateApiParams,
   QueryResult,
-} from './api-dao.types';
+} from '../../types/api-dao.types';
 
 @Injectable()
 export class ApiDAO {
