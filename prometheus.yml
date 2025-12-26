@@ -3,6 +3,8 @@ global:
 
 scrape_configs:
   - job_name: 'nestjs-app'
-    metrics_path: /metrics
+    scheme: https
+    metrics_path: /api/metrics
     static_configs:
-      - targets: ['nestjs:4000']
+      - targets:
+          - reactnest.asia
