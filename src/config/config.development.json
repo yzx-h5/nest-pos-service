@@ -72,7 +72,7 @@
   "redisPrefix": "token:blacklist:",
   "redisHost": "reactnest.asia",
   "redisPort": 6379,
-  "redisPassword": "123456",
+  "redisPassword": "abc123456",
   "redisMaxPoolSize": 10,
   "redisMinPoolSize": 2,
   "redisConnectTimeout": 15000,
