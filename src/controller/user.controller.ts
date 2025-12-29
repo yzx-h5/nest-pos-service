@@ -19,7 +19,7 @@ import { UserService } from '@/service/user.service';
 import { LoggingInterceptor } from '@/interceptors/logging.interceptor';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
 import { CheckPolicies, PoliciesGuard } from '@/guard/policies.guard';
-import {  CompetenceModel, UserIdModel, QueryTableModel } from '@/joi-validation/model';
+import {  UserIdModel, QueryTableModel } from '@/joi-validation/model';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { ArticlePolicyHandler } from '@/casl/article.policy.handler';
 import { UserModel } from '@/joi-validation/model';
@@ -29,7 +29,6 @@ import {
   QueryUserResponse,
   GetUserResponse,
   UpdateUserResponse,
-  DeleteUserResponse,
 } from '@/domain/user';
 
 @ApiTags('操作user集合')

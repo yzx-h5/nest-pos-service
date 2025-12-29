@@ -1,11 +1,7 @@
 import { MenuItem } from '../domain/menu/menu-item.interface';
 import { ExternalMenuData } from '../domain/menu/external-menu-data.interface';
 
-// 菜单项工具函数
 export class MenuUtils {
-  /**
-   * 从外部数据生成菜单项
-   */
   static generateMenuItemsFromData(menuData: ExternalMenuData[]): MenuItem[] {
     const menuItems: MenuItem[] = [];
     let order = 1;

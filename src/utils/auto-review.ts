@@ -4,17 +4,7 @@ import { ProductStatus } from '@/domain/product/product.types';
 import { AiManager } from '@/manager/ai-manager';
 import { ApolloConfigService } from '@/service/apollo.service';
 import { ReviewResult, ProductReviewData } from '@/domain/review';
-
-/**
- * OpenAI completions 响应接口
- */
-interface OpenAICompletionsResponse {
-  choices: Array<{
-    message: {
-      content: string;
-    };
-  }>;
-}
+import { OpenAICompletionsResponse } from '@/types/openai.types';
 
 @Injectable()
 export class AutoReviewUtils extends AiManager {

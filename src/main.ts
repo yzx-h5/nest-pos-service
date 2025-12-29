@@ -88,7 +88,7 @@ async function bootstrap () {
   app.enableCors({
     origin: configuration.corsUrl,
     credentials: configuration.corsCredentials,
-    optionsSuccessStatus: 200,      // 支持旧版浏览器
+    optionsSuccessStatus: 200,
     methods: configuration.corsAllowedMethods,
     allowedHeaders: configuration.corsAllowedHeaders,
   });

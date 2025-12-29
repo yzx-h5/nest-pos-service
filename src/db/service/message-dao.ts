@@ -25,9 +25,6 @@ export class MessageDAO {
     private readonly messageModel: Model<MessageModel>,
   ) {}
 
-  /**
-   * 创建消息
-   */
   async createMessage(dto: CreateMessageDto): Promise<MessageModel> {
     let result: MessageModel;
 

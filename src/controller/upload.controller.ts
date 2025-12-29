@@ -8,7 +8,6 @@ import {
   Get,
   HttpCode,
   Post,
-  Query,
   Res,
   Req,
   UploadedFile,

@@ -3,7 +3,6 @@ import { Request } from 'express';
 import {
   Body,
   Controller,
-  Delete,
   Get,
   HttpCode,
   Post,

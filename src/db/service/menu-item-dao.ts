@@ -199,8 +199,6 @@ export class MenuItemDAO {
   private buildMenuTree(menuItems: MenuItemModel[]): MenuTreeItem[] {
     const menuMap = new Map<string, MenuTreeItemWithId>();
     const rootMenus: MenuTreeItemWithId[] = [];
-
-    // 先创建所有菜单项的映射
     menuItems.forEach(item => {
       const itemWithId = item as MenuItemWithId;
       menuMap.set(item.id, {

@@ -13,7 +13,6 @@ export class AISessionMessageDAO {
     @InjectModel('AISessionMessage') private readonly aiSessionMessageModel: Model<AISessionMessageModel>,
   ) {}
 
-  // 创建新消息
   async create(data: {
     sessionId: string;
     role: 'user' | 'assistant';
@@ -47,7 +46,6 @@ export class AISessionMessageDAO {
     }
   }
 
-  // 根据会话ID获取消息列表（分页）
   async findBySessionId(
     sessionId: string,
     page: number = 1,

@@ -210,7 +210,6 @@ export class FileDAO {
     return result;
   }
 
-  // 批量验证用户权限
   async verifyBatchIdentity(docIds: string[], uid: string, role: string) {
     const roles = isArray(role) ? role : [role];
     if (roles.includes(RoleCode.SUPER_ADMIN) || roles.includes(RoleCode.ADMIN)) return;
@@ -226,7 +225,6 @@ export class FileDAO {
       this.fileModel,
     );
 
-    // 检查每个文件的权限
     for (const dbData of dbDataList) {
       const dbUid = get(dbData, 'uid', '').toString();
       if (!dbUid) {
@@ -237,7 +235,6 @@ export class FileDAO {
       }
     }
 
-    // 检查是否有文件不存在
     if (dbDataList.length !== docIds.length) {
       const foundDocIds = dbDataList.map(doc => doc.docId);
       const notFoundDocIds = docIds.filter(docId => !foundDocIds.includes(docId));

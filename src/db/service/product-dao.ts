@@ -369,7 +369,6 @@ export class ProductDAO {
       {
         $match: {
           ...buildRegexFilters(filters),
-          // 添加权限检查：只能查看公开且审核通过的产品，或者是自己的产品
           $or: [
             {
               isPublic: true,
