@@ -37,6 +37,7 @@
     "@nestjs/mongoose": "^10.1.0",
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.4.20",
+    "@nestjs/schedule": "^6.1.0",
     "@nestjs/swagger": "^8.1.1",
     "@nestjs/testing": "^10.4.20",
     "@willsoto/nestjs-prometheus": "^6.0.2",
@@ -92,6 +93,7 @@
     "superagent": "^10.2.2",
     "glob": "^10.3.10",
     "rimraf": "^5.0.10",
+    "lodash": "^4.17.21",
     "@humanwhocodes/object-schema": "npm:@eslint/object-schema@^2.1.4",
     "@humanwhocodes/config-array": "npm:@eslint/config-array@^0.18.0"
   },

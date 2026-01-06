@@ -60,7 +60,11 @@ export enum Action {
   TEMPLATE_UPDATE = 'TEMPLATE_UPDATE',
   TEMPLATE_QUERY = 'TEMPLATE_QUERY',
 
-  OPENAI_COMPLETIONS = 'OPENAI_COMPLETIONS'
+  OPENAI_COMPLETIONS = 'OPENAI_COMPLETIONS',
+
+  EVENT_REGISTRY_GET_ARTICLES = 'EVENT_REGISTRY_GET_ARTICLES',
+  EVENT_REGISTRY_CONFIG_GET = 'EVENT_REGISTRY_CONFIG_GET',
+  EVENT_REGISTRY_CONFIG_UPDATE = 'EVENT_REGISTRY_CONFIG_UPDATE'
 }
 
 // 权限翻译映射
@@ -75,7 +79,8 @@ export const ActionTranslations = {
     'AI_SESSION': 'AI会话',
     'MESSAGE': '消息',
     'TEMPLATE': '模板',
-    'OPENAI': 'AI服务'
+    'OPENAI': 'AI服务',
+    'EVENT_REGISTRY': 'Event Registry'
   },
   
   actions: {
@@ -106,7 +111,10 @@ export const ActionTranslations = {
     'ROLE_GET_PERMISSIONS_AND_ROUTE_TREE': '获取角色权限和路由树',
     'ROLE_GET_ALL_PERMISSIONS_AND_ROUTE_TREE': '获取所有权限和路由树',
     'AI_SESSION_GET_MESSAGES': '获取AI会话消息',
-    'AI_SESSION_CREATE_MESSAGE': '创建AI会话消息'
+    'AI_SESSION_CREATE_MESSAGE': '创建AI会话消息',
+    'EVENT_REGISTRY_GET_ARTICLES': '获取Event Registry文章',
+    'EVENT_REGISTRY_CONFIG_GET': '获取Event Registry配置',
+    'EVENT_REGISTRY_CONFIG_UPDATE': '更新Event Registry配置'
   }
 };
 

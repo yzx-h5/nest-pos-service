@@ -5,6 +5,16 @@
   "aiToken": "DYGTZIGBVTILHDII8Q0RUSSOTZCXHCHACFRTTA15",
   "aiImageReviewerPath": "https://ai.gitee.com/v1/moderations",
   "aiImageReviewerToken": "DYGTZIGBVTILHDII8Q0RUSSOTZCXHCHACFRTTA15",
+  "eventRegistryApiKey": "9903b0dc-91f5-44f5-94e0-0fd406b6b45e",
+  "eventRegistrySourceLocationUri": [
+    "http://en.wikipedia.org/wiki/United_States",
+    "http://en.wikipedia.org/wiki/Canada",
+    "http://en.wikipedia.org/wiki/United_Kingdom"
+  ],
+  "eventRegistryIgnoreSourceGroupUri": "paywall/paywalled_sources",
+  "eventRegistryQueueName": "event-registry-articles",
+  "eventRegistryJobType": "event-registry-articles-upsert",
+  "eventRegistryQueueBatchSize": 50,
   "apolloServicePath": "http://121.37.42.247:8080/configfiles/json",
   "appId": "002",
   "clusterName": "default",

@@ -31,8 +31,11 @@ import { AISessionModule } from './module/ai-session.module';
 import { MessageModule } from './module/message.module';
 import { TemplateModule } from './module/template.module';
 import { MetricsInterceptor } from './interceptors/metrics.interceptor';
+import { EventRegistryModule } from './module/event-registry.module';
+import { ScheduleModule } from '@nestjs/schedule';
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     AuthModule,
     AutoReviewModule,
     ConcurrentReviewModule,
@@ -90,6 +93,7 @@ import { MetricsInterceptor } from './interceptors/metrics.interceptor';
     AISessionModule,
     MessageModule,
     TemplateModule,
+    EventRegistryModule,
   ],
   providers: [
     {

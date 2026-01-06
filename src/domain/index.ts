@@ -13,6 +13,7 @@ export * from './collect';
 export * from './document';
 export * from './file';
 export * from './review';
+export * from './event-registry';
 export { 
   PerformanceMetrics as HealthPerformanceMetrics,
   type SystemInfo,

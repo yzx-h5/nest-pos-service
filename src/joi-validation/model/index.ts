@@ -37,6 +37,8 @@ import {
   GetRoleUsersModel
 } from './user-role';
 import { UpdateProductStatusModel } from './product-status';
+import { EventRegistryArticlesModel } from './event-registry';
+import { EventRegistryConfigUpdateModel } from './event-registry-config';
 
 export {
   CompetenceModel,
@@ -74,6 +76,10 @@ export {
   AssignRolePermissionsModel,
   GetRoleUsersModel,
   UpdateProductStatusModel,
+  EventRegistryArticlesModel,
+  EventRegistryConfigUpdateModel,
 }
 
 export * from './menu-item';
+export * from './event-registry';
+export * from './event-registry-config';
