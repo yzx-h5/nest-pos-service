@@ -1,9 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, PipelineStage } from 'mongoose';
 
-import { EventRegistryArticleModel, EventRegistryArticleRecord } from '@/domain/event-registry';
+import { EventRegistryArticleModel, EventRegistryArticleRecord, QueryEventRegistryArticlesResponse } from '@/domain/event-registry';
 import { execDAOCommand } from '@/utils/mongo';
+import { QueryTableModel } from '@/joi-validation/model';
+import { buildRegexFilters } from '@/utils/common';
 
 @Injectable()
 export class EventRegistryArticleDAO {
@@ -62,5 +64,54 @@ export class EventRegistryArticleDAO {
       modifiedCount: result.modifiedCount,
       matchedCount: result.matchedCount,
     };
+  }
+
+  async query(body: QueryTableModel): Promise<QueryEventRegistryArticlesResponse> {
+    const { page, pageSize, sortBy, sortOrder, filters = {} } = body;
+
+    // 构建排序对象，如果主排序字段不是 _id，则添加 _id 作为辅助排序以确保排序稳定性
+    const sortObj: Record<string, number> = {
+      [sortBy]: sortOrder === 'asc' ? 1 : -1,
+    };
+    if (sortBy !== '_id') {
+      sortObj._id = sortOrder === 'asc' ? 1 : -1;
+    }
+
+    const pipeline = [
+      {
+        $match: buildRegexFilters(filters),
+      },
+      {
+        $sort: sortObj,
+      },
+      {
+        $skip: (page - 1) * pageSize,
+      },
+      {
+        $limit: pageSize,
+      },
+    ];
+
+    let records;
+    await execDAOCommand(
+      async () => {
+        records = await this.eventRegistryArticleModel
+          .aggregate(pipeline as PipelineStage[])
+          .exec();
+      },
+      '查询Event Registry文章失败',
+      this.eventRegistryArticleModel,
+    );
+
+    let total;
+    await execDAOCommand(
+      async () => {
+        total = await this.eventRegistryArticleModel.countDocuments(buildRegexFilters(filters)).exec();
+      },
+      '统计Event Registry文章总数失败',
+      this.eventRegistryArticleModel,
+    );
+
+    return { total, page, pageSize, records, filters: filters as Record<string, unknown> };
   }
 }

@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 
 import { EventRegistryManager } from '@/manager/event-registry-manager';
 import { configuration } from '@/configuration';
-import { EventRegistryArticlesRequest } from '@/joi-validation/model';
-import { EventRegistryArticlesResponse, EventRegistryArticleRecord, EventRegistrySyncResult } from '@/domain/event-registry';
+import { EventRegistryArticlesRequest, QueryTableModel } from '@/joi-validation/model';
+import { EventRegistryArticlesResponse, EventRegistryArticleRecord, EventRegistrySyncResult, QueryEventRegistryArticlesResponse } from '@/domain/event-registry';
 import { QueueManager } from '@/utils/queue-manager';
 import { EventRegistryConfigService } from '@/service/event-registry-config.service';
+import { EventRegistryArticleDAO } from '@/db/service/event-registry-article-dao';
 
 @Injectable()
 export class EventRegistryService {
@@ -14,6 +15,7 @@ export class EventRegistryService {
   constructor(
     private readonly queueManager: QueueManager,
     private readonly eventRegistryConfigService: EventRegistryConfigService,
+    private readonly eventRegistryArticleDAO: EventRegistryArticleDAO,
   ) {}
 
   async getArticles(params: EventRegistryArticlesRequest): Promise<EventRegistryArticlesResponse> {
@@ -24,6 +26,15 @@ export class EventRegistryService {
     });
     const response = await this.eventRegistryManager.getArticles<{ articles: EventRegistryArticlesResponse }>(payload);
     return response.articles;
+  }
+
+  async query(body: QueryTableModel): Promise<QueryEventRegistryArticlesResponse> {
+    try {
+      const result = await this.eventRegistryArticleDAO.query(body);
+      return result;
+    } catch (error) {
+      throw error;
+    }
   }
 
   async fetchAndStoreDefaultArticles(): Promise<EventRegistrySyncResult> {

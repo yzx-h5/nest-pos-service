@@ -5,6 +5,7 @@ export {
   EventRegistrySource,
   EventRegistryAuthor,
   EventRegistrySyncResult,
+  QueryEventRegistryArticlesResponse,
 } from './event-registry.types';
 export {
   EventRegistryConfigModel,

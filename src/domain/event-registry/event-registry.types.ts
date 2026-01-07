@@ -54,3 +54,12 @@ export interface EventRegistryArticleModel extends Document, EventRegistryArticl
   createdTime: Date;
   updateTime: Date;
 }
+
+// 分页查询文章响应类型
+export interface QueryEventRegistryArticlesResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  records: EventRegistryArticleModel[];
+  filters: Record<string, unknown>;
+}

@@ -27,9 +27,10 @@ import {
   EventRegistryArticlesRequest,
   EventRegistryConfigUpdateModel,
   EventRegistryConfigUpdateRequest,
+  QueryTableModel,
 } from '@/joi-validation/model';
 import { JoiValidationPipe } from '@/joi-validation/joi-validation';
-import { EventRegistryArticlesResponse, EventRegistryConfigModel, EventRegistrySyncResult } from '@/domain/event-registry';
+import { EventRegistryArticlesResponse, EventRegistryConfigModel, EventRegistrySyncResult, QueryEventRegistryArticlesResponse } from '@/domain/event-registry';
 
 @ApiTags('Event Registry')
 @ApiHeader({
@@ -56,6 +57,21 @@ export class EventRegistryController {
   @UsePipes(new JoiValidationPipe(EventRegistryArticlesModel.schema))
   getArticles(@Body() body: EventRegistryArticlesRequest): Observable<IFmtResponse<EventRegistryArticlesResponse>> {
     const observable = from(this.eventRegistryService.getArticles(body));
+    return throwControllerExceptions(observable);
+  }
+
+  @Post('articles/query')
+  @ApiOperation({ summary: '分页查询 Event Registry 文章' })
+  @ApiBody({ type: QueryTableModel })
+  @ApiCreatedResponse({ type: BaseApiResponse })
+  @UseGuards(JwtAuthGuard)
+  @UseGuards(PoliciesGuard)
+  @CheckPolicies(new ArticlePolicyHandler(Action.EVENT_REGISTRY_GET_ARTICLES))
+  @UseInterceptors(LoggingInterceptor)
+  @HttpCode(200)
+  @UsePipes(new JoiValidationPipe(QueryTableModel.schema))
+  queryArticles(@Body() body: QueryTableModel): Observable<IFmtResponse<QueryEventRegistryArticlesResponse>> {
+    const observable = from(this.eventRegistryService.query(body));
     return throwControllerExceptions(observable);
   }
 
