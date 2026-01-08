@@ -36,6 +36,7 @@ const schema = Joi.object({
   aiImageReviewerPath: Joi.string(),
   aiImageReviewerToken: Joi.string(),
   eventRegistryApiKey: Joi.string(),
+  eventRegistryApiPath: Joi.string().default('/api/v1/article/getArticles'),
   eventRegistrySourceLocationUri: Joi.array().items(Joi.string()),
   eventRegistryIgnoreSourceGroupUri: Joi.string().default('paywall/paywalled_sources'),
   eventRegistryQueueName: Joi.string().default('event-registry-articles'),

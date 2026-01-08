@@ -87,17 +87,11 @@ export class HealthService {
    */
   async performDetailedHealthCheck(): Promise<DetailedHealthCheckResult> {
     const startTime = Date.now();
-    
     try {
-      // Redis详细信息
       const redisInfo = await this.redisService.getMemoryInfo();
       const redisStats = this.redisService.getMemoryCacheStats();
       const redisConnectionStats = this.redisService.getConnectionStats();
-      
-      // Apollo详细信息
       const apolloStatus = this.apolloConfigService.getConfigServiceStatus();
-      
-      // 系统详细信息
       const memoryUsage = process.memoryUsage();
       const cpuUsage = process.cpuUsage();
       
@@ -220,7 +214,6 @@ export class HealthService {
       const connectionStats = this.redisService.getConnectionStats();
       const memoryInfo = await this.redisService.getMemoryInfo();
       const memoryCacheStats = this.redisService.getMemoryCacheStats();
-      
       return {
         status: 'success',
         timestamp: new Date().toISOString(),
@@ -256,7 +249,6 @@ export class HealthService {
   clearCache(): CacheClearResult {
     try {
       this.redisService.clearMemoryCache();
-      
       return {
         status: 'success',
         message: '缓存已清理',
@@ -278,10 +270,7 @@ export class HealthService {
   async getPrometheusMetrics(): Promise<string> {
     try {
       this.metricsService.updateSystemMemoryMetrics();
-      // 设置当前活跃用户数（这里可以从实际业务逻辑中获取）
-      // this.metricsService.setActiveUsers(100);
       const metrics = await this.metricsService.getMetrics();
-      
       return metrics;
     } catch (error) {
       return `# 获取指标失败: ${error.message}`;
@@ -305,13 +294,9 @@ export class HealthService {
     if (errorRate > 5) {
       recommendations.push('Redis命令错误率过高,建议检查网络连接和Redis服务状态');
     }
-    
-    // 响应时间建议
     if (connectionStats.averageResponseTime > 100) {
       recommendations.push('Redis平均响应时间过长,建议检查网络延迟和Redis性能');
     }
-    
-    // 内存缓存建议
     if (memoryCacheStats.usagePercent > 90) {
       recommendations.push('内存缓存使用率过高,建议增加内存缓存大小或优化缓存策略');
     }

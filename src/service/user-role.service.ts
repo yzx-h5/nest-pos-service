@@ -99,7 +99,6 @@ export class UserRoleService {
       if (!role) {
         throw new RegistrationError('角色不存在');
       }
-
       const roleUsers = await this.userRoleDAO.getRoleUsers(roleId);
 
       return {

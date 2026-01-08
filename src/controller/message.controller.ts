@@ -11,7 +11,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiTags, ApiCreatedResponse } from '@nestjs/swagger';
-import { MessageService, AuthenticatedRequest } from '@/service/message.service';
+import { MessageService } from '@/service/message.service';
+import { AuthenticatedRequest } from '@/types/request.types';
 import { JwtAuthGuard } from '@/guard/jwt-auth.guard';
 import { PoliciesGuard } from '@/guard/policies.guard';
 import { CheckPolicies } from '@/guard/policies.guard';

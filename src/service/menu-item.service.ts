@@ -140,11 +140,8 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { id, order } = data;
-      
       this.logger.log(`更新菜单项排序: ${id}, order: ${order}`);
-      
       const menuItem = await this.menuItemDAO.updateOrder(id, order, userId);
-      
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
@@ -159,11 +156,8 @@ export class MenuItemService {
     try {
       const { _id: userId } = get(request, 'user');
       const { id } = data;
-      
       this.logger.log(`切换菜单项状态: ${id}`);
-      
       const menuItem = await this.menuItemDAO.toggleActive(id, userId);
-      
       if (!menuItem) {
         throw new Error('菜单项不存在或无权限修改');
       }
@@ -177,12 +171,10 @@ export class MenuItemService {
   async getStats(request: Request): Promise<GetMenuItemStatsResponse> {
     try {
       const { _id: userId } = get(request, 'user');
-      
       this.logger.log('获取菜单项统计信息');
-      
       const [total, activeCount, level1Count, level2Count] = await Promise.all([
         this.menuItemDAO.count(userId),
-        this.menuItemDAO.count(userId), // 需要增加isActive查询
+        this.menuItemDAO.count(userId),
         this.menuItemDAO.findByLevel(1, userId),
         this.menuItemDAO.findByLevel(2, userId),
       ]);

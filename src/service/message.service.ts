@@ -1,5 +1,4 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Request } from 'express';
 import { MessageDAO } from '@/db/service/message-dao';
 import { RedisService } from './redis.service';
 import {
@@ -12,18 +11,13 @@ import {
   MessageStats,
 } from '@/domain/message';
 import { ProductStatus } from '@/domain/product';
-import { UserModel } from '@/domain/user';
-
-// 扩展 Request 类型，包含 user 属性
-export interface AuthenticatedRequest extends Request {
-  user: UserModel & { _id: string | { toString(): string } };
-}
+import { AuthenticatedRequest } from '@/types/request.types';
 
 @Injectable()
 export class MessageService {
   private readonly logger = new Logger(MessageService.name);
   private readonly UNREAD_COUNT_CACHE_PREFIX = 'msg:unread:';
-  private readonly UNREAD_COUNT_CACHE_TTL = 60; // 60秒缓存
+  private readonly UNREAD_COUNT_CACHE_TTL = 60;
 
   constructor(
     private readonly messageDAO: MessageDAO,

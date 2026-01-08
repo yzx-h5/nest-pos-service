@@ -24,7 +24,7 @@ export class EventRegistryService {
       articlesPage: params.articlesPage,
       articlesCount: params.articlesCount,
     });
-    const response = await this.eventRegistryManager.getArticles<{ articles: EventRegistryArticlesResponse }>(payload);
+    const response = await this.eventRegistryManager.getArticles<{ articles: EventRegistryArticlesResponse }>(configuration.eventRegistryApiPath, payload);
     return response.articles;
   }
 
@@ -45,7 +45,7 @@ export class EventRegistryService {
       articlesPage: config.articlesPage,
       articlesCount: config.articlesCount,
     });
-    const response = await this.eventRegistryManager.getArticles<{ articles: EventRegistryArticlesResponse }>(payload);
+    const response = await this.eventRegistryManager.getArticles<{ articles: EventRegistryArticlesResponse }>(configuration.eventRegistryApiPath, payload);
     const articles = response.articles;
     const results = Array.isArray(articles?.results) ? articles.results : [];
 

@@ -86,9 +86,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.log('Redis连接池初始化完成');
       return;
     }
-    
-    this.logger.log('正在初始化Redis连接池...');
-    
     try {
       await this.createMinimumConnections();
       this.setupEventListeners();
@@ -131,8 +128,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     
     this.initialized = false;
     RedisService.instance = null;
-    
-    this.logger.log('Redis连接池已关闭');
   }
 
   /**
@@ -208,7 +203,6 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     });
 
     client.on('close', () => {
-      this.logger.warn('Redis连接已关闭');
       this.stats.isHealthy = false;
     });
 

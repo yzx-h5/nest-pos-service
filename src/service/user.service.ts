@@ -13,7 +13,6 @@ import {
   UpdateUserResponse,
   DeleteUserResponse,
   CreateUserData,
-  UserModel,
   UserWithRoles,
 } from '@/domain/user';
 
@@ -37,13 +36,11 @@ export class UserService {
     try {
       const { _id: uid, role} = get(request, 'user');
       await this.userDAO.verifyIdentity({...body, uid, role});
-      
       const { id } = body;
       const result = await this.userDAO.deleteById(id);
       if (result.deletedCount === 1) {
         return { success: true };
       }
-
       throw new RegistrationError('User not found');
     } catch (error) {
       return error;

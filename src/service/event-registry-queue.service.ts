@@ -100,7 +100,6 @@ export class EventRegistryQueueProcessorService implements OnModuleInit, OnModul
       job.stop();
       this.schedulerRegistry.deleteCronJob(name);
     } catch (error) {
-      // ignore missing job
     }
   }
 
